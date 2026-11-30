@@ -56,7 +56,7 @@
 </template>
 <script setup>
     import SearchBar from '@/components/searchBar/SearchBar.vue';
-    import SelectSearch from '@/components/selectSearch/SelectSearch';
+    import SelectSearch from '@/components/selectSearch/SelectSearch.vue';
     import { getProvince } from '@/api/modules/public';
     import { ref, reactive, onBeforeMount } from 'vue';
     import { useRoute } from 'vue-router';
