@@ -14,7 +14,7 @@
           <span class="field-value">{{ regionLabel }}</span>
         </el-form-item>
         <el-form-item label="装机容量">
-          <span class="field-value">{{ project?.currentProjectCapacity ?? '-' }} MW</span>
+          <span class="field-value">{{ project?.currentProjectCapacity !== null && project?.currentProjectCapacity !== undefined && project?.currentProjectCapacity !== '' ? project.currentProjectCapacity + ' MW' : '-' }}</span>
         </el-form-item>
         <el-form-item label="资本金 IRR">
           <span class="field-value">
