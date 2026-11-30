@@ -50,11 +50,11 @@
             <!-- 操作 -->
             <template #action="{ record }">
                 <div class="operation-btn">
-                    <span class="operation-btn-item" @click="goEdit(record)">编辑</span>
-                    <span class="operation-btn-item danger" @click="showDeleteModal(record)">删除</span>
+                    <a-button type="link" class="operation-link" @click="goEdit(record)">编辑</a-button>
+                    <a-button type="link" danger class="operation-link" @click="showDeleteModal(record)">删除</a-button>
                 </div>
                 <div class="operation-btn">
-                    <span class="operation-btn-item" @click="goPreview(record)">预览</span>
+                    <a-button type="link" class="operation-link" @click="goPreview(record)">预览</a-button>
                 </div>
             </template>
         </table-list>
