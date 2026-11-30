@@ -78,7 +78,7 @@ const changePage = (val) => {
 // 单价库管理
 const edit = (record) => {
     router.push({
-        path: '/windQuota/priceManagement',
+        path: '/yanping/costEstimate/costPrice',
         query: {
             id: record.id
         }
@@ -90,7 +90,7 @@ const edit = (record) => {
 const check = (record) => {
     console.log(record)
     router.push({
-        path: '/windQuota/quotaDetailList',
+        path: '/yanping/costEstimate/quotaLibrary',
         query: {
             id: record.id
         }
@@ -100,7 +100,7 @@ const check = (record) => {
 const editFn = (val) => {
     console.log('取费管理-编辑', val);
     router.push({
-        path: '/windQuota/fee/list',
+        path: '/yanping/costEstimate/fee/list',
         query: {
             id: val.id
         }

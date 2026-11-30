@@ -285,19 +285,19 @@
   // ============ 新增三个按钮点击事件，自行补充跳转逻辑 ============
   const goMaterialLib = () => {
     router.push({
-        path: '/costEstimate/windQuotaList',
+        path: '/yanping/costEstimate/materialLibrary',
         query: { id: 1 }
     })
   };
   const goQuotaLib = () => {
     router.push({
-        path: '/costEstimate/quotaDetailList',
+        path: '/yanping/costEstimate/quotaLibrary',
         query: { id: 1 }
     })
   };
   const goFeeStandard = () => {
     router.push({
-        path: '/costEstimate/feeStandard',
+        path: '/yanping/costEstimate/feeStandard',
         query: { id: 1 }
     })
   };
