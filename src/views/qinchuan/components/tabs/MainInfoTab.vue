@@ -14,13 +14,13 @@
     area: { type: Object, default: () => ({}) }
   })
   
-  // UI 还没设计，先用名称/ID 等基础字段占位，后续按实际数据结构调整
+  // 固定展示信息结构；缺失字段统一以“-”占位，避免空数据时出现空白面板
   const fields = computed(() => [
     { label: '区域名称', value: props.area?.name || '-' },
     { label: '区域 UID', value: props.area?.guid || '-' },
     { label: '项目编号', value: props.area?.projectNo || '-' },
     { label: '所属区域', value: props.area?.region || '-' },
-    { label: '装机容量', value: props.area?.capacity ? `${props.area.capacity} MW` : '-' },
+    { label: '装机容量', value: props.area?.capacity !== null && props.area?.capacity !== undefined && props.area?.capacity !== '' ? `${props.area.capacity} MW` : '-' },
     { label: '当前阶段', value: props.area?.stage || '-' }
   ])
   </script>
