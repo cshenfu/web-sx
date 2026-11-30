@@ -473,4 +473,52 @@ function isVerified(row) {
   opacity: 0;
   transform: translateX(20px);
 }
+
+/* 当前地图统一的半透明毛玻璃视觉 */
+.project-drawer {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.78), rgba(229, 241, 252, 0.72));
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 10px 30px rgba(34, 57, 86, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.drawer-list { background: transparent; }
+.project-card {
+  background: rgba(255, 255, 255, 0.48);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+.project-card:hover { background: rgba(255, 255, 255, 0.78); }
+.project-card.active {
+  background: rgba(219, 234, 254, 0.78);
+  border-color: rgba(59, 130, 246, 0.55);
+}
+.card-name { color: #243447; }
+.card-meta { color: #718198; }
+.card-actions { border-top-color: rgba(148, 163, 184, 0.28); }
+.card-actions button {
+  color: #40556e;
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(148, 163, 184, 0.42);
+}
+.card-actions button:hover {
+  color: #1677ff;
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(22, 119, 255, 0.5);
+}
+.drawer-pagination {
+  color: #52657b;
+  border-top-color: rgba(148, 163, 184, 0.28);
+  background: rgba(255, 255, 255, 0.24);
+}
+.page-btn {
+  color: #52657b;
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(148, 163, 184, 0.42);
+}
+.page-btn.active {
+  color: #fff;
+  background: #2563eb;
+  border-color: #2563eb;
+}
+.total-text, .page-ellipsis { color: #718198; }
 </style>
