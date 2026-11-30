@@ -15,7 +15,7 @@
       <!-- 常规模式 -->
       <template v-else>
         <header class="panel-header">
-          <div class="panel-title">{{ project?.projectName || '-' }}</div>
+          <div class="panel-title">{{ project?.projectName || project?.name || project?.project_name || '-' }}</div>
           <div class="header-actions">
             <!-- 报告/函件生成 按钮 -->
             <button type="button" class="report-btn" @click="$emit('generate-report', props.project)">
