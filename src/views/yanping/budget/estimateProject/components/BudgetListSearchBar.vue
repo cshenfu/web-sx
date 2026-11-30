@@ -128,7 +128,7 @@
         year: null,
         quarter: null,
         provinceName: null,
-        provinceCode: null,
+        provinceCode: '610000',
     });
     // 更换省份，拿到省份名称
     const changeProvince = (val) => {
@@ -150,7 +150,7 @@
     const resetSearch = () => {
         for (const key in searchKey) {
             if (Object.hasOwnProperty.call(searchKey, key)) {
-                searchKey[key] = null;
+                searchKey[key] = key === 'provinceCode' ? (provinceOptions.value[0]?.regionCode || '610000') : key === 'provinceName' ? '陕西省' : null;
             }
         }
         selectCompanyNameRef.value && selectCompanyNameRef.value.clearSearch();
@@ -160,7 +160,11 @@
         getProvince().then((res) => {
             console.log(res);
             if (res.code == 200 && res.data.subList) {
-                provinceOptions.value = res.data.subList || [];
+                provinceOptions.value = (res.data.subList || []).filter((item) => item.regionName === '陕西省');
+                if (provinceOptions.value.length) {
+                    searchKey.provinceCode = provinceOptions.value[0].regionCode;
+                    searchKey.provinceName = provinceOptions.value[0].regionName;
+                }
             }
         });
     });
