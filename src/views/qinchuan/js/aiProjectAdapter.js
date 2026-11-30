@@ -138,7 +138,19 @@ export function safeParseJson(str) {
   
   // ---------- 各模块组装 ----------
   function buildTimeline(stageTimeList) {
-    const list = Array.isArray(stageTimeList) ? stageTimeList : []
+    const defaultStages = [
+      ['PROJECT_RESERVE', '项目储备'],
+      ['PROJECT_INITIATION', '立项'],
+      ['FEASIBILITY_REVIEW', '可研审查'],
+      ['INVESTMENT_DECISION', '投资决策'],
+      ['CONSTRUCTION_PREPARATION', '建设准备'],
+      ['CONSTRUCTION', '建设实施'],
+      ['COMPLETION_ACCEPTANCE', '竣工验收'],
+      ['OPERATION', '投产运营'],
+    ]
+    const list = Array.isArray(stageTimeList) && stageTimeList.length
+      ? stageTimeList
+      : defaultStages.map(([stageCode, stageName]) => ({ stageCode, stageName, stageTime: null }))
     let currentIndex = -1
     list.forEach((s, i) => {
       if (s.stageTime != null) currentIndex = i
@@ -231,13 +243,13 @@ export function safeParseJson(str) {
     const windTab = {
       key: 'wind',
       label: '风机坐标',
-      blocks: [
+      blocks: windRows.length ? [
         {
           type: 'table',
           columns: ['风机编号', 'X坐标', 'Y坐标', '平均风速(m/s)', '年发电量(万kWh)'],
           rows: windRows,
         },
-      ],
+      ] : [{ type: 'empty', value: '暂无数据' }],
     }
   
     // —— 2. 升压站 ——
@@ -256,18 +268,24 @@ export function safeParseJson(str) {
         rows: corners,
       })
     }
-    const stationTab = { key: 'station', label: '升压站', blocks: stationBlocks }
+    const hasStationData = Boolean(p.substationVoltage || center || corners.length)
+    const stationTab = {
+      key: 'station',
+      label: '升压站',
+      blocks: hasStationData ? stationBlocks : [{ type: 'empty', value: '暂无数据' }],
+    }
   
     // —— 3. 接入站 ——
+    const accessName = extractAccessStationName(p.accessStation)
     const accessTab = {
       key: 'access',
       label: '接入站',
-      blocks: [
-        { type: 'text', label: '接入站名称', value: extractAccessStationName(p.accessStation) || '-' },
+      blocks: accessName ? [
+        { type: 'text', label: '接入站名称', value: accessName },
         { type: 'text', label: '接入站中心点', value: centerStr || '-' },
         { type: 'text', label: '可接入电压', value: '-' },
         { type: 'text', label: '可接入容量', value: '-' },
-      ],
+      ] : [{ type: 'empty', value: '暂无数据' }],
     }
   
     // —— 4. 道路数据 ——
