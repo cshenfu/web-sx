@@ -192,16 +192,16 @@ const handleDelete = async () => {
 };
 
 const goCreate = () => {
-    router.push({ path: '/financeEval/create', query: route.query });
+    router.push({ path: '/yanping/finance/create', query: route.query });
 };
 
 const goEdit = (record) => {
-    router.push({ path: '/financeEval/create', query: { ...route.query, id: record.projectId, projectId: record.id, fromType: "financeEval" } });
+    router.push({ path: '/yanping/finance/create', query: { ...route.query, id: record.projectId, projectId: record.id, fromType: "financeEval" } });
 };
 
 const goPreview = (record) => {
     router.push({
-        path: '/financeEval/preview',
+        path: '/yanping/finance/preview',
         query: { ...route.query, id: record.projectId, projectId: record.id, fromType: "financeEval" },
     });
 };
@@ -214,7 +214,7 @@ const openAdjustModal = () => {
 // 弹窗确认回调 - 使用接口返回的 newProjectId 跳转
 const handleAdjustConfirm = ({ project, newProjectId }) => {
     router.push({
-        path: '/financeEval/create',
+        path: '/yanping/finance/create',
         query: {
             ...route.query,
             id: newProjectId.businessId,
@@ -293,7 +293,7 @@ $primary-color: var(--theme);
     line-height: 1.6;
     .operation-btn-item {
         font-size: 13px;
-        color: $primary-color;
+        color: #1677ff;
         cursor: pointer;
         padding: 0 4px;
         &:hover {
