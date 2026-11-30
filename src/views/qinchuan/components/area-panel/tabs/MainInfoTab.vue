@@ -4,7 +4,7 @@
     <!-- 时间轴 -->
     <div class="timeline">
       <div
-        v-for="(step, index) in data.timeline"
+        v-for="(step, index) in safeData.timeline"
         :key="step.key"
         class="timeline-step"
         :class="{ active: step.active, current: step.current }"
@@ -12,7 +12,7 @@
         <div class="step-label">{{ step.label }}</div>
         <div class="step-track">
           <span class="step-dot" />
-          <span v-if="index < data.timeline.length - 1" class="step-line" />
+          <span v-if="index < safeData.timeline.length - 1" class="step-line" />
         </div>
         <div class="step-date">{{ step.date || '-' }}</div>
       </div>
@@ -20,7 +20,7 @@
 
     <!-- 关键指标 -->
     <div class="metrics-row">
-      <div v-for="metric in data.metrics" :key="metric.label" class="metric-card">
+      <div v-for="metric in safeData.metrics" :key="metric.label" class="metric-card">
         <div class="metric-label">{{ metric.label }}</div>
         <div class="metric-value" :class="{ highlight: metric.highlight }">
           {{ metric.value }}<span class="metric-unit">{{ metric.unit }}</span>
@@ -30,7 +30,7 @@
 
     <!-- 规划卡 -->
     <div class="plan-cards">
-      <div v-for="card in data.planCards" :key="card.title" class="plan-card">
+      <div v-for="card in safeData.planCards" :key="card.title" class="plan-card">
         <div class="plan-card-title">
           <span class="dot" :class="`dot-${card.icon}`" />
           {{ card.title }}
@@ -47,7 +47,7 @@
     <!-- 子 tab -->
     <div class="sub-tabs">
       <button
-        v-for="tab in data.subTabs"
+        v-for="tab in safeData.subTabs"
         :key="tab.key"
         type="button"
         class="sub-tab"
@@ -112,15 +112,30 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { buildMainInfoFromAi } from '../../../js/aiProjectAdapter'
 
 const props = defineProps({
   data: { type: Object, default: () => ({}) },
 })
 
-const activeSubTab = ref(props.data?.subTabs?.[0]?.key || '')
+// 兼容父级显式传入 null（Vue prop default 不会处理显式 null），并补齐缺失模块。
+const safeData = computed(() => {
+  const value = props.data && typeof props.data === 'object' ? props.data : {}
+  const fallback = buildMainInfoFromAi({})
+  return {
+    ...fallback,
+    ...value,
+    timeline: value.timeline?.length ? value.timeline : fallback.timeline,
+    metrics: value.metrics?.length ? value.metrics : fallback.metrics,
+    planCards: value.planCards?.length ? value.planCards : fallback.planCards,
+    subTabs: value.subTabs?.length ? value.subTabs : fallback.subTabs,
+  }
+})
+
+const activeSubTab = ref(safeData.value.subTabs[0]?.key || '')
 
 watch(
-  () => props.data?.subTabs,
+  () => safeData.value.subTabs,
   (tabs) => {
     if (!tabs?.length) return
     if (!tabs.find((t) => t.key === activeSubTab.value)) {
@@ -131,7 +146,7 @@ watch(
 )
 
 const currentSubTab = computed(() =>
-  (props.data?.subTabs || []).find((t) => t.key === activeSubTab.value)
+  safeData.value.subTabs.find((t) => t.key === activeSubTab.value)
 )
 
 const currentBlocks = computed(() => currentSubTab.value?.blocks || [])
