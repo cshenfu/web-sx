@@ -1269,7 +1269,8 @@
 
     // ─── 省市区级联数据 ──────────────────────────────────────────────────────
     const areaDataStore = useAreaDataStore();
-    const areaCodeOptions = computed(() => areaDataStore.areaArr);
+    const shaanxiAreaOptions = ref([]);
+    const areaCodeOptions = computed(() => shaanxiAreaOptions.value);
 
     const getRegionLabels = (codes, options) => {
         const labels = [];
@@ -1286,9 +1287,9 @@
     const getAllAreaData = async () => {
         return await getProvince().then((res) => {
             if (res.code === 200) {
-                areaDataStore.areaArr = res.data?.subList;
+                shaanxiAreaOptions.value = (res.data?.subList || []).filter((item) => item.regionName === '陕西省');
             } else {
-                areaDataStore.areaArr = [];
+                shaanxiAreaOptions.value = [];
             }
         });
     };
