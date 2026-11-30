@@ -78,7 +78,7 @@ const changePage = (val) => {
 // 单价库管理
 const edit = (record) => {
     router.push({
-        path: '/windQuota/priceManagement',
+        path: '/yanping/costEstimate/costPrice',
         query: {
             id: record.id
         }
