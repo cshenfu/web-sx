@@ -82,7 +82,7 @@ export async function updateProject(data) {
 
 
 // 获取价格库年和季度数据
-export async function getMaterialPrice(platformType=2) {
+export async function getMaterialPrice(platformType=3) {
     return await publicService.get(`/admin-api/est/nationalUnitMaterialPrice/year-quarter-linkage/${platformType}`);
 }
 

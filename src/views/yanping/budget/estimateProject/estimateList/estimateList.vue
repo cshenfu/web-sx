@@ -143,7 +143,7 @@
         loading.value = true;
         const { pageNo, pageSize } = page.value;
         try {
-            const res = await getEstimateProjectList({ pageNo, pageSize, platformType: 2 });
+            const res = await getEstimateProjectList({ pageNo, pageSize, platformType: 3 });
             if (res.code == 200 && res.data?.list) {
                 dataList.value = res.data.list;
                 page.value.total = res.data.total;

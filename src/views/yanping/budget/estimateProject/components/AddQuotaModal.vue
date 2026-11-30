@@ -663,7 +663,7 @@ const getTableData = (val) => {
     getBasePriceList({
         itemTypeCode: val,
         quotaCatalogId: Number(route.query.id),
-        platformType:2
+        platformType:3
     })
         .then((res) => {
             if (res.code == 200) {

@@ -484,7 +484,7 @@ function buildPayload() {
 
   return {
     ...(projectId.value ? { id: Number(projectId.value) } : {}),
-    platformType: '2',
+    platformType: '3',
     projectType:  3,
     businessId: route.query.businessId || undefined,
     projectName:                          bi.projectName,

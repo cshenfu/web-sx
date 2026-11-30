@@ -21,7 +21,7 @@ export function getQuotaDetail(quotaCatalogId,quotaCode) {
 }
 // 查询定额清单信息
 export function getQuotaPriceByCode (quotaCatalogId,quotaCode,platformType) {
-    return publicService.get(`/admin-api/est/quota-price/getQuotaPriceByCode/${quotaCatalogId}/${quotaCode}/${platformType?platformType:2}`)
+    return publicService.get(`/admin-api/est/quota-price/getQuotaPriceByCode/${quotaCatalogId}/${quotaCode}/${platformType?platformType:3}`)
 }
 // 定额库分类新增
 export function createQuotaCategory(data) {
@@ -32,11 +32,11 @@ export function editQuotaCategory(params) {
     return publicService.post('/admin-api/est/quota/update', params);
 }
 // 定额库分类删除
-export function deleteQuotaCategory(id,platformType=2) {
+export function deleteQuotaCategory(id,platformType=3) {
     return publicService.post(`/admin-api/est/quota/delete/${id}/${platformType}`)
 }
 // 删除定额
-export function deleteQuota(id,platformType=2) {
+export function deleteQuota(id,platformType=3) {
     return publicService.post(`/admin-api/est/quota/deleteQuota/${id}/${platformType}`)
 }
 // 定额新增
@@ -44,7 +44,7 @@ export function createQuota(data) {
     return publicService.post('/admin-api/est/quota/createQuota',data)
 }
 // 定额详情
-export function getQuotaInfo(id,platformType=2) {
+export function getQuotaInfo(id,platformType=3) {
     return publicService.get(`/admin-api/est/quota/updateQuotaDetail/${id}/${platformType}`)
 }
 // 编辑定额
@@ -70,7 +70,7 @@ export function getBasicUnitPriceTree (quotaCatalogId,itemTypeCode) {
 }
 // 查询基础单价列表
 export function getBasicUnitPriceDetail (quotaCatalogId,unitPriceCode,platformType) {
-    return publicService.get(`/admin-api/est/basic-unit-price/detail/${quotaCatalogId}/${unitPriceCode}/${platformType?platformType:2}`)
+    return publicService.get(`/admin-api/est/basic-unit-price/detail/${quotaCatalogId}/${unitPriceCode}/${platformType?platformType:3}`)
 }
 // 查询定额编码查询单价清单
 export function getBasicPriceInfoByCode(quotaCatalogId,unitPriceCode) {
@@ -106,7 +106,7 @@ export function deleteUnitPrice(id){
 }
 // 查询基础单价分类树
 export function getBasicPriceCategoryTree (quotaCatalogId,itemTypeCode,platformType) {
-    return publicService.get(`/admin-api/est/basic-unit-price/getBasicUnitPriceTree/${quotaCatalogId}/${itemTypeCode}/${platformType?platformType:2}`)
+    return publicService.get(`/admin-api/est/basic-unit-price/getBasicUnitPriceTree/${quotaCatalogId}/${itemTypeCode}/${platformType?platformType:3}`)
 }
 
 // 查询全国材料单价

@@ -129,7 +129,7 @@ const fetchList = async () => {
         const params = {
             pageNo: page.value.pageNo,
             pageSize: page.value.pageSize,
-            platformType: 2,
+            platformType: 3,
             projectName: sk.projectName || undefined,
             projectType: sk.projectType ?? undefined,
             status: sk.status !== null && sk.status !== undefined ? sk.status : undefined,
