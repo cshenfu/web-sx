@@ -73,52 +73,19 @@
     });
     const provinceOptions = ref([]);
     const yearOptions = [
-        {
-            label: '2025年',
-            value: 2025,
-        },
-        {
-            label: '2024年',
-            value: 2024,
-        },
-        {
-            label: '2023年',
-            value: 2023,
-        },
-        {
-            label: '2022年',
-            value: 2022,
-        },
-        {
-            label: '2021年',
-            value: 2021,
-        },
-        {
-            label: '2020年',
-            value: 2020,
-        },
-        {
-            label: '2019年',
-            value: 2019,
-        },
+        { label: '2025年', value: 2025 },
+        { label: '2024年', value: 2024 },
+        { label: '2023年', value: 2023 },
+        { label: '2022年', value: 2022 },
+        { label: '2021年', value: 2021 },
+        { label: '2020年', value: 2020 },
+        { label: '2019年', value: 2019 },
     ];
     const quarterOptions = [
-        {
-            label: '第一季度',
-            value: 1,
-        },
-        {
-            label: '第二季度',
-            value: 2,
-        },
-        {
-            label: '第三季度',
-            value: 3,
-        },
-        {
-            label: '第四季度',
-            value: 4,
-        },
+        { label: '第一季度', value: 1 },
+        { label: '第二季度', value: 2 },
+        { label: '第三季度', value: 3 },
+        { label: '第四季度', value: 4 },
     ];
     const emit = defineEmits(['handleSearch', 'resetSearch']);
     const selectCompanyNameRef = ref(null);
