@@ -162,7 +162,7 @@ export async function comprehensiveEstimateData(id) {
 
 // 单价数据复制
 export async function copyPrice() {
-    return await publicService.post(`/admin-api/est/copy/price/platform-to-user`);
+    return await publicService.post(`/admin-api/est/copy/price/platform-to-user`,{"portalType": "shanxi"});
 }
 
 
