@@ -77,6 +77,10 @@
           </div>
         </div>
 
+        <div v-else-if="block.type === 'empty'" class="empty-state block-empty">
+          {{ block.value || '暂无数据' }}
+        </div>
+
         <div v-else-if="block.type === 'table'" class="table-block">
           <div v-if="block.title" class="table-title">{{ block.title }}</div>
           <table v-if="block.rows?.length" class="sub-table">
@@ -101,7 +105,7 @@
         </div>
       </template>
 
-      <div v-if="!currentBlocks.length" class="empty-state">-</div>
+      <div v-if="!currentBlocks.length" class="empty-state">暂无数据</div>
     </div>
   </div>
 </template>
@@ -436,4 +440,5 @@ function onFileClick(block) {
 }
 
 .empty-state { padding: 32px 0; color: #9CA3AF; font-size: 12px; text-align: center; }
+.block-empty { min-height: 96px; display: flex; align-items: center; justify-content: center; }
 </style>
