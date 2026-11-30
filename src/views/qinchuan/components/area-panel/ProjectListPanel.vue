@@ -1,139 +1,97 @@
-<!-- components/area-panel/ProjectListPanel.vue -->
-<!-- 放大层级后，右侧默认收起；展开后是项目卡片列表。
-     数据由父组件通过 getPageList 拉取，本组件只负责展示 + 抛事件。
-     点击列表项对外抛出 select 事件，由父组件负责 flyTo + 切换到详情面板。 -->
-     <template>
-        <div class="area-list-wrap">
-          <!-- 收起态：只有一个展开箭头 -->
-          <button
-            v-if="!expanded"
-            type="button"
-            class="expand-toggle collapsed"
-            title="展开项目列表"
-            @click="expanded = true"
-          >
-            <svg viewBox="0 0 16 16" class="chevron"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-      
-          <section v-else class="area-list-panel">
-            <button
-              type="button"
-              class="expand-toggle attached"
-              title="收起"
-              @click="expanded = false"
-            >
-              <svg viewBox="0 0 16 16" class="chevron rotated"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-      
-            <header class="list-header">
-              <div class="header-top">
-                <div class="title-block">
-                  <div class="title">{{ title }}</div>
-                  <div class="subtitle">共{{ total }}条{{ subtitleExtra }}</div>
-                </div>
-                <div class="header-actions">
-                  <button type="button" class="header-btn primary" @click="$emit('add')">
-                    <svg viewBox="0 0 16 16" class="btn-icon"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                    添加项目
-                  </button>
-                </div>
-              </div>
-      
-              <div class="filter-row">
-                <select
-                  :value="stageFilter"
-                  class="filter-select"
-                  @change="onStageChange"
-                >
-                  <option value="">全部阶段</option>
-                  <option
-                    v-for="opt in stageOptions"
-                    :key="opt.code"
-                    :value="opt.code"
-                  >
-                    {{ opt.desc }}
-                  </option>
-                </select>
-                <div class="search-box">
-                  <svg viewBox="0 0 16 16" class="search-icon"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-                  <input
-                    v-model="keyword"
-                    class="search-input"
-                    placeholder="项目名称"
-                  />
-                </div>
-              </div>
-            </header>
-      
-            <div class="list-body">
-              <div
-                v-for="item in displayList"
-                :key="item.id"
-                class="area-card"
-                :class="{ active: item.id === activeId }"
-                @click="$emit('select', item)"
-              >
-                <div class="card-top">
-                  <span
-                    class="tag"
-                    :class="item.itemType === 'FD' ? 'tag-wind' : 'tag-solar'"
-                  >
-                    {{ ITEM_TYPE_MAP[item.itemType] || '-' }}
-                  </span>
-                  <span class="card-name" :title="item.projectName">
-                    {{ item.projectName || '-' }}
-                  </span>
-                </div>
-                <div class="card-bottom">
-                  <span class="card-meta">
-                    <svg viewBox="0 0 16 16" class="meta-icon"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 4.6V8l2.4 1.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-                    {{ item.projectCode || '-' }}
-                  </span>
-                  <span class="card-meta">
-                    <svg viewBox="0 0 16 16" class="meta-icon"><circle cx="8" cy="5.6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M3.2 13c0-2.4 2.1-4 4.8-4s4.8 1.6 4.8 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-                    {{ item.managerName || '-' }}
-                  </span>
-                  <span class="card-meta">
-                    {{ item.currentProjectCapacity ?? '-' }}MW
-                  </span>
-                </div>
-              </div>
-      
-              <div v-if="!displayList.length && !loading" class="empty-state">暂无数据~</div>
-              <div v-if="loading" class="empty-state">加载中…</div>
+<template>
+  <div class="area-list-wrap">
+    <button
+      v-if="!expanded"
+      type="button"
+      class="expand-toggle collapsed"
+      title="展开项目列表"
+      @click="expanded = true"
+    >
+      <svg viewBox="0 0 16 16" class="chevron"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <ProjectListShell
+      v-else
+      panel-class="area-list-panel"
+      :list="displayList"
+      :selected-id="activeId"
+      :loading="loading"
+      empty-text="暂无数据~"
+      @select="$emit('select', $event)"
+    >
+      <template #header>
+        <header class="list-header">
+          <div class="header-top">
+            <div class="title-block">
+              <div class="title">{{ title }}</div>
+              <div class="subtitle">共{{ total }}条{{ subtitleExtra }}</div>
             </div>
-      
-            <footer v-if="total" class="list-footer">
-              <span class="footer-total">共 {{ total }} 条</span>
-              <span class="pager">
-                <button
-                  type="button"
-                  class="pager-btn"
-                  :disabled="page <= 1"
-                  @click="$emit('update:page', page - 1)"
-                >‹</button>
-                <button
-                  v-for="p in pageNumbers"
-                  :key="p"
-                  type="button"
-                  class="pager-btn"
-                  :class="{ active: p === page }"
-                  @click="$emit('update:page', p)"
-                >{{ p }}</button>
-                <button
-                  type="button"
-                  class="pager-btn"
-                  :disabled="page >= pageCount"
-                  @click="$emit('update:page', page + 1)"
-                >›</button>
-              </span>
-            </footer>
-          </section>
+            <div class="header-actions">
+              <button type="button" class="header-btn primary" @click="$emit('add')">
+                <svg viewBox="0 0 16 16" class="btn-icon"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                添加项目
+              </button>
+            </div>
+          </div>
+        </header>
+      </template>
+      <template #filters>
+        <div class="filter-row">
+          <select :value="stageFilter" class="filter-select" @change="onStageChange">
+            <option value="">全部阶段</option>
+            <option v-for="opt in stageOptions" :key="opt.code" :value="opt.code">{{ opt.desc }}</option>
+          </select>
+          <div class="search-box">
+            <svg viewBox="0 0 16 16" class="search-icon"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            <input v-model="keyword" class="search-input" placeholder="项目名称" />
+          </div>
         </div>
       </template>
-      
-      <script setup>
+      <template #card="{ item }">
+        <div class="card-top">
+          <span class="tag" :class="item.itemType === 'FD' ? 'tag-wind' : 'tag-solar'">
+            {{ ITEM_TYPE_MAP[item.itemType] || '-' }}
+          </span>
+          <span class="card-name" :title="item.projectName">{{ item.projectName || '-' }}</span>
+        </div>
+        <div class="card-bottom">
+          <span class="card-meta">
+            <svg viewBox="0 0 16 16" class="meta-icon"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 4.6V8l2.4 1.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            {{ item.projectCode || '-' }}
+          </span>
+          <span class="card-meta">
+            <svg viewBox="0 0 16 16" class="meta-icon"><circle cx="8" cy="5.6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M3.2 13c0-2.4 2.1-4 4.8-4s4.8 1.6 4.8 4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+            {{ item.managerName || '-' }}
+          </span>
+          <span class="card-meta">{{ item.currentProjectCapacity ?? '-' }}MW</span>
+        </div>
+      </template>
+      <template #footer>
+        <footer v-if="total" class="list-footer">
+          <span class="footer-total">共 {{ total }} 条</span>
+          <span class="pager">
+            <button type="button" class="pager-btn" :disabled="page <= 1" @click="$emit('update:page', page - 1)">‹</button>
+            <button v-for="p in pageNumbers" :key="p" type="button" class="pager-btn" :class="{ active: p === page }" @click="$emit('update:page', p)">{{ p }}</button>
+            <button type="button" class="pager-btn" :disabled="page >= pageCount" @click="$emit('update:page', page + 1)">›</button>
+          </span>
+        </footer>
+      </template>
+    </ProjectListShell>
+    <button
+      v-if="expanded"
+      type="button"
+      class="expand-toggle attached"
+      title="收起"
+      @click="expanded = false"
+    >
+      <svg viewBox="0 0 16 16" class="chevron rotated"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</template>
+
+<script setup>
       import { computed, ref } from 'vue'
+      import ProjectListShell from '../shared/ProjectListShell.vue'
       
       const props = defineProps({
         title: { type: String, default: '项目列表' },
@@ -198,9 +156,7 @@
         emit('update:stageFilter', e.target.value)
         emit('update:page', 1)
       }
-      </script>
-      
-      <style scoped>
+      </script><style scoped>
       .area-list-wrap {
         position: relative;
         height: 100%;
