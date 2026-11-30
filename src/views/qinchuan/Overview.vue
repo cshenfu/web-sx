@@ -464,6 +464,7 @@ import { cloneValue } from './js/geoUtils'
 import { useZoomThresholdSwitch } from './js/useZoomThresholdSwitch'
 
 import { loadShaanxiProvince, loadShaanxiCities, loadShaanxiCounties } from '@/utils/shaanxiBoundary'
+import { buildCountyLabelGeoJSON } from '@/utils/countyLabels'
 
 import fjIcon from '@/assets/img/mapIcon/fj-icon.png'
 import gfIcon from '@/assets/img/mapIcon/gf-icon.png'
@@ -2593,6 +2594,9 @@ const CITY_BOUNDARY_LAYER_ID = 'sx-city-boundary-line'
 const CITY_BOUNDARY_SOURCE_ID = 'sx-city-boundary-src'
 const COUNTY_BOUNDARY_LAYER_ID = 'sx-county-boundary-line'
 const COUNTY_BOUNDARY_SOURCE_ID = 'sx-county-boundary-src'
+const COUNTY_LABEL_LAYER_ID = 'sx-county-labels'
+const COUNTY_LABEL_SOURCE_ID = 'sx-county-labels-src'
+const COUNTY_LABEL_MIN_ZOOM = 8.1
 let cityBoundaryVisible = null
 
 function syncCityBoundaryVisibility() {
@@ -2612,6 +2616,9 @@ function syncCityBoundaryVisibility() {
   if (map.getLayer(COUNTY_BOUNDARY_LAYER_ID)) {
     map.setLayoutProperty(COUNTY_BOUNDARY_LAYER_ID, 'visibility', shouldShow ? 'visible' : 'none')
   }
+  if (map.getLayer(COUNTY_LABEL_LAYER_ID)) {
+    map.setLayoutProperty(COUNTY_LABEL_LAYER_ID, 'visibility', shouldShow ? 'visible' : 'none')
+  }
 
   if (shouldShow && mapRef.value?.hasMaskLayer?.(MASK_LAYER_ID)) {
     mapRef.value.bringMaskToTop(MASK_LAYER_ID)
@@ -2623,6 +2630,9 @@ function setCityBoundaryVisible(visible) {
   map.setLayoutProperty(CITY_BOUNDARY_LAYER_ID, 'visibility', visible ? 'visible' : 'none')
   if (map.getLayer(COUNTY_BOUNDARY_LAYER_ID)) {
     map.setLayoutProperty(COUNTY_BOUNDARY_LAYER_ID, 'visibility', visible && (map.getZoom?.() ?? 0) >= AREA_ZOOM_THRESHOLD ? 'visible' : 'none')
+  }
+  if (map.getLayer(COUNTY_LABEL_LAYER_ID)) {
+    map.setLayoutProperty(COUNTY_LABEL_LAYER_ID, 'visibility', visible && (map.getZoom?.() ?? 0) >= AREA_ZOOM_THRESHOLD ? 'visible' : 'none')
   }
   if (visible && mapRef.value?.hasMaskLayer?.(MASK_LAYER_ID)) {
     mapRef.value.bringMaskToTop(MASK_LAYER_ID)
@@ -2648,7 +2658,7 @@ async function ensureCityBoundaryLine() {
       })
     : null
   // 不以 layer 是否存在决定是否请求：source/layer 任一缺失都要确保县界数据已取回。
-  const counties = (!map.getSource(COUNTY_BOUNDARY_SOURCE_ID) || !map.getLayer(COUNTY_BOUNDARY_LAYER_ID))
+  const counties = (!map.getSource(COUNTY_BOUNDARY_SOURCE_ID) || !map.getLayer(COUNTY_BOUNDARY_LAYER_ID) || !map.getSource(COUNTY_LABEL_SOURCE_ID) || !map.getLayer(COUNTY_LABEL_LAYER_ID))
     ? await loadShaanxiCounties().catch((err) => {
         console.error('[overview][county] 陕西省县界请求失败:', err)
         return null
@@ -2690,10 +2700,41 @@ async function ensureCityBoundaryLine() {
         },
       })
     }
+    if (!map.getSource(COUNTY_LABEL_SOURCE_ID)) {
+      map.addSource(COUNTY_LABEL_SOURCE_ID, { type: 'geojson', data: buildCountyLabelGeoJSON(counties) })
+    }
+    if (!map.getLayer(COUNTY_LABEL_LAYER_ID)) {
+      map.addLayer({
+        id: COUNTY_LABEL_LAYER_ID,
+        type: 'symbol',
+        source: COUNTY_LABEL_SOURCE_ID,
+        minzoom: COUNTY_LABEL_MIN_ZOOM,
+        layout: {
+          visibility: 'none',
+          'text-field': ['get', 'county_label'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 8.1, 10, 10, 12, 12, 13],
+          'text-anchor': 'center',
+          'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
+          'text-radial-offset': 0.15,
+          'text-max-width': 7,
+          'text-padding': 3,
+          'text-allow-overlap': false,
+          'text-ignore-placement': false,
+          'text-optional': true,
+        },
+        paint: {
+          'text-color': '#f8fafc',
+          'text-halo-color': '#263746',
+          'text-halo-width': 1.4,
+          'text-opacity': 0.96,
+        },
+      })
+    }
     console.info('[overview][county] 县界 source/layer 已就绪', {
       sourceExists: !!map.getSource(COUNTY_BOUNDARY_SOURCE_ID),
       layerExists: !!map.getLayer(COUNTY_BOUNDARY_LAYER_ID),
       featureCount: counties.features?.length || 0,
+      labelFeatureCount: buildCountyLabelGeoJSON(counties).features.length,
     })
   }
 
