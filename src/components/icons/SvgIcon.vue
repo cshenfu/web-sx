@@ -119,6 +119,23 @@
       <path d="M22 12C22 14.6522 20.9464 17.1957 19.0711 19.0711C17.1957 20.9464 14.6522 22 12 22C9.34784 22 6.8043 20.9464 4.92893 19.0711C3.05357 17.1957 2 14.6522 2 12C2 9.34784 3.05357 6.8043 4.92893 4.92893C6.8043 3.05357 9.34784 2 12 2C14.6522 2 17.1957 3.05357 19.0711 4.92893C20.9464 6.8043 22 9.34784 22 12ZM8 6H10L12 9.4L14 6H16L13 11H16V12.6H13V14.2H16V15.8H13V19H11V15.8H8V14.2H11V12.6H8V11H11L8 6Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/>
     </svg>
 
+    <!-- 研评智坊通用菜单图标 -->
+    <svg v-else-if="name === 'House'" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M3 10.5L12 3L21 10.5V20A1 1 0 0 1 20 21H15V14H9V21H4A1 1 0 0 1 3 20V10.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    </svg>
+    <svg v-else-if="name === 'Plus'" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/>
+    </svg>
+    <svg v-else-if="name === 'Folder'" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H10L12 7H19.5A1.5 1.5 0 0 1 21 8.5V18A2 2 0 0 1 19 20H5A2 2 0 0 1 3 18V6.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M3.5 9H20.5" stroke="currentColor" stroke-width="1.5"/>
+    </svg>
+    <svg v-else-if="name === 'Document'" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M6 3H14L19 8V20A1 1 0 0 1 18 21H6A1 1 0 0 1 5 20V4A1 1 0 0 1 6 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M14 3V8H19M8 13H16M8 17H16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+
     <!-- ══════════ 兜底：name 未匹配 ══════════ -->
     <svg v-else viewBox="0 0 24 24" fill="none">
       <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/>

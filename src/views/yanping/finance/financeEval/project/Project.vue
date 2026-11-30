@@ -50,11 +50,11 @@
             <!-- 操作 -->
             <template #action="{ record }">
                 <div class="operation-btn">
-                    <span class="operation-btn-item" @click="goEdit(record)">编辑</span>
-                    <span class="operation-btn-item danger" @click="showDeleteModal(record)">删除</span>
+                    <a-button type="link" class="operation-link" @click="goEdit(record)">编辑</a-button>
+                    <a-button type="link" danger class="operation-link" @click="showDeleteModal(record)">删除</a-button>
                 </div>
                 <div class="operation-btn">
-                    <span class="operation-btn-item" @click="goPreview(record)">预览</span>
+                    <a-button type="link" class="operation-link" @click="goPreview(record)">预览</a-button>
                 </div>
             </template>
         </table-list>
@@ -135,7 +135,7 @@ const fetchList = async () => {
             status: sk.status !== null && sk.status !== undefined ? sk.status : undefined,
             createTimeStart: sk.dataTime?.[0] || undefined,
             createTimeEnd: sk.dataTime?.[1] || undefined,
-            provinceCode: sk.areaCode?.[0] || undefined,
+            provinceCode: sk.areaCode?.[0] || '610000',
             cityCode: sk.areaCode?.[1] || undefined,
             districtCode: sk.areaCode?.[2] || undefined,
         };
@@ -287,24 +287,31 @@ $primary-color: var(--theme);
     color: #50b72a;
 }
 
-.operation-btn {
+:deep(.operation-btn) {
     display: flex;
     align-items: center;
     line-height: 1.6;
-    .operation-btn-item {
-        font-size: 13px;
-        color: #1677ff;
-        cursor: pointer;
-        padding: 0 4px;
-        &:hover {
-            opacity: 0.8;
-        }
-        & + .operation-btn-item {
-            margin-left: 8px;
-        }
-        &.danger {
-            color: #ff4d4f;
-        }
-    }
+    gap: 4px;
+}
+
+:deep(.operation-link.ant-btn-link) {
+    height: auto;
+    padding: 0 4px;
+    color: #1677ff;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+:deep(.operation-link.ant-btn-link:hover) {
+    color: #4096ff;
+    background: rgba(22, 119, 255, 0.08);
+}
+
+:deep(.operation-link.ant-btn-dangerous) {
+    color: #ff4d4f;
+}
+
+:deep(.operation-link.ant-btn-dangerous:hover) {
+    color: #ff7875;
+    background: rgba(255, 77, 79, 0.08);
 }
 </style>

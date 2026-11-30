@@ -110,10 +110,11 @@
   </template>
   
   <script setup>
-  import { ref, reactive, watch, toRefs, computed } from 'vue';
+  import { ref, reactive, watch, toRefs } from 'vue';
   import { message } from 'ant-design-vue';
   import { getDoneProject, reportEstAdjust } from '@/api/modules/sourceData/budgetManagement.js';
-  import { createProjectByProjectId } from '@/api/modules/pric.js';  
+  import { createProjectByProjectId } from '@/api/modules/pric.js';
+  import { getProvince } from '@/api/modules/public';  
   // ─── Props ──────────────────────────────────────────────
   const props = defineProps({
     visible: {
@@ -179,37 +180,20 @@
   });
   
   // ─── 区域级联选项 ──────────────────────────────────────
-  const regionOptions = computed(() => {
-    const map = new Map();
-    dataList.value.forEach((item) => {
-      if (item.provinceCode) {
-        if (!map.has(item.provinceCode)) {
-          map.set(item.provinceCode, {
-            label: item.provinceName,
-            value: item.provinceCode,
-            children: [],
-          });
-        }
-        const province = map.get(item.provinceCode);
-        if (item.cityCode) {
-          let city = province.children.find((c) => c.value === item.cityCode);
-          if (!city) {
-            city = { label: item.cityName, value: item.cityCode, children: [] };
-            province.children.push(city);
-          }
-          if (item.districtCode) {
-            let district = city.children.find((d) => d.value === item.districtCode);
-            if (!district) {
-              district = { label: item.districtName, value: item.districtCode };
-              city.children.push(district);
-            }
-          }
-        }
-      }
-    });
-    return Array.from(map.values());
-  });
-  
+  const regionOptions = ref([]);
+
+  const loadRegionOptions = async () => {
+    if (regionOptions.value.length) return;
+    try {
+      const res = await getProvince();
+      const provinces = res.code === 200 ? (res.data?.subList || []) : [];
+      regionOptions.value = provinces.filter((item) => item.regionName === '陕西省');
+    } catch (error) {
+      console.error('获取陕西省行政区划失败：', error);
+      regionOptions.value = [];
+    }
+  };
+
   // ─── 工具函数 ──────────────────────────────────────────
   const getRegionText = (record) => {
     const parts = [record.provinceName, record.cityName, record.districtName].filter(Boolean);
@@ -231,6 +215,7 @@
   // ─── 获取数据 ──────────────────────────────────────────
   const fetchData = async (page = pagination.current) => {
     if (!visible.value) return;
+    await loadRegionOptions();
     tableLoading.value = true;
     try {
       const params = {
@@ -238,7 +223,7 @@
         pageSize: pagination.pageSize,
         projectName: searchForm.projectName || undefined,
         projectCode: searchForm.projectCode || undefined,
-        provinceCode: searchForm.region?.[0] || undefined,
+        provinceCode: regionOptions.value[0]?.regionCode || '610000',
         cityCode: searchForm.region?.[1] || undefined,
         countyCode: searchForm.region?.[2] || undefined,
       };
@@ -387,7 +372,7 @@ const handleConfirm = async () => {
       selectedId.value = null;
       selectedRecord.value = null;
       pagination.current = 1;
-      fetchData(1);
+      loadRegionOptions().then(() => fetchData(1));
     }
   });
   

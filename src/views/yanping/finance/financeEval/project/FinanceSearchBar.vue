@@ -94,7 +94,8 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted } from 'vue';
+import { getProvince } from '@/api/modules/base';
 import SearchBar from '@/components/searchBar/SearchBar.vue';
 import useAreaDataStore from '@/pinia/modules/areaData';
 
@@ -122,7 +123,17 @@ const openDropDown = (open, type) => { isSelectOpen.value[type] = open; };
 
 // 区域数据
 const areaDataStore = useAreaDataStore();
-const areaCodeOptions = computed(() => areaDataStore.areaArr);
+const areaCodeOptions = computed(() => (areaDataStore.areaArr || []).filter((item) => item.regionName === '陕西省'));
+
+onMounted(async () => {
+    if (areaDataStore.areaArr?.length) return;
+    try {
+        const res = await getProvince();
+        areaDataStore.areaArr = res.code === 200 ? (res.data?.subList ?? []) : [];
+    } catch {
+        areaDataStore.areaArr = [];
+    }
+});
 
 // 搜索条件
 const searchKey = ref({
