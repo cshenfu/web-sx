@@ -58,6 +58,12 @@ const routes = [
         ]
       },
       {
+        path: 'costEstimate',
+        children: [
+          { path: 'costPrice', name: 'CostPriceManagement', component: () => import('@/views/dataService/budgetManagement/windQuota/priceManagement.vue'), meta: { title: '价格管理', module: 'yanping', sidebar: 'yanping-budget', key: 'price' } }
+        ]
+      },
+      {
         path: 'finance',
         redirect: '/yanping/finance/project',
         children: [
