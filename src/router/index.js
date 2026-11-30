@@ -60,7 +60,11 @@ const routes = [
       {
         path: 'costEstimate',
         children: [
-          { path: 'costPrice', name: 'CostPriceManagement', component: () => import('@/views/dataService/budgetManagement/windQuota/priceManagement.vue'), meta: { title: '价格管理', module: 'yanping', sidebar: 'yanping-budget', key: 'price' } }
+          { path: 'costPrice', name: 'CostPriceManagement', component: () => import('@/views/dataService/budgetManagement/windQuota/priceManagement.vue'), meta: { title: '价格管理', module: 'yanping', sidebar: 'yanping-budget', key: 'price' } },
+          { path: 'materialLibrary', name: 'CostEstimateMaterialLibrary', component: () => import('@/views/dataService/budgetManagement/windQuota/windQuotaList.vue'), meta: { title: '全国材料库', module: 'yanping', sidebar: 'yanping-budget', key: 'price' } },
+          { path: 'quotaLibrary', name: 'CostEstimateQuotaLibrary', component: () => import('@/views/dataService/budgetManagement/windQuota/quotaDetailList.vue'), meta: { title: '定额库', module: 'yanping', sidebar: 'yanping-budget', key: 'price' } },
+          { path: 'feeStandard', name: 'CostEstimateFeeStandard', component: () => import('@/views/dataService/budgetManagement/windQuota/index.vue'), meta: { title: '取费标准', module: 'yanping', sidebar: 'yanping-budget', key: 'price' } },
+          { path: 'fee/list', name: 'CostEstimateFeeManagementList', component: () => import('@/views/dataService/budgetManagement/windQuota/feeManagementList.vue'), meta: { title: '取费详情', module: 'yanping', sidebar: 'yanping-budget', key: 'price' } }
         ]
       },
       {
