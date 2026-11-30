@@ -1503,6 +1503,8 @@ async function onProjectClick(projectId) {
     ElMessage.warning('当前有未保存的地图修改，请先保存或取消')
     return
   }
+  // 点击地图场区时优先展示场区信息，右侧项目列表抽屉必须让位。
+  showProjectDrawer.value = false
   if (String(popoverProject.value?.id ?? '') === String(projectId)) return
 
   clearPopoverLayersOnly()
