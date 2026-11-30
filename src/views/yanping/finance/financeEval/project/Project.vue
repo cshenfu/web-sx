@@ -192,7 +192,7 @@ const handleDelete = async () => {
 };
 
 const goCreate = () => {
-    router.push({ path: '/financeEval/create', query: route.query });
+    router.push({ path: '/yanping/finance/create', query: route.query });
 };
 
 const goEdit = (record) => {
@@ -201,7 +201,7 @@ const goEdit = (record) => {
 
 const goPreview = (record) => {
     router.push({
-        path: '/financeEval/preview',
+        path: '/yanping/finance/preview',
         query: { ...route.query, id: record.projectId, projectId: record.id, fromType: "financeEval" },
     });
 };
@@ -293,7 +293,7 @@ $primary-color: var(--theme);
     line-height: 1.6;
     .operation-btn-item {
         font-size: 13px;
-        color: $primary-color;
+        color: #1677ff;
         cursor: pointer;
         padding: 0 4px;
         &:hover {
