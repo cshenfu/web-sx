@@ -135,7 +135,7 @@ const fetchList = async () => {
             status: sk.status !== null && sk.status !== undefined ? sk.status : undefined,
             createTimeStart: sk.dataTime?.[0] || undefined,
             createTimeEnd: sk.dataTime?.[1] || undefined,
-            provinceCode: sk.areaCode?.[0] || undefined,
+            provinceCode: sk.areaCode?.[0] || '610000',
             cityCode: sk.areaCode?.[1] || undefined,
             districtCode: sk.areaCode?.[2] || undefined,
         };
