@@ -2596,7 +2596,7 @@ const COUNTY_BOUNDARY_LAYER_ID = 'sx-county-boundary-line'
 const COUNTY_BOUNDARY_SOURCE_ID = 'sx-county-boundary-src'
 const COUNTY_LABEL_LAYER_ID = 'sx-county-labels'
 const COUNTY_LABEL_SOURCE_ID = 'sx-county-labels-src'
-const COUNTY_LABEL_MIN_ZOOM = 8.1
+const COUNTY_LABEL_MIN_ZOOM = AREA_ZOOM_THRESHOLD
 let cityBoundaryVisible = null
 
 function syncCityBoundaryVisibility() {
@@ -2713,7 +2713,7 @@ async function ensureCityBoundaryLine() {
         layout: {
           visibility: 'none',
           'text-field': ['get', 'county_label'],
-          'text-size': ['interpolate', ['linear'], ['zoom'], 8.1, 10, 10, 12, 12, 13],
+          'text-size': ['interpolate', ['linear'], ['zoom'], AREA_ZOOM_THRESHOLD, 12, 10, 14, 12, 15],
           'text-anchor': 'center',
           'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
           'text-radial-offset': 0.15,
