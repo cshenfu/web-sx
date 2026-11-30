@@ -47,15 +47,21 @@
       </div>
 
       <section v-if="viewMode === 'map'" class="map-view">
-        <div v-if="!popoverProject" class="map-summary">
+        <div v-if="!popoverProject" class="map-summary" :class="{ 'is-collapsed': summaryCollapsed }">
           <div class="summary-title">
-            <span>{{ summaryTitle }}</span>
-            <button class="summary-collapse" type="button" aria-label="收起" title="收起">
+            <span v-if="!summaryCollapsed">{{ summaryTitle }}</span>
+            <button
+              class="summary-collapse"
+              type="button"
+              :aria-label="summaryCollapsed ? '展开' : '收起'"
+              :title="summaryCollapsed ? '展开' : '收起'"
+              @click="summaryCollapsed = !summaryCollapsed"
+            >
               <el-icon><Fold /></el-icon>
             </button>
           </div>
-          <div class="summary-divider" />
-          <div class="summary-content">
+          <div v-if="!summaryCollapsed" class="summary-divider" />
+          <div v-if="!summaryCollapsed" class="summary-content">
             <div class="summary-head">
               <span>总容量/MW</span>
               <span>项目数</span>
@@ -782,6 +788,7 @@ const layerInputs = reactive({ noise: 700 })
 const customLayerState = reactive({})
 
 const overviewStats = reactive({ totalCapacity: 0, totalCount: 0, windCapacity: 0, windCount: 0, solarCapacity: 0, solarCount: 0 })
+const summaryCollapsed = ref(false)
 const cityStats = ref([])
 
 let cityGeoJSONCache = null
@@ -2458,6 +2465,28 @@ function handleGenerateRequest(payload) {
   background: rgba(255, 255, 255, 0.85);
 }
 
+.map-summary.is-collapsed {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+}
+
+.map-summary.is-collapsed .summary-title {
+  flex: 1 1 auto;
+  justify-content: center;
+  height: 100%;
+  padding: 0;
+}
+
+.map-summary.is-collapsed .summary-collapse {
+  width: 36px;
+  height: 36px;
+}
+
+.map-summary.is-collapsed .summary-collapse .el-icon {
+  transform: rotate(180deg);
+}
+
 .summary-collapse .el-icon {
   font-size: 16px;
 }
@@ -2498,14 +2527,13 @@ function handleGenerateRequest(payload) {
 
 .summary-head span:first-child {
   grid-column: 2;
-  text-align: right;
+  text-align: center;
   padding-right: 0;
 }
 
-
 .summary-head span:last-child {
   grid-column: 3;
-  text-align: right;
+  text-align: center;
   padding-right: 0;
 }
 
@@ -2530,7 +2558,7 @@ function handleGenerateRequest(payload) {
   flex: 0 0 40px;
   height: 40px;
   padding: 8px 12px;
-  gap: 6px;
+  column-gap: 0;
   background: linear-gradient(149.65deg, rgba(255, 255, 255, 0.2) 4.61%, rgba(255, 255, 255, 0.15) 29.07%, rgba(255, 255, 255, 0.15) 49.01%, rgba(255, 255, 255, 0.1) 61.4%, rgba(255, 255, 255, 0.2) 74.74%, rgba(255, 255, 255, 0.22) 97.19%);
   border: 1px solid rgba(255, 255, 255, 0.4);
   backdrop-filter: blur(4px);
@@ -2575,7 +2603,7 @@ function handleGenerateRequest(payload) {
 .summary-row > strong {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   height: 24px;
   color: #111827;
   font-family: 'Inter', 'Arial', sans-serif;
@@ -2591,6 +2619,10 @@ function handleGenerateRequest(payload) {
 
 .summary-row-type > strong.value-solar {
   color: #FFBF2D;
+}
+
+.summary-row > strong {
+  text-align: center;
 }
 
 .dot.wind { background: #2563EB; }
