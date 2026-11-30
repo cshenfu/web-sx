@@ -212,11 +212,14 @@
         justify-content: center;
         width: 28px;
         height: 44px;
-        border: 1px solid rgba(90, 201, 255, 0.7);
-        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.72);
+        border-radius: 6px;
         cursor: pointer;
-        color: #9bdfff;
-        background: rgba(3, 22, 48, 0.9);
+        color: #53657d;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(235, 247, 255, 0.82));
+        box-shadow: 0 4px 14px rgba(42, 63, 84, 0.12);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
       }
       
       .expand-toggle.collapsed {
@@ -236,6 +239,11 @@
         transform: translateY(-50%);
       }
       
+      .expand-toggle:hover {
+        color: #1677ff;
+        background: rgba(255, 255, 255, 0.96);
+      }
+      
       .chevron {
         width: 14px;
         height: 14px;
@@ -252,20 +260,18 @@
         flex-direction: column;
         width: clamp(300px, 24vw, 380px);
         max-height: 100%;
-        border: 1px solid rgba(90, 201, 255, 0.7);
-        border-radius: 6px;
-        color: #d9f5ff;
-        background:
-          linear-gradient(180deg, rgba(7, 44, 78, 0.96), rgba(3, 22, 48, 0.97)),
-          rgba(3, 22, 48, 0.95);
-        box-shadow:
-          0 0 0 1px rgba(42, 159, 255, 0.15) inset,
-          0 10px 28px rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.62);
+        border-radius: 8px;
+        color: #26364a;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(235, 247, 255, 0.7) 100%);
+        box-shadow: 0 8px 24px rgba(42, 63, 84, 0.12);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
       }
       
       .list-header {
         padding: 16px 16px 12px;
-        border-bottom: 1px solid rgba(118, 213, 255, 0.18);
+        border-bottom: 1px solid rgba(148, 163, 184, 0.28);
       }
       
       .header-top {
@@ -276,14 +282,14 @@
       }
       
       .title {
-        color: #fff;
+        color: #1f2f43;
         font-size: 17px;
         font-weight: 600;
       }
       
       .subtitle {
         margin-top: 4px;
-        color: #8fb9cc;
+        color: #718198;
         font-size: 12px;
       }
       
@@ -298,19 +304,19 @@
         align-items: center;
         gap: 4px;
         padding: 5px 10px;
-        border: 1px solid rgba(125, 213, 255, 0.55);
-        border-radius: 3px;
+        border: 1px solid rgba(148, 163, 184, 0.42);
+        border-radius: 5px;
         cursor: pointer;
-        color: #c8efff;
-        background: rgba(8, 66, 104, 0.6);
+        color: #40556e;
+        background: rgba(255, 255, 255, 0.58);
         font-size: 12px;
         white-space: nowrap;
       }
       
       .header-btn.primary {
-        border-color: #49d5ff;
+        border-color: #2563eb;
         color: #fff;
-        background: rgba(12, 130, 178, 0.85);
+        background: #2563eb;
       }
       
       .btn-icon {
@@ -329,10 +335,10 @@
         min-width: 0;
         height: 30px;
         padding: 0 8px;
-        border: 1px solid rgba(101, 195, 238, 0.4);
-        border-radius: 3px;
-        color: #d9f5ff;
-        background: rgba(0, 18, 39, 0.6);
+        border: 1px solid rgba(148, 163, 184, 0.42);
+        border-radius: 5px;
+        color: #34465b;
+        background: rgba(255, 255, 255, 0.62);
         font-size: 12px;
       }
       
@@ -347,16 +353,16 @@
         min-width: 0;
         height: 30px;
         padding: 0 8px;
-        border: 1px solid rgba(101, 195, 238, 0.4);
-        border-radius: 3px;
-        background: rgba(0, 18, 39, 0.6);
+        border: 1px solid rgba(148, 163, 184, 0.42);
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.62);
       }
       
       .search-icon {
         width: 12px;
         height: 12px;
         margin-right: 4px;
-        color: #7fa8bb;
+        color: #718198;
         flex-shrink: 0;
       }
       
@@ -365,7 +371,7 @@
         min-width: 0;
         border: none;
         outline: none;
-        color: #d9f5ff;
+        color: #243447;
         background: transparent;
         font-size: 12px;
       }
@@ -383,17 +389,17 @@
         border: 1px solid transparent;
         border-radius: 5px;
         cursor: pointer;
-        background: rgba(255, 255, 255, 0.03);
+        background: rgba(255, 255, 255, 0.42);
         transition: background 0.15s, border-color 0.15s;
       }
       
       .area-card:hover {
-        background: rgba(82, 190, 245, 0.1);
+        background: rgba(255, 255, 255, 0.72);
       }
       
       .area-card.active {
-        border-color: #49d5ff;
-        background: rgba(82, 190, 245, 0.16);
+        border-color: rgba(37, 99, 235, 0.5);
+        background: rgba(219, 234, 254, 0.72);
       }
       
       .card-top {
@@ -410,18 +416,18 @@
       }
       
       .tag-wind {
-        color: #7fc3ff;
-        background: rgba(43, 130, 179, 0.35);
+        color: #1d5fc5;
+        background: rgba(59, 130, 246, 0.14);
       }
       
       .tag-solar {
-        color: #f0c83e;
-        background: rgba(240, 200, 62, 0.25);
+        color: #a96b00;
+        background: rgba(245, 158, 11, 0.16);
       }
       
       .card-name {
         overflow: hidden;
-        color: #effbff;
+        color: #243447;
         font-size: 13px;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -438,7 +444,7 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        color: #7fa8bb;
+        color: #718198;
         font-size: 11px;
       }
       
@@ -449,7 +455,7 @@
       
       .empty-state {
         padding: 30px 0;
-        color: #6f93a6;
+        color: #8190a3;
         font-size: 12px;
         text-align: center;
       }
@@ -459,7 +465,7 @@
         align-items: center;
         justify-content: space-between;
         padding: 10px 14px;
-        border-top: 1px solid rgba(118, 213, 255, 0.18);
+        border-top: 1px solid rgba(148, 163, 184, 0.28);
       }
       
       .footer-total {
@@ -479,18 +485,18 @@
         min-width: 22px;
         height: 22px;
         padding: 0 4px;
-        border: 1px solid rgba(101, 195, 238, 0.35);
-        border-radius: 3px;
+        border: 1px solid rgba(148, 163, 184, 0.42);
+        border-radius: 4px;
         cursor: pointer;
-        color: #c8efff;
-        background: transparent;
+        color: #52657b;
+        background: rgba(255, 255, 255, 0.58);
         font-size: 11px;
       }
       
       .pager-btn.active {
-        border-color: #49d5ff;
+        border-color: #2563eb;
         color: #fff;
-        background: rgba(12, 130, 178, 0.85);
+        background: #2563eb;
       }
       
       .pager-btn:disabled {
