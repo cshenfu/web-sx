@@ -36,7 +36,7 @@ export const sidebarConfig = {
     { key: 'home', icon: 'House', label: '首页', path: '/yanping', roles: ['admin', 'user', 'viewer'] },
     { key: 'create', icon: 'Plus', label: '创建', path: '/yanping/budget/create', roles: ['admin', 'user', 'viewer'] },
     { key: 'project', icon: 'Folder', label: '项目', path: '/yanping/budget/project', roles: ['admin', 'user', 'viewer'] },
-    { key: 'draft', icon: 'Document', label: '草稿', path: '/yanping/budget/draft', roles: ['admin', 'user', 'viewer'] },
+    { key: 'price', icon: 'Price', label: '价格', path: '/yanping/costEstimate/costPrice', roles: ['admin', 'user', 'viewer'] },
   ],
 
   // ─────────────────────────────────────────────
