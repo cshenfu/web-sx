@@ -71,12 +71,18 @@ export async function getQuotaPriceByQuotaCode(quotaCatalogId,estimateItemId,ite
 
 // 创建概算项目
 export async function createProject(data) {
-    return await publicService.post(`/admin-api/est/estimate-project/create`, data);
+    return await publicService.post(`/admin-api/est/estimate-project/create`, {
+        ...data,
+        portalType: 'shanxi',
+    });
 }
 
 // 更新项目
 export async function updateProject(data) {
-    return await publicService.post(`/admin-api/est/estimate-project/update`, data);
+    return await publicService.post(`/admin-api/est/estimate-project/update`, {
+        ...data,
+        portalType: 'shanxi',
+    });
 }
 
 
