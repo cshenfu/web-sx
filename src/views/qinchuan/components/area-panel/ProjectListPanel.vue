@@ -220,7 +220,12 @@
       }
       
       .expand-toggle.collapsed {
-        margin-top: 4px;
+        position: absolute;
+        top: 50%;
+        right: 0;
+        z-index: 6;
+        margin-top: 0;
+        transform: translateY(-50%);
       }
       
       .expand-toggle.attached {
@@ -494,108 +499,4 @@
       }
 
       
-      /* 与当前地图详情面板统一的浅色磨砂玻璃风格 */
-      .expand-toggle {
-        color: #52657b;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(225, 239, 250, 0.82));
-        border: 1px solid rgba(255, 255, 255, 0.78);
-        box-shadow: 0 4px 14px rgba(25, 48, 75, 0.16);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-      }
-      .expand-toggle:hover {
-        color: #1677ff;
-        background: rgba(255, 255, 255, 0.96);
-      }
-      .expand-toggle.collapsed {
-        position: absolute;
-        top: 50%;
-        right: 0;
-        margin-top: 0;
-        transform: translateY(-50%);
-      }
-      .area-list-panel {
-        color: #243447;
-        background:
-          linear-gradient(149.65deg, rgba(255, 255, 255, 0.82) 4.61%, rgba(255, 255, 255, 0.72) 49.01%, rgba(226, 240, 251, 0.78) 97.19%);
-        border: 1px solid rgba(255, 255, 255, 0.78);
-        box-shadow: 0 8px 26px rgba(25, 48, 75, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-      }
-      .list-header {
-        border-bottom-color: rgba(133, 157, 183, 0.28);
-      }
-      .title { color: #172b43; }
-      .subtitle { color: #718198; }
-      .header-btn {
-        color: #40556e;
-        background: rgba(255, 255, 255, 0.56);
-        border-color: rgba(153, 174, 197, 0.5);
-      }
-      .header-btn:hover {
-        color: #1677ff;
-        background: rgba(255, 255, 255, 0.9);
-        border-color: rgba(22, 119, 255, 0.45);
-      }
-      .header-btn.primary {
-        color: #fff;
-        background: #2563eb;
-        border-color: #2563eb;
-      }
-      .header-btn.primary:hover { background: #1d4ed8; }
-      .filter-select,
-      .search-box {
-        color: #34465b;
-        background: rgba(255, 255, 255, 0.66);
-        border-color: rgba(148, 163, 184, 0.42);
-      }
-      .filter-select:focus,
-      .search-box:focus-within {
-        border-color: rgba(37, 99, 235, 0.7);
-        outline: none;
-      }
-      .filter-select option { color: #243447; background: #fff; }
-      .search-icon { color: #718198; }
-      .search-input { color: #243447; }
-      .search-input::placeholder { color: #98a5b5; }
-      .area-card {
-        background: rgba(255, 255, 255, 0.42);
-        border-color: rgba(255, 255, 255, 0.42);
-      }
-      .area-card:hover {
-        background: rgba(255, 255, 255, 0.76);
-        border-color: rgba(148, 180, 215, 0.55);
-      }
-      .area-card.active {
-        background: rgba(219, 234, 254, 0.78);
-        border-color: rgba(37, 99, 235, 0.58);
-      }
-      .tag-wind {
-        color: #1d5fc5;
-        background: rgba(59, 130, 246, 0.14);
-      }
-      .tag-solar {
-        color: #a96b00;
-        background: rgba(245, 158, 11, 0.16);
-      }
-      .card-name { color: #243447; font-weight: 600; }
-      .card-meta { color: #718198; }
-      .empty-state { color: #8190a3; }
-      .list-footer { border-top-color: rgba(133, 157, 183, 0.28); }
-      .footer-total { color: #718198; }
-      .pager-btn {
-        color: #52657b;
-        background: rgba(255, 255, 255, 0.62);
-        border-color: rgba(148, 163, 184, 0.48);
-      }
-      .pager-btn:hover:not(:disabled) {
-        color: #1677ff;
-        border-color: rgba(22, 119, 255, 0.6);
-      }
-      .pager-btn.active {
-        color: #fff;
-        background: #2563eb;
-        border-color: #2563eb;
-      }
-      </style>
+</style>
