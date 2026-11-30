@@ -27,13 +27,13 @@
             </template>
             <template #operation="{ record }">
                 <div class="operation-btn">
-                    <span class="operation-btn-item" @click.stop="editFn(record)">预览</span>
+                    <a-button type="link" class="operation-link" @click.stop="editFn(record)">预览</a-button>
                     <span class="operation-btn-item" @click.stop="editTemplateFn(record)"
                         >编辑</span
                     >
                 </div>
                 <div class="operation-btn">
-                    <span class="operation-btn-item danger" @click.stop="deleteBtn(record)">删除</span>
+                    <a-button type="link" danger class="operation-link" @click.stop="deleteBtn(record)">删除</a-button>
                 </div>
             </template>
         </table-list>
@@ -315,27 +315,30 @@
         margin-top: 40px;
     }
 
-    .operation-btn {
+    :deep(.operation-btn) {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 4px;
+    }
 
-        .operation-btn-item {
-            color: #1677ff;
-            cursor: pointer;
-            transition: color 0.2s ease;
+    :deep(.operation-link.ant-btn-link) {
+        height: auto;
+        padding: 0 4px;
+        color: #1677ff;
+        transition: color 0.2s ease, background-color 0.2s ease;
+    }
 
-            &:hover {
-                color: #4096ff;
-            }
+    :deep(.operation-link.ant-btn-link:hover) {
+        color: #4096ff;
+        background: rgba(22, 119, 255, 0.08);
+    }
 
-            &.danger {
-                color: #ff4d4f;
+    :deep(.operation-link.ant-btn-link-dangerous) {
+        color: #ff4d4f;
+    }
 
-                &:hover {
-                    color: #ff7875;
-                }
-            }
-        }
+    :deep(.operation-link.ant-btn-link-dangerous:hover) {
+        color: #ff7875;
+        background: rgba(255, 77, 79, 0.08);
     }
 </style>
