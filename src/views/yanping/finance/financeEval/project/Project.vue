@@ -306,11 +306,11 @@ $primary-color: var(--theme);
     background: rgba(22, 119, 255, 0.08);
 }
 
-:deep(.operation-link.ant-btn-link-dangerous) {
+:deep(.operation-link.ant-btn-dangerous) {
     color: #ff4d4f;
 }
 
-:deep(.operation-link.ant-btn-link-dangerous:hover) {
+:deep(.operation-link.ant-btn-dangerous:hover) {
     color: #ff7875;
     background: rgba(255, 77, 79, 0.08);
 }
