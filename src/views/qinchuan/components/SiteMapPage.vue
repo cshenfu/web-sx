@@ -475,6 +475,7 @@ import {
 } from '@/components/site-map/areaCenterIcon'
 
 import { loadShaanxiProvince, loadShaanxiCities, loadShaanxiCounties } from '@/utils/shaanxiBoundary'
+import { buildCountyLabelGeoJSON } from '@/utils/countyLabels'
 import { buildMainInfoFromAi } from '../js/aiProjectAdapter'
 import ProjectActionCard from './area-panel/ProjectActionCard.vue'
 import ActionOverflow from '@/components/ActionOverflow.vue'
@@ -510,6 +511,9 @@ const CITY_BOUNDARY_LAYER_ID = 'site-city-boundary-line'
 const CITY_BOUNDARY_SOURCE_ID = 'site-city-boundary-src'
 const COUNTY_BOUNDARY_LAYER_ID = 'site-county-boundary-line'
 const COUNTY_BOUNDARY_SOURCE_ID = 'site-county-boundary-src'
+const COUNTY_LABEL_LAYER_ID = 'site-county-labels'
+const COUNTY_LABEL_SOURCE_ID = 'site-county-labels-src'
+const COUNTY_LABEL_MIN_ZOOM = 8.1
 const SHAANXI_FIT_BOUNDS = [[105.4, 31.7], [111.2, 39.6]]
 
 // ★ 星空渐变阈值（zoom）
@@ -1774,7 +1778,7 @@ async function ensureCityBoundaryLine() {
         return null
       })
     : null
-  const counties = (!map.getSource(COUNTY_BOUNDARY_SOURCE_ID) || !map.getLayer(COUNTY_BOUNDARY_LAYER_ID))
+  const counties = (!map.getSource(COUNTY_BOUNDARY_SOURCE_ID) || !map.getLayer(COUNTY_BOUNDARY_LAYER_ID) || !map.getSource(COUNTY_LABEL_SOURCE_ID) || !map.getLayer(COUNTY_LABEL_LAYER_ID))
     ? await loadShaanxiCounties().catch((err) => {
         console.error('[sitemap][county] 陕西省县界请求失败:', err)
         return null
@@ -1814,10 +1818,40 @@ async function ensureCityBoundaryLine() {
         },
       })
     }
+    if (!map.getSource(COUNTY_LABEL_SOURCE_ID)) {
+      map.addSource(COUNTY_LABEL_SOURCE_ID, { type: 'geojson', data: buildCountyLabelGeoJSON(counties) })
+    }
+    if (!map.getLayer(COUNTY_LABEL_LAYER_ID)) {
+      map.addLayer({
+        id: COUNTY_LABEL_LAYER_ID,
+        type: 'symbol',
+        source: COUNTY_LABEL_SOURCE_ID,
+        minzoom: COUNTY_LABEL_MIN_ZOOM,
+        layout: {
+          'text-field': ['get', 'county_label'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 8.1, 10, 10, 12, 12, 13],
+          'text-anchor': 'center',
+          'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
+          'text-radial-offset': 0.15,
+          'text-max-width': 7,
+          'text-padding': 3,
+          'text-allow-overlap': false,
+          'text-ignore-placement': false,
+          'text-optional': true,
+        },
+        paint: {
+          'text-color': '#f8fafc',
+          'text-halo-color': '#263746',
+          'text-halo-width': 1.4,
+          'text-opacity': 0.96,
+        },
+      })
+    }
     console.info('[sitemap][county] 县界 source/layer 已就绪', {
       sourceExists: !!map.getSource(COUNTY_BOUNDARY_SOURCE_ID),
       layerExists: !!map.getLayer(COUNTY_BOUNDARY_LAYER_ID),
       featureCount: counties.features?.length || 0,
+      labelFeatureCount: buildCountyLabelGeoJSON(counties).features.length,
     })
   }
 
