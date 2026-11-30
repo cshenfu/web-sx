@@ -100,7 +100,7 @@ const check = (record) => {
 const editFn = (val) => {
     console.log('取费管理-编辑', val);
     router.push({
-        path: '/windQuota/fee/list',
+        path: '/yanping/costEstimate/fee/list',
         query: {
             id: val.id
         }
