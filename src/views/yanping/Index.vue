@@ -52,9 +52,13 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { copyPrice } from '@/api/modules/sourceData/estimateProject.js'
 
 const router = useRouter()
+const budgetLoading = ref(false)
 
 const modules = [
   {
@@ -83,7 +87,29 @@ const modules = [
   }
 ]
 
-function enter(item) {
+async function enter(item) {
+  if (!item?.path) return
+
+  // 进入技经概算前，将平台价格库复制到当前用户价格库
+  if (item.key === 'budget') {
+    if (budgetLoading.value) return
+
+    budgetLoading.value = true
+    try {
+      const res = await copyPrice()
+      if (res?.code !== 200) {
+        ElMessage.error(res?.msg || '价格数据同步失败，请稍后重试')
+        return
+      }
+    } catch (error) {
+      console.error('复制概算价格失败：', error)
+      ElMessage.error('价格数据同步失败，请检查网络后重试')
+      return
+    } finally {
+      budgetLoading.value = false
+    }
+  }
+
   router.push(item.path)
 }
 </script>
