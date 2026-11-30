@@ -28,9 +28,7 @@
             <template #operation="{ record }">
                 <div class="operation-btn">
                     <a-button type="link" class="operation-link" @click.stop="editFn(record)">预览</a-button>
-                    <span class="operation-btn-item" @click.stop="editTemplateFn(record)"
-                        >编辑</span
-                    >
+                    <a-button type="link" class="operation-link" @click.stop="editTemplateFn(record)">编辑</a-button>
                 </div>
                 <div class="operation-btn">
                     <a-button type="link" danger class="operation-link" @click.stop="deleteBtn(record)">删除</a-button>
