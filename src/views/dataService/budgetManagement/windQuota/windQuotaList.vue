@@ -90,7 +90,7 @@ const edit = (record) => {
 const check = (record) => {
     console.log(record)
     router.push({
-        path: '/windQuota/quotaDetailList',
+        path: '/yanping/costEstimate/quotaLibrary',
         query: {
             id: record.id
         }
