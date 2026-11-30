@@ -885,7 +885,6 @@
     } from '@/api/modules/sourceData/estimateProject.js';
     import { getDefaultPricValue } from '@/api/modules/pric.js';
     import { flattenTree, arrayToTree } from '@/utils/treeFormateArray.js';
-    import useAreaDataStore from '@/pinia/modules/areaData';
     import { QuestionCircleOutlined } from '@ant-design/icons-vue';
     import { useDraggable } from '@vueuse/core';
     import { getProvince } from '@/api/modules/base';
@@ -1268,7 +1267,6 @@
     const leftActive = ref(0);
 
     // ─── 省市区级联数据 ──────────────────────────────────────────────────────
-    const areaDataStore = useAreaDataStore();
     const shaanxiAreaOptions = ref([]);
     const areaCodeOptions = computed(() => shaanxiAreaOptions.value);
 
