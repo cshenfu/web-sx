@@ -256,7 +256,7 @@
               'https://whln-public.obs.cn-north-4.myhuaweicloud.com',
               'https://whln.obs.cn-north-4.myhuaweicloud.com:443'
           ];
-          const newDomain = 'https://whln-prod-public.oss-cn-beijing.aliyuncs.com';
+          const newDomain = 'https://rustfs.wh-ge.com/whln-prod-public';
   
           let newFilePath = item.filePath;
           oldDomains.forEach(oldDomain => {

@@ -125,7 +125,7 @@
         <div class="tuning-example">
           导入前请先下载excel导入模板，
           <span
-            @click="downloadFile(`https://whln-prod-public.${ossClientInfo.endPointShort}/template/%E9%A3%8E%E6%9C%BA%E8%AE%BE%E5%A4%87%E5%BD%95%E5%85%A5%E6%A8%A1%E6%9D%BF-2025-05-26.xlsx`)"
+            @click="downloadFile(`https://rustfs.wh-ge.com/whln-prod-public/template/%E9%A3%8E%E6%9C%BA%E8%AE%BE%E5%A4%87%E5%BD%95%E5%85%A5%E6%A8%A1%E6%9D%BF-2025-05-26.xlsx`)"
           >
             下载模板
           </span>

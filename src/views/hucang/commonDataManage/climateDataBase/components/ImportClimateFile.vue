@@ -89,15 +89,15 @@ watch(() => props.importFileFlg, (val) => {
 const dataType = ref(1);
 const plainOptions = PLAIN_OPTIONS;
 const templateUrl = {
-    1: `https://whln-prod-public.${ossClientInfo.endPointShort}/template/气候数据-雷暴模版.xlsx`,
-    2: `https://whln-prod-public.${ossClientInfo.endPointShort}/template/气候数据-酸雨模版.xlsx`,
-    3: `https://whln-prod-public.${ossClientInfo.endPointShort}/template/气候数据-温度模版.xlsx`,
-    4: `https://whln-prod-public.${ossClientInfo.endPointShort}/template/气候数据-风压模版.xlsx`,
-    5: `https://whln-prod-public.${ossClientInfo.endPointShort}/template/气候数据-雪压模版.xlsx`,
-    6: `https://whln-prod-public.${ossClientInfo.endPointShort}/template/气候数据-降水量模版.xlsx`,
-    7: `https://whln-prod-public.${ossClientInfo.endPointShort}/template/气候数据-沙尘模版.xlsx`,
-    8: `https://whln-prod-public.${ossClientInfo.endPointShort}/template/气候数据-风速模版.xlsx`,
-    9: `https://whln-prod-public.${ossClientInfo.endPointShort}/template/气候数据-冰雹模版.xlsx`,
+    1: `https://rustfs.wh-ge.com/whln-prod-public/template/气候数据-雷暴模版.xlsx`,
+    2: `https://rustfs.wh-ge.com/whln-prod-public/template/气候数据-酸雨模版.xlsx`,
+    3: `https://rustfs.wh-ge.com/whln-prod-public/template/气候数据-温度模版.xlsx`,
+    4: `https://rustfs.wh-ge.com/whln-prod-public/template/气候数据-风压模版.xlsx`,
+    5: `https://rustfs.wh-ge.com/whln-prod-public/template/气候数据-雪压模版.xlsx`,
+    6: `https://rustfs.wh-ge.com/whln-prod-public/template/气候数据-降水量模版.xlsx`,
+    7: `https://rustfs.wh-ge.com/whln-prod-public/template/气候数据-沙尘模版.xlsx`,
+    8: `https://rustfs.wh-ge.com/whln-prod-public/template/气候数据-风速模版.xlsx`,
+    9: `https://rustfs.wh-ge.com/whln-prod-public/template/气候数据-冰雹模版.xlsx`,
 }
 const fileList = ref([]);
 const isShowRequire = ref(false);

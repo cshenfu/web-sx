@@ -327,8 +327,8 @@ const QUOTA_DETAIL_CLOUMN = [
 // 模版链接
 const TEMPLATE_LINK = {
     wind: {
-        price: `https://whln-prod-public.${ossClientInfo.endPointShort}/template/%E5%9F%BA%E7%A1%80%E5%8D%95%E4%BB%B7%E5%AF%BC%E5%85%A5%E6%A8%A1%E6%9D%BF.xlsx`,
-        quota: `https://whln-prod-public.${ossClientInfo.endPointShort}/template/%E5%AE%9A%E9%A2%9D%E5%AF%BC%E5%85%A5%E6%A8%A1%E6%9D%BF.xlsx`,
+        price: `https://rustfs.wh-ge.com/whln-prod-public/template/%E5%9F%BA%E7%A1%80%E5%8D%95%E4%BB%B7%E5%AF%BC%E5%85%A5%E6%A8%A1%E6%9D%BF.xlsx`,
+        quota: `https://rustfs.wh-ge.com/whln-prod-public/template/%E5%AE%9A%E9%A2%9D%E5%AF%BC%E5%85%A5%E6%A8%A1%E6%9D%BF.xlsx`,
     },
 };
 /**

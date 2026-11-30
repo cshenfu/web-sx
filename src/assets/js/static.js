@@ -421,11 +421,11 @@ console.log(process.env.NODE_ENV, '----环境');
 
 // 阿里云--地址
 const ossClientInfo = {
-    region: 'oss-cn-beijing',
+    region: 'rustfs.wh-ge.com',
     bucketname: process.env.NODE_ENV == 'production' ? 'whln-prod-public' : 'whln-test-public',
     privateBucketname:
         process.env.NODE_ENV == 'production' ? 'whln-prod-public' : 'whln-test-public',
-    endPointShort: 'oss-cn-beijing.aliyuncs.com',
+    endPointShort: 'rustfs.wh-ge.com',
 };
 // 所有的套餐服务
 const ALL_SERVICE_TYPE_OPTIONS = [
@@ -492,7 +492,7 @@ const templatePath = {
   windMesoscale: 'https://rustfs.wh-ge.com/whln-prod-public/template/%E4%B8%AD%E5%B0%BA%E5%BA%A6%E6%95%B0%E6%8D%AE%E6%A8%A1%E6%9D%BF.txt'
 }
 // pdfview插件配置文件
-const pdfViewConfigurationPath = `https://whln-prod-public.${ossClientInfo.endPointShort}/configuration/viewer.properties`;
+const pdfViewConfigurationPath = `https://rustfs.wh-ge.com/whln-prod-public/configuration/viewer.properties`;
 
 
 
