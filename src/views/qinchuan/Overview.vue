@@ -2683,6 +2683,7 @@ async function ensureCityBoundaryLine() {
   }
 
   if (counties) {
+    const countyLabels = buildCountyLabelGeoJSON(counties)
     if (!map.getSource(COUNTY_BOUNDARY_SOURCE_ID)) {
       map.addSource(COUNTY_BOUNDARY_SOURCE_ID, { type: 'geojson', data: counties })
     }
@@ -2701,7 +2702,7 @@ async function ensureCityBoundaryLine() {
       })
     }
     if (!map.getSource(COUNTY_LABEL_SOURCE_ID)) {
-      map.addSource(COUNTY_LABEL_SOURCE_ID, { type: 'geojson', data: buildCountyLabelGeoJSON(counties) })
+      map.addSource(COUNTY_LABEL_SOURCE_ID, { type: 'geojson', data: countyLabels })
     }
     if (!map.getLayer(COUNTY_LABEL_LAYER_ID)) {
       map.addLayer({
@@ -2734,7 +2735,7 @@ async function ensureCityBoundaryLine() {
       sourceExists: !!map.getSource(COUNTY_BOUNDARY_SOURCE_ID),
       layerExists: !!map.getLayer(COUNTY_BOUNDARY_LAYER_ID),
       featureCount: counties.features?.length || 0,
-      labelFeatureCount: buildCountyLabelGeoJSON(counties).features.length,
+      labelFeatureCount: countyLabels.features.length,
     })
   }
 
