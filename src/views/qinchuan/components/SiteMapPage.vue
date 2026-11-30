@@ -513,7 +513,7 @@ const COUNTY_BOUNDARY_LAYER_ID = 'site-county-boundary-line'
 const COUNTY_BOUNDARY_SOURCE_ID = 'site-county-boundary-src'
 const COUNTY_LABEL_LAYER_ID = 'site-county-labels'
 const COUNTY_LABEL_SOURCE_ID = 'site-county-labels-src'
-const COUNTY_LABEL_MIN_ZOOM = 8.1
+const COUNTY_LABEL_MIN_ZOOM = 7.5
 const SHAANXI_FIT_BOUNDS = [[105.4, 31.7], [111.2, 39.6]]
 
 // ★ 星空渐变阈值（zoom）
@@ -1830,7 +1830,7 @@ async function ensureCityBoundaryLine() {
         minzoom: COUNTY_LABEL_MIN_ZOOM,
         layout: {
           'text-field': ['get', 'county_label'],
-          'text-size': ['interpolate', ['linear'], ['zoom'], 8.1, 10, 10, 12, 12, 13],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 7.5, 12, 10, 14, 12, 15],
           'text-anchor': 'center',
           'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
           'text-radial-offset': 0.15,
