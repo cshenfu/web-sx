@@ -95,8 +95,9 @@
                     margin-right: 2%;
                 }
                 &:hover{
-                    background: url(../../../assets/img/template/card-active.png);
-                    background-size: cover;
+                    background: linear-gradient(135deg, #E7F4F2 0%, #F2F7F7 100%);
+                    box-shadow: 0 4px 14px rgba(3, 107, 100, 0.10);
+                    transition: background 0.2s ease, box-shadow 0.2s ease;
                 }
                 header{
                     font-size: 16px;
