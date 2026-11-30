@@ -2,12 +2,7 @@ import { computed, ref, unref, watch } from 'vue'
 import { getAiProjectData } from '@/api/modules/project'
 import { buildMainInfoFromAi } from './aiProjectAdapter'
 
-const EMPTY_MAIN_INFO = {
-  timeline: [],
-  metrics: [],
-  planCards: [],
-  subTabs: [],
-}
+const EMPTY_MAIN_INFO = buildMainInfoFromAi({})
 
 function hasMainInfoShape(value) {
   return Boolean(
@@ -35,7 +30,16 @@ export function useProjectMainInfo(projectSource) {
 
   const mainInfo = computed(() => {
     const provided = project.value.mainInfo
-    if (hasMainInfoShape(provided)) return provided
+    if (hasMainInfoShape(provided)) {
+      return {
+        ...EMPTY_MAIN_INFO,
+        ...provided,
+        timeline: provided.timeline?.length ? provided.timeline : EMPTY_MAIN_INFO.timeline,
+        metrics: provided.metrics?.length ? provided.metrics : EMPTY_MAIN_INFO.metrics,
+        planCards: provided.planCards?.length ? provided.planCards : EMPTY_MAIN_INFO.planCards,
+        subTabs: provided.subTabs?.length ? provided.subTabs : EMPTY_MAIN_INFO.subTabs,
+      }
+    }
     return loadedMainInfo.value || EMPTY_MAIN_INFO
   })
 
