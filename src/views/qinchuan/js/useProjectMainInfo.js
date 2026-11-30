@@ -54,8 +54,11 @@ export function useProjectMainInfo(projectSource) {
       try {
         const res = await getAiProjectData(id)
         if (version !== requestVersion) return
-        if (res?.code === 200 && res.data) {
-          loadedMainInfo.value = buildMainInfoFromAi(res.data)
+        if (res?.code === 200) {
+          // 接口 data 为 null 时也生成完整的空数据结构，不能让详情区退化为空白。
+          loadedMainInfo.value = buildMainInfoFromAi(res.data ?? {})
+        } else {
+          loadedMainInfo.value = EMPTY_MAIN_INFO
         }
       } catch (error) {
         if (version === requestVersion) {
