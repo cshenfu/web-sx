@@ -139,7 +139,7 @@ watch(() => props.modelValue, v => {
 }, { deep: true })
 
 const areaDataStore   = useAreaDataStore()
-const areaCodeOptions = computed(() => areaDataStore.areaArr)
+const areaCodeOptions = computed(() => (areaDataStore.areaArr || []).filter((item) => item.regionName === '陕西省'))
 
 onMounted(async () => {
   if (areaDataStore.areaArr && areaDataStore.areaArr.length > 0) return
