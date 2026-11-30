@@ -188,7 +188,7 @@
     // 弹窗确认回调 - 使用接口返回的 newProjectId 跳转
     const handleAdjustConfirm = ({ project, newProjectId }) => {
         router.push({
-            path: '/costEstimate/set',
+            path: '/yanping/budget/set',
             query: {
                 id: newProjectId, // 使用接口返回的 data 作为 id
                 quotaCatalogId: project.quotaCatalogId,
