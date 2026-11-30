@@ -7,10 +7,10 @@
 
     <header class="detail-header">
       <div class="header-left">
-        <div class="project-name">{{ project.name || '-' }}</div>
+        <div class="project-name">{{ project?.name || project?.projectName || project?.project_name || '-' }}</div>
         <div class="project-company">
           <svg viewBox="0 0 16 16" class="company-icon"><path d="M3 13.5V4l5-2 5 2v9.5M6 13.5v-3h4v3" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>
-          所属公司：{{ project.company || '-' }}
+          所属公司：{{ project?.company || project?.managerCompany || project?.companyName || '-' }}
         </div>
       </div>
       <div class="header-right">
