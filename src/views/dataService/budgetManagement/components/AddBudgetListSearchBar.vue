@@ -27,7 +27,7 @@
     </SearchBar>
 </template>
 <script setup>
-    import SearchBar from '@/components/searchBar/SearchBar';
+    import SearchBar from '@/components/searchBar/SearchBar.vue';
     import SelectSearch from '@/components/selectSearch/SelectSearch';
     import { getProvince } from '@/api/modules/public';
     import { ref, reactive, onBeforeMount } from 'vue';
