@@ -1051,40 +1051,53 @@ async function handleDeleteProject(project) {
 // ★ 打开全量详情面板（点击标题）
 async function openDetailPanel(project, tab) {
   clearHoverState()
-  const p = allMapProjects.value.find(item => item.id === project.id)
+  const p = allMapProjects.value.find(item => String(item.id) === String(project?.id)) || project
   if (!p) { ElMessage.warning('地图上未找到该项目'); return }
   showProjectDrawer.value = false
   viewMode.value = 'map'
 
   await onProjectClick(p.id)
 
+  // 地图项目列表字段与详情面板字段统一：项目名称/所属公司不能依赖 AI 详情接口返回。
+  const baseProject = {
+    ...(selectedProject.value || {}),
+    ...p,
+    id: p.id,
+    listItemId: p.id,
+    name: p.name || p.projectName || p.project_name || '-',
+    projectName: p.projectName || p.name || p.project_name || '-',
+    company: p.company || p.managerCompany || p.companyName || '-',
+    managerCompany: p.managerCompany || p.company || p.companyName || '-',
+  }
+
+  let ai = null
   try {
     const res = await api.getAiProjectData(p.id)
-    if (res?.code === 200 && res.data) {
-      const ai = res.data
-      selectedProject.value = {
-        ...selectedProject.value,
-        listItemId: p.id,
-        aiProjectId: ai.aiProjectId ?? p.id,
-        id: p.id,
-        relationId: ai.relationId,
-        reportProjectId: ai.reportProjectId,
-        mainInfo: buildMainInfoFromAi(ai),
-        stageTimeList: ai.stageTimeList || [],
-        rawAiData: ai,
-      }
-      if (popoverProject.value && String(popoverProject.value.id) === String(p.id)) {
-        popoverProject.value = { ...popoverProject.value, ...selectedProject.value }
-      }
+    if (res?.code === 200 && res.data && typeof res.data === 'object') {
+      ai = res.data
     }
   } catch (err) {
-    console.warn('[site-map] AI 详情加载失败:', err)
+    console.warn('[site-map] AI 详情加载失败，使用项目基础信息展示主要信息:', err)
+  }
+
+  // 即使 AI 接口 data 为 null，也必须构建完整主要信息结构。
+  selectedProject.value = {
+    ...baseProject,
+    aiProjectId: ai?.aiProjectId ?? p.aiProjectId ?? p.id,
+    relationId: ai?.relationId ?? p.relationId,
+    reportProjectId: ai?.reportProjectId ?? p.reportProjectId,
+    mainInfo: buildMainInfoFromAi(ai || {}),
+    stageTimeList: ai?.stageTimeList || [],
+    rawAiData: ai,
+  }
+  if (popoverProject.value && String(popoverProject.value.id) === String(p.id)) {
+    popoverProject.value = { ...popoverProject.value, ...selectedProject.value }
   }
 
   detailPanelTab.value = TAB_KEY_MAP[tab] || (['main', 'survey', 'support', 'report', 'review'].includes(tab) ? tab : 'main')
   generatedReportSubTab.value = ''
-  showSiteMapDetailPanel.value = false // ★ 互斥
-  showDetailPanel.value = true         // ★ 打开全量
+  showSiteMapDetailPanel.value = false
+  showDetailPanel.value = true
 }
 
 // ★ 新增：打开简版详情面板（点击操作按钮）
