@@ -33,7 +33,7 @@
                     >
                 </div>
                 <div class="operation-btn">
-                    <span class="operation-btn-item" @click.stop="deleteBtn(record)">删除</span>
+                    <span class="operation-btn-item danger" @click.stop="deleteBtn(record)">删除</span>
                 </div>
             </template>
         </table-list>
@@ -162,7 +162,7 @@
 
     const editTemplateFn = (record) => {
         router.push({
-            path: '/costEstimate/set',
+            path: '/yanping/budget/set',
             query: {
                 id: record.id,
                 quotaCatalogId: record.quotaCatalogId,
@@ -173,7 +173,7 @@
 
     const createFn = () => {
         router.push({
-            path: '/costEstimate/estimateList',
+            path: '/yanping/budget/create',
             query: {
                 fromType: "costEstimate"
             },
@@ -205,7 +205,7 @@
 
     const editFn = (record) => {
         router.push({
-            path: '/costEstimate/newTemplatePreview',
+            path: '/yanping/budget/newTemplatePreview',
             query: {
                 id: record.id,
                 quotaCatalogId: record.quotaCatalogId,
@@ -313,5 +313,29 @@
     }
     :deep(.table-list){
         margin-top: 40px;
+    }
+
+    .operation-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        .operation-btn-item {
+            color: #1677ff;
+            cursor: pointer;
+            transition: color 0.2s ease;
+
+            &:hover {
+                color: #4096ff;
+            }
+
+            &.danger {
+                color: #ff4d4f;
+
+                &:hover {
+                    color: #ff7875;
+                }
+            }
+        }
     }
 </style>
