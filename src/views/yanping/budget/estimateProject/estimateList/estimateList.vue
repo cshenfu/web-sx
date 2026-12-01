@@ -303,14 +303,23 @@
 <style scoped lang="scss">
 @import '@/assets/css/fixedGroup.scss';
     .template-list {
+        position: relative;
         border-radius: 12px 0 0 0;
         margin: 8px 0 0 16px;
         background-color: #fff;
         padding: 24px 24px 16px 24px;
         min-height: calc(100vh - 120px);
     }
-    :deep(.table-list){
-        margin-top: 40px;
+    :deep(.fixed-group) {
+        position: relative;
+        top: auto;
+        right: auto;
+        z-index: 2;
+        margin-bottom: 16px;
+    }
+
+    :deep(.table-list) {
+        margin-top: 0;
     }
 
     :deep(.operation-btn) {
