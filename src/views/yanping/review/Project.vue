@@ -104,6 +104,7 @@
                 <template v-else>
                   <template v-if="row.status === 'completed'">
                     <el-button link type="primary" class="action-btn" @click="handleView(row)">查看</el-button>
+                    <el-button link type="primary" class="action-btn" @click="handleProjectDetail(row)">详情</el-button>
                   </template>
                   <template v-else>
                     <el-button link type="primary" class="action-btn" @click="handleCancel(row)">取消</el-button>
@@ -331,6 +332,12 @@ const handleReset = () => {
   } else {
     currentPage.value = 1
   }
+}
+
+const handleProjectDetail = (row) => {
+  const projectId = row.aiProjectId || row.originalProjectId || row.projectId || row.id
+  if (!projectId) { ElMessage.warning('未获取到项目 ID，无法查看详情'); return }
+  router.push({ name: 'WindProjectDetail', query: { projectId: String(projectId), projectType: 'review' } })
 }
 
 const handleView = (row) => {
