@@ -18,6 +18,7 @@ const routes = [
     component: MainLayout,
     redirect: '/overview',
     children: [
+      { path: 'wind-project-detail', name: 'WindProjectDetail', component: () => import('@/views/qinchuan/WindProjectDetail.vue'), meta: { title: '项目详情', module: 'qinchuan' } },
       { path: 'overview', name: 'Overview', component: () => import('@/views/qinchuan/Overview.vue'), meta: { title: '项目总览', module: 'qinchuan', sidebar: 'qinchuan', key: 'overview' } },
       { path: 'site', name: 'SiteSelect', component: () => import('@/views/qinchuan/SiteSelect.vue'), meta: { title: '智能选址', module: 'qinchuan', sidebar: 'qinchuan', key: 'site' } },
       { path: 'reserve', name: 'Reserve', component: () => import('@/views/qinchuan/Reserve.vue'), meta: { title: '项目储备', module: 'qinchuan', sidebar: 'qinchuan', key: 'reserve' } },

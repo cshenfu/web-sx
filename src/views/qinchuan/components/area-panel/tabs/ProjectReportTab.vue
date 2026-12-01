@@ -69,6 +69,11 @@
                   @click="handleClickConfirm(row)"
                 >待确认</button> -->
                 <button
+                  v-if="canViewWindDetail(row)"
+                  class="action-btn primary"
+                  @click="handleViewWindDetail"
+                >查看详情</button>
+                <button
                   v-if="canPreview(row)"
                   class="action-btn primary"
                   @click="handlePreview(row)"
@@ -183,8 +188,19 @@ import { pageReport, terminateCalculation } from '@/api/modules/aiProject'
 import { getTempUrlSX } from '@/api/modules/upload'
 import { renderAsync } from 'docx-preview'
 import { createMsDocViewer } from '@file-viewer/doc'
+import { useRouter } from 'vue-router'
 
 const emit = defineEmits(['row-action', 'open-confirm', 'create'])
+const router = useRouter()
+
+function canViewWindDetail(row) {
+  return activeSubTab.value === 'FEASIBILITY_STUDY' && String(row.status) === 'COMPLETED'
+}
+
+function handleViewWindDetail() {
+  if (!props.project?.id) return
+  router.push({ name: 'WindProjectDetail', query: { projectId: String(props.project.id), projectType: 'feasibility' } })
+}
 
 const props = defineProps({
   project: { type: Object, required: true },
