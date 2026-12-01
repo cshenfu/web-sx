@@ -522,6 +522,19 @@ const handleDelete = async (row) => {
 }
 
 /* 操作列按钮样式微调 */
+.admin-table-area :deep(.table-actions) {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap !important;
+  width: 100%;
+  min-width: 0 !important;
+  gap: 4px 8px;
+  white-space: normal;
+}
+.admin-table-area :deep(.table-actions .el-button) {
+  margin: 0 !important;
+}
 .review-action-buttons {
   display: flex;
   align-items: center;
