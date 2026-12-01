@@ -3,18 +3,20 @@
         <!-- 页面头部 -->
         <div class="finance-project-header">
             <span class="title">我的项目</span>
-            <div class="header-actions">
+
+        </div>
+
+        <!-- 搜索栏 -->
+        <FinanceSearchBar @search="onSearch" @reset="onReset">
+            <template #actions>
                 <a-button type="primary" ghost @click="openAdjustModal">
                     可研财评调整
                 </a-button>
                 <a-button type="primary" @click="goCreate">
                     创建项目
                 </a-button>
-            </div>
-        </div>
-
-        <!-- 搜索栏 -->
-        <FinanceSearchBar @search="onSearch" />
+            </template>
+        </FinanceSearchBar>
 
         <table-list
             :loading="loading"
@@ -159,6 +161,12 @@ const onSearch = ({ searchKey }) => {
     fetchList();
 };
 
+const onReset = ({ searchKey }) => {
+    currentSearchKey.value = searchKey;
+    page.value.pageNo = 1;
+    fetchList();
+};
+
 // table-list 分页回调，参数为 { page, pageSize }
 const changePage = (val) => {
     page.value.pageNo   = val.page;
@@ -253,10 +261,6 @@ $primary-color: var(--theme);
             color: #363b4d;
         }
 
-        .header-actions {
-            display: flex;
-            gap: 8px;
-        }
     }
 }
 

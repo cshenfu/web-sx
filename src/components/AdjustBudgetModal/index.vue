@@ -398,22 +398,44 @@ const handleConfirm = async () => {
       }
 
       // 统一搜索区输入框、下拉框和地区级联框的高度
-      :deep(.ant-input),
-      :deep(.ant-input-affix-wrapper),
-      :deep(.ant-select-selector) {
-        min-height: 32px;
-        height: 32px;
+      :deep(.ant-input) {
         box-sizing: border-box;
+        height: 32px;
+        min-height: 32px;
+        line-height: 22px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+      }
+
+      :deep(.ant-input-affix-wrapper) {
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        height: 32px;
+        min-height: 32px;
+        padding-top: 0;
+        padding-bottom: 0;
+      }
+
+      :deep(.ant-input-affix-wrapper input.ant-input) {
+        height: auto;
+        min-height: 0;
+        line-height: 22px;
+        padding-top: 0;
+        padding-bottom: 0;
+      }
+
+      :deep(.ant-select-selector) {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        height: 32px !important;
+        min-height: 32px;
       }
 
       :deep(.ant-select-selection-item),
       :deep(.ant-select-selection-placeholder) {
-        line-height: 30px;
-      }
-
-      :deep(.ant-input-affix-wrapper input.ant-input) {
-        height: 28px;
-        min-height: 28px;
+        line-height: 22px;
       }
     }
   
