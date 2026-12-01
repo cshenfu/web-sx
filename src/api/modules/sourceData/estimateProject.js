@@ -163,7 +163,7 @@ export async function editOtherFee(data) {
 
 // 计算费用
 export async function comprehensiveEstimateData(id) {
-    return await publicService.post(`/admin-api/est/estimate-calculate/comprehensiveEstimateData/${id}`);
+    return await publicService.post(`/admin-api/est/estimate-calculate/comprehensiveEstimateData/${id}`, { portalType: 'shanxi' });
 }
 
 // 单价数据复制
@@ -174,7 +174,7 @@ export async function copyPrice() {
 
 // 计算其他费用前置接口
 export async function getOtherPrice(id) {
-    return await publicService.post(`/admin-api/est/estimate-calculate/prepareOtherFeeCalculat/${id}`);
+    return await publicService.post(`/admin-api/est/estimate-calculate/prepareOtherFeeCalculat/${id}`, { portalType: 'shanxi' });
 }
 
 
