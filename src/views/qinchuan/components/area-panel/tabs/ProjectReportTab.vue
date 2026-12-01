@@ -194,8 +194,7 @@ const emit = defineEmits(['row-action', 'open-confirm', 'create'])
 const router = useRouter()
 
 function canViewWindDetail(row) {
-  if (activeSubTab.value !== 'FEASIBILITY_STUDY') return false
-  return ['COMPLETED', '9', '7'].includes(String(row.status)) || /完成/.test(String(row.statusDesc || row.displayStatusDesc || ''))
+  return activeSubTab.value === 'FEASIBILITY_STUDY' && String(row.status) === 'COMPLETED'
 }
 
 function handleViewWindDetail() {

@@ -102,9 +102,12 @@
                   <el-button link type="danger" class="action-btn btn-delete" @click="handleDelete(row)">删除</el-button>
                 </template>
                 <template v-else>
-                  <template v-if="row.status === 'completed'">
+                  <template v-if="String(row.reportProjectStatus) === '9'">
                     <el-button link type="primary" class="action-btn" @click="handleView(row)">查看</el-button>
-                    <el-button link type="primary" class="action-btn" @click="handleProjectDetail(row)">详情</el-button>
+                    <el-button link type="primary" class="action-btn" @click="handleProjectDetail(row)">查看详情</el-button>
+                  </template>
+                  <template v-else-if="String(row.reportProjectStatus) === '7'">
+                    <el-button link type="primary" class="action-btn" @click="handleProjectDetail(row)">查看详情</el-button>
                   </template>
                   <template v-else>
                     <el-button link type="primary" class="action-btn" @click="handleCancel(row)">取消</el-button>
