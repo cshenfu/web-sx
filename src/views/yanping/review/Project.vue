@@ -77,7 +77,7 @@
             v-model:page-size="pageSize"
             :show-page-sizes="true"
             :show-jumper="true"
-            :action-width="120"
+            :action-width="168"
             @row-click="handleRowClick"
           >
             <!-- 项目名称列 -->
@@ -96,7 +96,7 @@
 
             <!-- 操作列 -->
             <template #actions="{ row }">
-              <div @click.stop>
+              <div class="review-action-buttons" @click.stop>
                 <template v-if="isDraft">
                   <el-button link type="primary" class="action-btn" @click="handleEdit(row)">编辑</el-button>
                   <el-button link type="danger" class="action-btn btn-delete" @click="handleDelete(row)">删除</el-button>
@@ -338,9 +338,19 @@ const handleReset = () => {
 }
 
 const handleProjectDetail = (row) => {
-  const projectId = row.aiProjectId || row.originalProjectId || row.projectId || row.id
-  if (!projectId) { ElMessage.warning('未获取到项目 ID，无法查看详情'); return }
-  router.push({ name: 'WindProjectDetail', query: { projectId: String(projectId), projectType: 'review' } })
+  const projectId = row.reviewProjectId
+  if (!projectId) { ElMessage.warning('未获取到评审项目 ID，无法查看详情'); return }
+  router.push({
+    name: 'WindProjectDetail',
+    query: {
+      projectId: String(projectId),
+      projectType: 'review',
+      returnPath: route.fullPath,
+      sourceModule: 'yanping',
+      sourceSidebar: 'yanping-review',
+      sourceKey: isDraft.value ? 'draft' : 'project',
+    },
+  })
 }
 
 const handleView = (row) => {
@@ -512,14 +522,37 @@ const handleDelete = async (row) => {
 }
 
 /* 操作列按钮样式微调 */
+.admin-table-area :deep(.table-actions) {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap !important;
+  width: 100%;
+  min-width: 0 !important;
+  gap: 4px 8px;
+  white-space: normal;
+}
+.admin-table-area :deep(.table-actions .el-button) {
+  margin: 0 !important;
+}
+.review-action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-width: 0;
+  padding: 5px 0;
+  line-height: 1.5;
+}
 .action-btn {
   padding: 0;
-  margin-right: 12px;
+  margin: 0 !important;
   font-size: 13px;
+  line-height: 22px;
+  white-space: nowrap;
 }
-.action-btn:last-child {
-  margin-right: 0;
-}
+
 .btn-delete {
   color: #ff4d4f;
 }

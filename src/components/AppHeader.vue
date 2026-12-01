@@ -57,7 +57,10 @@ const navItems = [
 ]
 
 function isActive(item) {
-  return route.meta.module === item.module
+  const currentModule = route.name === 'WindProjectDetail'
+    ? (route.query.sourceModule || (route.query.projectType === 'review' ? 'yanping' : 'qinchuan'))
+    : route.meta.module
+  return currentModule === item.module
 }
 
 async function handleUserCommand(command) {

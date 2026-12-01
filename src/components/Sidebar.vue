@@ -68,10 +68,10 @@ const router = useRouter()
 const userStore = useUserStore()
 
 // 当前侧边栏配置 key
-const sidebarKey = computed(() => route.meta.sidebar || '')
+const sidebarKey = computed(() => route.name === 'WindProjectDetail' ? (route.query.sourceSidebar || (route.query.projectType === 'review' ? 'yanping-review' : 'qinchuan')) : (route.meta.sidebar || ''))
 
 // 当前激活的菜单 key
-const activeKey = computed(() => route.meta.key || '')
+const activeKey = computed(() => route.name === 'WindProjectDetail' ? (route.query.sourceKey || (route.query.projectType === 'review' ? 'project' : 'overview')) : (route.meta.key || ''))
 
 // 当前用户角色
 const currentRole = computed(() => userStore.role)
