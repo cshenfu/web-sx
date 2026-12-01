@@ -311,6 +311,9 @@
         min-height: calc(100vh - 120px);
     }
     :deep(.fixed-group) {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         position: relative;
         top: auto;
         right: auto;
