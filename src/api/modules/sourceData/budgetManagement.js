@@ -1,4 +1,4 @@
-import { publicService } from '@/api/base';
+import { publicService, publicService4 } from '@/api/base';
 // 定额目录列表
 export function getQuotaCatalogList(params) {
     return publicService.post('/admin-api/est/quota-catalog/list/page', params);
@@ -130,7 +130,9 @@ export function getTakeFeeDetailTree(feeDataId) {
 
 // 获取计算完成的可研项目列表
 export function getDoneProject(params) { 
-    return publicService.post('/admin-api/wind/project/doneProject/page', params);
+    return publicService4.post('/ai/api/projectRelation/shanxiDoneProject/pageList', {
+        projectDoneReqDTO: params,
+    });
 }
 
 
