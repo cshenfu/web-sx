@@ -84,13 +84,31 @@ function handleBack() {
 async function loadReports() {
   if (!projectId) return
   try {
-    const res = await pageReport({
+    const firstRes = await pageReport({
       aiProjectId: projectId,
       reportType: 'FEASIBILITY_STUDY',
       pageNo: 1,
-      pageSize: 1000,
+      pageSize: 100,
     })
-    if (res?.code === 0 || res?.code === 200) reports.value = res.data?.list || []
+    if (firstRes?.code !== 0 && firstRes?.code !== 200) return
+    const firstData = firstRes.data || {}
+    const allReports = [...(firstData.list || [])]
+    const total = Number(firstData.total) || allReports.length
+    const pageSize = Math.max(1, Number(firstData.pageSize) || 100)
+    const pageCount = Math.ceil(total / pageSize)
+    for (let pageNo = 2; pageNo <= pageCount; pageNo += 1) {
+      const res = await pageReport({
+        aiProjectId: projectId,
+        reportType: 'FEASIBILITY_STUDY',
+        pageNo,
+        pageSize,
+      })
+      if (res?.code !== 0 && res?.code !== 200) break
+      const pageList = res.data?.list || []
+      allReports.push(...pageList)
+      if (!pageList.length) break
+    }
+    reports.value = allReports
   } catch (error) {
     console.error('获取可研报告列表失败', error)
   }
