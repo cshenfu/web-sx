@@ -68,6 +68,7 @@
                     v-model:value="searchKey.dataTime"
                     :format="dateFormat"
                     :valueFormat="dateFormat"
+                    :locale="zhCN"
                     allowClear
                 >
                     <template #suffixIcon>
@@ -95,6 +96,8 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
+import zhCN from 'ant-design-vue/es/locale/zh_CN';
+import 'dayjs/locale/zh-cn';
 import { getProvince } from '@/api/modules/base';
 import SearchBar from '@/components/searchBar/SearchBar.vue';
 import useAreaDataStore from '@/pinia/modules/areaData';

@@ -187,7 +187,14 @@
     try {
       const res = await getProvince();
       const provinces = res.code === 200 ? (res.data?.subList || []) : [];
-      regionOptions.value = provinces.filter((item) => item.regionName === '陕西省');
+      const normalizeRegion = (item) => ({
+        label: item.regionName,
+        value: item.regionCode,
+        children: (item.subList || []).map(normalizeRegion),
+      });
+      regionOptions.value = provinces
+        .filter((item) => item.regionName === '陕西省')
+        .map(normalizeRegion);
     } catch (error) {
       console.error('获取陕西省行政区划失败：', error);
       regionOptions.value = [];
@@ -385,8 +392,28 @@ const handleConfirm = async () => {
   
     .search-bar {
       margin-bottom: 16px;
+
       :deep(.ant-form-item) {
         margin-bottom: 0;
+      }
+
+      // 统一搜索区输入框、下拉框和地区级联框的高度
+      :deep(.ant-input),
+      :deep(.ant-input-affix-wrapper),
+      :deep(.ant-select-selector) {
+        min-height: 32px;
+        height: 32px;
+        box-sizing: border-box;
+      }
+
+      :deep(.ant-select-selection-item),
+      :deep(.ant-select-selection-placeholder) {
+        line-height: 30px;
+      }
+
+      :deep(.ant-input-affix-wrapper input.ant-input) {
+        height: 28px;
+        min-height: 28px;
       }
     }
   
