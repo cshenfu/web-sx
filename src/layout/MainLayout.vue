@@ -25,7 +25,11 @@ import AppHeader from '@/components/AppHeader.vue'
 import Sidebar from '@/components/Sidebar.vue'
 
 const route = useRoute()
-const hasSidebar = computed(() => !!route.meta.sidebar)
+const isWindDetail = computed(() => route.name === 'WindProjectDetail')
+const hasSidebar = computed(() => {
+  if (isWindDetail.value) return !!(route.query.sourceSidebar || (route.query.projectType === 'review' ? 'yanping-review' : 'qinchuan'))
+  return !!route.meta.sidebar
+})
 
 const isFullScreen = ref(!!document.fullscreenElement)
 
