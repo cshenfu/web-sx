@@ -37,7 +37,10 @@ export async function getDefaultPricValue() {
 
 // 可研财务调整创建项目
 export async function createProjectByProjectId(data) {
-    return await publicService.post(`/admin-api/fin/finance-project/reportFinAdjust`,data);
+    return await publicService.post(`/admin-api/fin/finance-project/reportFinAdjust`, {
+        ...data,
+        portalType: 'shanxi',
+    });
 }
 
 // 重新生成报告
