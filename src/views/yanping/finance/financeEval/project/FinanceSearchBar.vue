@@ -1,9 +1,5 @@
 <template>
-    <SearchBar
-        :searchKey="searchKey"
-        @handleSearch="handleSearch"
-        @resetSearch="resetSearch"
-    >
+    <div class="finance-search-row">
         <a-flex :vertical="false" wrap="wrap" class="my-project-list-search">
             <!-- 项目类型 -->
             <a-select
@@ -90,8 +86,15 @@
                     </template>
                 </a-input>
             </div>
+            <div class="search-actions">
+                <a-button type="primary" @click="handleSearch">搜索</a-button>
+                <a-button @click="resetSearch">重置</a-button>
+            </div>
         </a-flex>
-    </SearchBar>
+        <div class="page-actions">
+            <slot name="actions" />
+        </div>
+    </div>
 </template>
 
 <script setup>
@@ -99,7 +102,6 @@ import { ref, computed, onMounted } from 'vue';
 import zhCN from 'ant-design-vue/es/locale/zh_CN';
 import 'dayjs/locale/zh-cn';
 import { getProvince } from '@/api/modules/base';
-import SearchBar from '@/components/searchBar/SearchBar.vue';
 import useAreaDataStore from '@/pinia/modules/areaData';
 
 // 项目类型枚举：1-风电 2-光伏 3-天同
@@ -118,7 +120,7 @@ const FINANCE_PROJECT_STATUS = [
 
 const dateFormat = 'YYYY-MM-DD HH:mm:ss';
 
-const emits = defineEmits(['search']);
+const emits = defineEmits(['search', 'reset']);
 
 // 下拉框展开状态
 const isSelectOpen = ref({ type: false, area: false, status: false });
@@ -159,7 +161,7 @@ const resetSearch = () => {
         dataTime: [],
         projectName: '',
     };
-    emits('search', { searchKey: searchKey.value, page: 1 });
+    emits('reset', { searchKey: searchKey.value, page: 1 });
 };
 
 defineExpose({ resetSearch });
@@ -168,9 +170,36 @@ defineExpose({ resetSearch });
 <style scoped lang="scss">
 $primary-color: var(--theme);
 
-.my-project-list-search {
+.finance-search-row {
     display: flex;
     align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+
+    .my-project-list-search {
+        display: flex;
+        align-items: flex-start;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .search-actions,
+    .page-actions {
+        display: flex;
+        align-items: center;
+        flex: none;
+        gap: 8px;
+        white-space: nowrap;
+    }
+
+    .search-actions {
+        margin-left: 4px;
+    }
+
+    .page-actions {
+        margin-left: auto;
+    }
 }
 
 .green {
