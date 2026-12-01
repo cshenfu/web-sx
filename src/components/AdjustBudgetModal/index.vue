@@ -77,10 +77,6 @@
               <template v-if="column.key === 'capacity'">
                 {{ record.currentProjectCapacity ?? '-' }}
               </template>
-              <!-- 创建时间 -->
-              <template v-if="column.key === 'createTime'">
-                {{ formatTime(record.createTime) }}
-              </template>
             </template>
           </a-table>
         </div>
@@ -153,7 +149,6 @@
     { title: '项目名称', dataIndex: 'projectName', key: 'projectName', ellipsis: true },
     { title: '所属区域', key: 'region', width: 200 },
     { title: '装机容量MW', key: 'capacity', width: 120, align: 'center' },
-    { title: '创建时间', key: 'createTime', width: 170 },
   ];
   
   // ─── 状态 ──────────────────────────────────────────────
@@ -207,18 +202,7 @@
     return parts.length ? parts.join('/') : '-';
   };
   
-  const formatTime = (ts) => {
-    if (!ts) return '-';
-    try {
-      const d = new Date(ts);
-      if (isNaN(d.getTime())) return '-';
-      const pad = (n) => String(n).padStart(2, '0');
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    } catch {
-      return '-';
-    }
-  };
-  
+
   // ─── 获取数据 ──────────────────────────────────────────
   const fetchData = async (page = pagination.current) => {
     if (!visible.value) return;
@@ -230,7 +214,7 @@
         pageSize: pagination.pageSize,
         projectName: searchForm.projectName || undefined,
         projectCode: searchForm.projectCode || undefined,
-        provinceCode: regionOptions.value[0]?.regionCode || '610000',
+        provinceCode: regionOptions.value[0]?.value || '610000',
         cityCode: searchForm.region?.[1] || undefined,
         countyCode: searchForm.region?.[2] || undefined,
       };
