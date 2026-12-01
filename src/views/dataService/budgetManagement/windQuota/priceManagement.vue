@@ -448,7 +448,7 @@
       // id: leftSelect.value?.node ? leftSelect.value.node.itemTypeCode : leftSelect.value.id,
       unitPriceCode: val.code,
       unitPriceName: val.name,
-      platformType:2
+      platformType:3
     })
       .then((res) => {
         if (res.code == 200) {
@@ -558,7 +558,7 @@
       buplist: buplist,
       geneCodeType: val.geneCodeType,
       isMachinery: 2,
-      platformType:2,
+      platformType:3,
     };
     try {
       let res = await createUnitPrice(data);
@@ -623,7 +623,7 @@
         },
       ],
       isMachinery: 2,
-      platformType:2
+      platformType:3
     };
     try {
       let res = await updateUnitPrice(data);
@@ -695,7 +695,7 @@
       relatePricelist,
       isRelatePrice: val.isRelatePrice,
       isMachinery: val.isMachinery || 1,
-      platformType:2
+      platformType:3
     };
     try {
       let res = !editDataId.value ? await createUnitPrice(data) : await updateUnitPrice(data);
@@ -741,7 +741,7 @@
       itemTypeCode: publicData.value.itemTypeCode,
       level: publicData.value.level,
       parentId: publicData.value.id,
-      platformType:2,
+      platformType:3,
       quotaCatalogId: Number(route.query.id),
       unitPriceCategoryName: val.className,
       unitPriceParentCode: val.unitPriceParentCode,

@@ -66,7 +66,7 @@ export function importBasePrice(params) {
 }
 // 查询基础单价分类树
 export function getBasicUnitPriceTree (quotaCatalogId,itemTypeCode) {
-    return publicService.get(`/admin-api/est/basic-unit-price/getBasicUnitPriceTree/${quotaCatalogId?quotaCatalogId:1}/${itemTypeCode?itemTypeCode:2}`)
+    return publicService.get(`/admin-api/est/basic-unit-price/getBasicUnitPriceTree/${quotaCatalogId?quotaCatalogId:1}/${itemTypeCode?itemTypeCode:3}`)
 }
 // 查询基础单价列表
 export function getBasicUnitPriceDetail (quotaCatalogId,unitPriceCode,platformType) {

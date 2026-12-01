@@ -247,7 +247,7 @@ const getTableData = (val) => {
         itemTypeCode: leftSelect.value?.node ? leftSelect.value.node.itemTypeCode : leftSelect.value.itemTypeCode,
         quotaCode: val.code,
         quotaName: val.name,
-        platformType:2
+        platformType:3
     })
         .then((res) => {
             if (res.code == 200) {
@@ -461,7 +461,7 @@ const submitEditQuotaData = async (val) => {
         quotaFactorReqList: isSetFactor ? quotaFactorReqList : [],
         quotaPriceReqList,
         isSetFactor,
-        platformType:2
+        platformType:3
     }
     try {
         let res = await updateQuota(data)

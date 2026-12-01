@@ -152,7 +152,7 @@ const getTableData = (val) => {
         id: leftSelect.value?.node ? leftSelect.value.node.id : leftSelect.value.id,
         unitPriceCode: val.code,
         unitPriceName: val.name,
-        platformType:2,
+        platformType:3,
         provinceCode: val.provinceCode,
         quarter: val.quarter,
         year: val.year,
@@ -246,7 +246,7 @@ const submitModifyPriceData = async (val) => {
             }
         ],
         isMachinery: 2,
-        platformType:2
+        platformType:3
     }
     try {
         let res = await updateUnitPrice(data)

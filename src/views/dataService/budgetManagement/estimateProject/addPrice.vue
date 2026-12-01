@@ -164,7 +164,7 @@
                 : leftSelect.value.itemTypeCode,
             quotaCode: val?.code,
             quotaName: val?.name,
-            platformType:2
+            platformType:3
         })
             .then((res) => {
                 if (res.code == 200) {
