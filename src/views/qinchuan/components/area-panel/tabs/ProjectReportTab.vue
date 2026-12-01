@@ -188,10 +188,11 @@ import { pageReport, terminateCalculation } from '@/api/modules/aiProject'
 import { getTempUrlSX } from '@/api/modules/upload'
 import { renderAsync } from 'docx-preview'
 import { createMsDocViewer } from '@file-viewer/doc'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 
 const emit = defineEmits(['row-action', 'open-confirm', 'create'])
 const router = useRouter()
+const route = useRoute()
 
 function canViewWindDetail(row) {
   return activeSubTab.value === 'FEASIBILITY_STUDY' && String(row.status) === 'COMPLETED'
@@ -199,7 +200,17 @@ function canViewWindDetail(row) {
 
 function handleViewWindDetail() {
   if (!props.project?.id) return
-  router.push({ name: 'WindProjectDetail', query: { projectId: String(props.project.id), projectType: 'feasibility' } })
+  router.push({
+    name: 'WindProjectDetail',
+    query: {
+      projectId: String(props.project.id),
+      projectType: 'feasibility',
+      returnPath: route.fullPath,
+      sourceModule: 'qinchuan',
+      sourceSidebar: route.meta.sidebar || 'qinchuan',
+      sourceKey: route.meta.key || 'overview',
+    },
+  })
 }
 
 const props = defineProps({
