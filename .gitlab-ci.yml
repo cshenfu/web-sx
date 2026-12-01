@@ -1,0 +1,13 @@
+include:
+  - project: 'wuhuan/fd/whln-web-cicd'
+    ref: main
+    file: '/.gitlab-ci.yml'
+
+# 测试环境部署到 test-web 上的 k3s。入口域名与 proxy 上 t-sx.wh-ge.com 一致。
+# 生产 tag 仍按 HOST_PORT 做 compose 部署。
+variables:
+  INGRESS_HOST: "t-sx.wh-ge.com"
+
+deploy_prod:
+  variables:
+    HOST_PORT: "30009"

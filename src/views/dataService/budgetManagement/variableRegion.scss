@@ -1,0 +1,28 @@
+.resizable-splitter {
+  //  width: 100%;
+    // display: flex;
+    height: 100%; /* 根据父容器调整 */
+    position: relative;
+  }
+  
+  .resizer {
+    width: 20px;
+    position: absolute;
+    top: 50%;
+    right: 0;
+    z-index: 1;
+    user-select: none;
+    transform: rotate(90deg);
+  }
+  
+  .left-box {
+    background-color: #f0f0f0;
+    overflow: auto;
+    transition: width 0.2s;
+  }
+  
+  .right-box {
+    flex-grow: 1;
+    background-color: #e0e0e0;
+    overflow: auto;
+  }
