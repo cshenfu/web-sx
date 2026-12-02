@@ -73,6 +73,16 @@ export const LABELS = {
   '${fixed_asset_original_value}': '原值', '${income_tax}': '所得税',
   '${total_sales_revenue}': '销售收入', '${total_cost_expense}': '总成本费用', '${total_profit}': '利润总额',
   '${material_cost}': '材料费', '${repair_cost}': '修理费',
+  '${electricity_usage_fee}': '用电费用',
+  '${depreciation_expense}': '折旧费',
+  '${amortization_expense}': '摊销费',
+  '${financial_expenses}': '财务费用',
+  '${operating_cost}': '经营成本',
+  '${water_expenses}': '水费',
+  '${entrusted_operation_fee}': '委托运行费',
+  '${fixed_cost}': '固定成本',
+  '${variable_cost}': '可变成本',
+  '${other_expense_payments}': '其他费用支出',
   '${net_electricity_price_excluding_value_added_tax}': '上网电价（不含税）',
   '${net_electricity_price_including_value_added_tax}': '上网电价（含税）',
   
@@ -114,6 +124,14 @@ export const UNITS = {
   '${curtailment_rate_single}': '%', '${annual_grid_energy_curtailment}': 'MWh', '${curtailment_equivalent_full_load_hours}': 'h', '${land_tax}': '万元',
   '${working_capital}': '万元', '${installed_capacity}': 'MW', '${annual_grid_energy}': 'MWh',
   '${total_sales_revenue}': '万元', '${total_cost_expense}': '万元', '${total_profit}': '万元',
+  '${material_cost}': '万元', '${repair_cost}': '万元',
+  '${labor_wages_benefits}': '万元', '${insurance_cost}': '万元',
+  '${other_expenses}': '万元', '${electricity_usage_fee}': '万元',
+  '${depreciation_expense}': '万元', '${amortization_expense}': '万元',
+  '${financial_expenses}': '万元', '${operating_cost}': '万元',
+  '${water_expenses}': '万元', '${entrusted_operation_fee}': '万元',
+  '${fixed_cost}': '万元', '${variable_cost}': '万元',
+  '${other_expense_payments}': '万元',
   '${equity_internal_return_rate}': '%', '${equity_after_tax_internal_rate}': '%', '${labor_wages_benefits}': '万元', '${insurance_cost}': '万元', '${other_expenses}': '万元', '${fixed_asset_original_value}': '万元', '${income_tax}': '万元',
   '${permanent_land_wind_farms}': '㎡', '${wind_turbine_foundation_land_area}': '㎡', '${box_transformer_foundation_land_area}': '㎡',
   '${booster_station_land_area}': '㎡', '${entrance_road_land_area}': '㎡',
@@ -314,11 +332,29 @@ export const MODULE_CONFIG = {
       '${working_capital}', '${installed_capacity}', '${annual_grid_energy}',
       '${equity_internal_return_rate}', '${equity_after_tax_internal_rate}'
     ]},
-    { title: '总成本费用估算表参数', cols: 3, fields: [
-      '${labor_wages_benefits}', '${insurance_cost}', '${other_expenses}'
-    ]},
-    { title: '', type: 'financial', fieldKeys: ['${material_cost}', '${repair_cost}'] },
-    { title: '总成本费用估算表参数', cols: 3, fields: ['${fixed_asset_original_value}'] },
+    { title: '总成本费用估算表参数', cols: 3, fields: ['${other_expense_payments}'] },
+    {
+      title: '',
+      type: 'financialCost',
+      fieldKeys: [
+        '${material_cost}',
+        '${repair_cost}',
+        '${labor_wages_benefits}',
+        '${insurance_cost}',
+        '${other_expenses}',
+        '${land_tax}',
+        '${electricity_usage_fee}',
+        '${depreciation_expense}',
+        '${amortization_expense}',
+        '${financial_expenses}',
+        '${operating_cost}',
+        '${water_expenses}',
+        '${entrusted_operation_fee}',
+        '${fixed_cost}',
+        '${variable_cost}'
+      ]
+    },
+    { title: '', cols: 3, fields: ['${fixed_asset_original_value}'] },
     { title: '利润与利润分配表参数', cols: 3, fields: ['${income_tax}', '${total_sales_revenue}', '${total_cost_expense}', '${total_profit}'] },
     { title: '', type: 'financial', fieldKeys: ['${net_electricity_price_excluding_value_added_tax}', '${net_electricity_price_including_value_added_tax}'] }
   ]
