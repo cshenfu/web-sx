@@ -159,12 +159,13 @@
                   <el-table-column label="征地面积（㎡）">
                     <template #default="{ row }">
                       <el-input
-                        v-if="!row._isEmpty"
+                        v-if="!row._isTotal"
                         v-model="row.area"
                         size="small"
                         class="table-edit-input"
+                        @input="updateLandArea(row, $event)"
                       />
-                      <span v-else></span>
+                      <span v-else>{{ row.area }}</span>
                     </template>
                   </el-table-column>
                 </el-table>
@@ -452,6 +453,92 @@ const getFinancialHasTotal = (subModule) => {
   return financialState.value[key]?.hasTotal ?? true
 }
 
+// 用地面积表：固定三列及固定分项，缺失面积保持空白，合计按空值为 0 计算
+const LAND_AREA_GROUPS = [
+  {
+    category: '永久征地',
+    totalField: '${permanent_land_wind_farms}',
+    items: [
+      ['风机基础', '${wind_turbine_foundation_land_area}'],
+      ['箱变基础', '${box_transformer_foundation_land_area}'],
+      ['升压站', '${booster_station_land_area}'],
+      ['进站道路', '${entrance_road_land_area}']
+    ]
+  },
+  {
+    category: '长期征地',
+    totalField: '${long_term_leasing_wind_farms}',
+    items: [
+      ['检修道路', '${maintenance_road_total_land_area}'],
+      ['进站道路', '${entrance_road_total_land_area}'],
+      ['铁塔基础', '${tower_foundation_total_land_area}']
+    ]
+  },
+  {
+    category: '临时征地',
+    totalField: '${temporary_lease_wind_farm_land}',
+    items: [
+      ['施工吊装平台', '${construction_lifting_platform_total_land_area}'],
+      ['施工道路', '${construction_road_total_land_area}'],
+      ['直埋电缆', '${buried_cable_total_land_area}'],
+      ['临时施工区', '${temporary_construction_area}']
+    ]
+  }
+]
+
+const toLandAreaNumber = (value) => {
+  if (value === '' || value === null || value === undefined) return 0
+  const number = Number(String(value).replace(/,/g, '').trim())
+  return Number.isFinite(number) ? number : 0
+}
+
+const calculateLandGroupTotal = (group, rows = landTableRows.value) => {
+  return rows
+    .filter(row => row.category === group.category && !row._isTotal)
+    .reduce((sum, row) => sum + toLandAreaNumber(row.area), 0)
+}
+
+const refreshLandTotals = () => {
+  LAND_AREA_GROUPS.forEach(group => {
+    const totalRow = landTableRows.value.find(row => row.category === group.category && row._isTotal)
+    if (!totalRow) return
+    totalRow.area = calculateLandGroupTotal(group)
+    formData.value[group.totalField] = totalRow.area
+  })
+}
+
+const initializeLandTable = (source = {}) => {
+  const rows = []
+  LAND_AREA_GROUPS.forEach(group => {
+    group.items.forEach(([subItem, fieldKey]) => {
+      const value = source[fieldKey]
+      rows.push({
+        category: group.category,
+        subItem,
+        area: value === null || value === undefined ? '' : value,
+        fieldKey,
+        _isTotal: false
+      })
+    })
+    rows.push({
+      category: group.category,
+      subItem: '合计',
+      area: 0,
+      fieldKey: group.totalField,
+      _isTotal: true
+    })
+  })
+  landTableRows.value = rows
+  refreshLandTotals()
+}
+
+const updateLandArea = (row, value) => {
+  if (!row || row._isTotal) return
+  row.area = value
+  if (row.fieldKey) formData.value[row.fieldKey] = value
+  refreshLandTotals()
+}
+
 // 用地面积合并
 const landTableSpanMethod = ({ row, columnIndex, rowIndex }) => {
   if (columnIndex === 0) {
@@ -587,35 +674,8 @@ async function loadData() {
         formData.value['${fixed_asset_original_value}'] = Object.values(formData.value['${fixed_asset_original_value}'])[0] || ''
       }
 
-      // 1. 用地面积特殊初始化
-      const landRaw = rawData.value['${wind_farm_engineering_land_area_table}']
-      if (isTableData(landRaw) && landRaw.data.length > 0) {
-        landTableRows.value = landRaw.data.map((row, index) => ({
-          category: row[0] || '', subItem: row[1] || '', area: row[2],
-          _isEmpty: row[2] === undefined || row[2] === null || row[2] === '', _rowIndex: index,
-        }))
-      } else {
-        const rd = rawData.value
-        const defaultRows = [
-          ['永久征地', '风机基础', rd['${wind_turbine_foundation_land_area}']],
-          ['永久征地', '箱变基础', rd['${box_transformer_foundation_land_area}']],
-          ['永久征地', '进站道路', rd['${entrance_road_land_area}']],
-          ['永久征地', '升压站', rd['${booster_station_land_area}']],
-          ['永久征地', '合计', rd['${permanent_land_wind_farms}']],
-          ['长期租地', '检修道路', rd['${maintenance_road_total_land_area}']],
-          ['长期租地', '铁塔基础', rd['${tower_foundation_total_land_area}']],
-          ['长期租地', '合计', rd['${long_term_leasing_wind_farms}']],
-          ['临时租地', '施工吊装平台', rd['${construction_lifting_platform_total_land_area}']],
-          ['临时租地', '施工道路', rd['${construction_road_total_land_area}']],
-          ['临时租地', '直埋电缆', rd['${buried_cable_total_land_area}']],
-          ['临时租地', '临时施工区', rd['${temporary_construction_area}']],
-          ['临时租地', '合计', rd['${temporary_lease_wind_farm_land}']]
-        ]
-        landTableRows.value = defaultRows.map((row, index) => ({
-          category: row[0], subItem: row[1], area: row[2] ?? '',
-          _isEmpty: row[2] === undefined || row[2] === null || row[2] === '', _rowIndex: index
-        }))
-      }
+      // 1. 用地面积特殊初始化：以独立字段为数据源，表格固定展示三类征地
+      initializeLandTable(formData.value)
 
       // 2. 财务表格解析
       financialState.value = {}
@@ -692,10 +752,10 @@ async function handleConfirm() {
 
     // 1. 用地面积回写
     if (landTableRows.value.length > 0) {
-      const validRows = landTableRows.value.filter(r => r.category || r.subItem || r.area)
+      refreshLandTotals()
       formData.value['${wind_farm_engineering_land_area_table}'] = {
         columns: ['项目', '分项', '征地面积（㎡）'],
-        data: validRows.map(r => [r.category, r.subItem, r.area])
+        data: landTableRows.value.map(r => [r.category, r.subItem, r.area])
       }
     }
 
