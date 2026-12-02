@@ -1,9 +1,19 @@
 $primary-color: #036B64;
 @import '@/assets/css/detail.scss';
-.geology-detail-component{
+
+.geology-detail-component {
+    // MainLayout 的页面内容区使用 overflow: hidden，详情页需要自己承担滚动。
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
     background: #ffffff;
     padding: 24px;
-    .text-field{
+
+    .text-field {
         margin-bottom: 20px;
     }
 }
