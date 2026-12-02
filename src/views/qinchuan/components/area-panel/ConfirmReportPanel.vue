@@ -47,7 +47,7 @@
                 border 
                 class="custom-table"
                 max-height="400"
-                :min-width="subModule.type === 'financialCost' ? 2400 : undefined"
+                :style="{ minWidth: subModule.type === 'financialCost' ? '2400px' : undefined }"
               >
                 <el-table-column prop="name" label="项目" width="180" fixed="left" />
                 <el-table-column
@@ -280,7 +280,7 @@ const financialState = ref({})
 const fieldConfigMap = {}
 const tableFieldKeys = new Set()
 Object.values(MODULE_CONFIG).forEach(mods => mods.forEach(sub => {
-  if (sub.type === 'table' || sub.type === 'financial' || sub.type === 'kvTable' || sub.type === 'customRows') {
+  if (sub.type === 'table' || sub.type === 'financial' || sub.type === 'financialCost' || sub.type === 'kvTable' || sub.type === 'customRows') {
     if (sub.fieldKey) tableFieldKeys.add(sub.fieldKey)
     if (sub.fieldKeys) sub.fieldKeys.forEach(k => tableFieldKeys.add(k))
     if (sub.fields && sub.type === 'kvTable') sub.fields.forEach(k => tableFieldKeys.add(k))
@@ -683,7 +683,19 @@ async function loadData() {
           const rows = sub.fieldKeys
             .map((fieldKey) => {
               const rawArr = formData.value[fieldKey]
-              if (!Array.isArray(rawArr) || rawArr.length < 2) return null
+              if (!Array.isArray(rawArr) || rawArr.length < 2) {
+                if (sub.type === 'financialCost') {
+                  return {
+                    key: fieldKey,
+                    name: getFieldLabel(fieldKey),
+                    unit: '万元',
+                    total: '',
+                    years: Array.from({ length: 21 }, () => ''),
+                    hasTotal: true
+                  }
+                }
+                return null
+              }
 
               const headers = rawArr[0]
               const values = rawArr[1]
