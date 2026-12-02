@@ -131,18 +131,34 @@
       <div v-show="showAdvanced" class="advanced-block">
         <div class="form-item">
           <label class="form-label">倾向风机类型</label>
-          <select v-model="selectedFanDeviceCode" class="select-input fan-device-select" :disabled="loadingFanDevices">
-            <option value="">请选择风机型号</option>
-            <option
+          <el-select
+            v-model="selectedFanDeviceCode"
+            class="fan-device-select"
+            popper-class="fan-device-select-popper"
+            filterable
+            remote
+            clearable
+            reserve-keyword
+            :remote-method="searchFanDevices"
+            :loading="loadingFanDevices"
+            placeholder="输入风机型号进行模糊搜索"
+            no-match-text="没有找到匹配的风机设备"
+            no-data-text="暂无风机设备"
+            style="width: 100%; max-width: 360px"
+            @visible-change="handleFanSelectVisible"
+          >
+            <el-option
               v-for="item in fanDeviceList"
-              :key="item.id"
+              :key="item.id || buildFanDeviceCode(item)"
+              :label="`${item.deviceModel}（${item.ratedPower}kW）${item.manufacturer ? ' - ' + item.manufacturer : ''}`"
               :value="buildFanDeviceCode(item)"
-            >
-              {{ item.deviceModel }}（{{ item.ratedPower }}kW）{{ item.manufacturer ? ' - ' + item.manufacturer : '' }}
-            </option>
-          </select>
-          <p v-if="loadingFanDevices" class="form-tip">正在加载风机库数据…</p>
-          <p v-else-if="!fanDeviceList.length" class="form-tip">暂无可选风机设备，请检查风机库数据</p>
+            />
+            <div v-if="fanDeviceList.length && fanDeviceHasMore" class="fan-device-load-more">
+              {{ loadingFanDevices ? '正在加载…' : '滚动到底部加载更多' }}
+            </div>
+          </el-select>
+          <p class="form-tip">支持按风机型号搜索，滚动下拉列表可继续加载更多设备。</p>
+          <p v-if="fanDeviceError" class="field-error">{{ fanDeviceError }}</p>
         </div>
 
         <div class="form-item">
@@ -231,7 +247,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch, onMounted } from 'vue'
+import { computed, reactive, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import RadioOptionGroup from '@/views/qinchuan/components/shared/RadioOptionGroup.vue'
 import ReferenceBox from '@/views/qinchuan/components/shared/ReferenceBox.vue'
@@ -388,9 +404,18 @@ const uploadState = reactive({
 })
 const fanDeviceList = ref([])
 const loadingFanDevices = ref(false)
+const fanDeviceHasMore = ref(true)
+const fanDeviceError = ref('')
+const fanDevicePage = ref(1)
+const fanDevicePageSize = 20
+const fanDeviceTotal = ref(0)
+const fanDeviceKeyword = ref('')
 const selectedFanDeviceCode = ref(
   String(props.project?.preferDeviceCodes || '').split(';').map((item) => item.trim()).find(Boolean) || ''
 )
+let fanSearchTimer = null
+let fanRequestSequence = 0
+let fanDropdownScrollElement = null
 
 // 下拉选项常量
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
@@ -499,33 +524,90 @@ function buildFanDeviceCode(item) {
   return `${item.deviceModel || ''},${item.ratedPower ?? ''},1`
 }
 
-async function fetchFanDevices() {
+async function fetchFanDevices({ reset = false } = {}) {
+  if (loadingFanDevices.value && !reset) return
+  if (!reset && !fanDeviceHasMore.value) return
+
+  const requestId = ++fanRequestSequence
+  const pageNo = reset ? 1 : fanDevicePage.value
+  if (reset) {
+    fanDeviceList.value = []
+    fanDevicePage.value = 1
+    fanDeviceHasMore.value = true
+    fanDeviceTotal.value = 0
+    fanDeviceError.value = ''
+  }
+
   loadingFanDevices.value = true
   try {
-    const pageSize = 100
-    const firstRes = await getwindPowerList({ source: 1, pageNo: 1, pageSize })
-    if (firstRes?.code !== 200) throw new Error(firstRes?.msg || '获取风机库数据失败')
+    const res = await getwindPowerList({
+      source: 1,
+      pageNo,
+      pageSize: fanDevicePageSize,
+      deviceModel: fanDeviceKeyword.value.trim()
+    })
+    if (requestId !== fanRequestSequence) return
+    if (res?.code !== 200) throw new Error(res?.msg || '获取风机库数据失败')
 
-    const firstData = firstRes.data || {}
-    const allDevices = [...(firstData.list || [])]
-    const total = Number(firstData.total) || allDevices.length
-    const totalPages = Math.ceil(total / pageSize)
-
-    for (let pageNo = 2; pageNo <= totalPages; pageNo += 1) {
-      const res = await getwindPowerList({ source: 1, pageNo, pageSize })
-      if (res?.code !== 200) break
-      const list = res.data?.list || []
-      if (!list.length) break
-      allDevices.push(...list)
-    }
-
-    fanDeviceList.value = allDevices.filter((item) => item?.deviceModel)
+    const data = res.data || {}
+    const list = (data.list || []).filter((item) => item?.deviceModel)
+    const merged = reset ? list : [...fanDeviceList.value, ...list]
+    const uniqueMap = new Map()
+    merged.forEach((item) => uniqueMap.set(String(item.id ?? buildFanDeviceCode(item)), item))
+    fanDeviceList.value = [...uniqueMap.values()]
+    fanDeviceTotal.value = Number(data.total) || 0
+    fanDevicePage.value = pageNo + 1
+    fanDeviceHasMore.value = list.length >= fanDevicePageSize &&
+      (fanDeviceTotal.value ? fanDeviceList.value.length < fanDeviceTotal.value : true)
   } catch (error) {
+    if (requestId !== fanRequestSequence) return
     console.error('加载风机库失败:', error)
-    ElMessage.error(error?.message || '风机库数据加载失败')
-    fanDeviceList.value = []
+    fanDeviceError.value = error?.message || '风机库数据加载失败'
   } finally {
-    loadingFanDevices.value = false
+    if (requestId === fanRequestSequence) loadingFanDevices.value = false
+  }
+}
+
+function searchFanDevices(keyword = '') {
+  if (fanSearchTimer) clearTimeout(fanSearchTimer)
+  fanSearchTimer = setTimeout(() => {
+    const normalizedKeyword = String(keyword || '').trim()
+    if (normalizedKeyword === fanDeviceKeyword.value) return
+    fanDeviceKeyword.value = normalizedKeyword
+    void fetchFanDevices({ reset: true })
+  }, 250)
+}
+
+function handleFanDropdownScroll(event) {
+  const target = event.target
+  if (!target || loadingFanDevices.value || !fanDeviceHasMore.value) return
+  if (target.scrollTop + target.clientHeight >= target.scrollHeight - 40) {
+    void fetchFanDevices()
+  }
+}
+
+async function handleFanSelectVisible(visible) {
+  if (!visible) {
+    detachFanDropdownScroll()
+    return
+  }
+  if (!fanDeviceList.value.length && !loadingFanDevices.value) {
+    fanDeviceKeyword.value = ''
+    void fetchFanDevices({ reset: true })
+  }
+  await nextTick()
+  const dropdown = document.querySelector('.fan-device-select-popper .el-select-dropdown__wrap')
+  if (dropdown && dropdown !== fanDropdownScrollElement) {
+    detachFanDropdownScroll()
+    fanDropdownScrollElement = dropdown
+    fanDropdownScrollElement.addEventListener('scroll', handleFanDropdownScroll, { passive: true })
+  }
+}
+
+function detachFanDropdownScroll() {
+  if (fanDropdownScrollElement) {
+    fanDropdownScrollElement.removeEventListener('scroll', handleFanDropdownScroll)
+    fanDropdownScrollElement = null
   }
 }
 
@@ -1378,7 +1460,6 @@ async function submitStep(isDraft) {
   }
 }
 onMounted(() => {
-  void fetchFanDevices()
   if (props.project?.id) {
     hasSelectedProject.value = true
     form.projectName = props.project.projectName || ''
@@ -1415,7 +1496,9 @@ onMounted(() => {
 .short-input .text-input { padding-right: 100px; }
 .storage-ratio-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #374151; font-size: 13px; }
 .select-input { min-width: 108px; padding: 0 8px; }
-.payment-select, .hub-height-select, .fan-device-select { width: 100%; max-width: 320px; }
+.payment-select, .hub-height-select { width: 190px; }
+.fan-device-select { width: 100%; max-width: 360px; }
+.fan-device-load-more { padding: 8px 12px; color: #909399; text-align: center; font-size: 12px; }
 .select-input:disabled { cursor: not-allowed; background: #f5f6f8; }
 .reference-wrap, .upload-wrap, .auto-tip { margin-top: 10px; padding: 10px 12px; border-radius: 3px; background: #fafafa; }
 .reference-empty, .auto-tip { color: #9ca3af; font-size: 12px; line-height: 1.6; }
