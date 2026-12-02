@@ -161,6 +161,7 @@ import { parseWTGXML, readFileAsText } from '@/utils/readWtgFile';
 const router = useRouter();
 const importFileFlg = ref(false);
 const isDeleteSucessMemo = ref('');
+const isDeleting = ref(false);
 const problemList = ref([]);
 
 const getDeviceType = {
@@ -324,12 +325,23 @@ const changePage = (val) => {
 
 const openTipsPowerModal = ref(false);
 
-const handleChangeClose = (val) => {
-  if (val) {
-    confirmDelete();
+const handleChangeClose = async (val) => {
+  if (!val) {
+    openTipsPowerModal.value = false;
+    currentData.value = null;
+    isDeleteSucessMemo.value = '';
+    return;
   }
-  openTipsPowerModal.value = !openTipsPowerModal.value;
-  isDeleteSucessMemo.value = '';
+
+  // 防止快速连续点击确认导致重复请求
+  if (isDeleting.value || !currentData.value?.id) return;
+
+  isDeleting.value = true;
+  try {
+    await confirmDelete();
+  } finally {
+    isDeleting.value = false;
+  }
 };
 
 const editFile = (val) => {
@@ -341,19 +353,24 @@ const editFile = (val) => {
 
 const deleteFile = (val) => {
   currentData.value = val;
-  openTipsPowerModal.value = !openTipsPowerModal.value;
+  isDeleteSucessMemo.value = '';
+  openTipsPowerModal.value = true;
 };
 
-const confirmDelete = () => {
-  delwindPower(currentData.value.id).then((res) => {
+const confirmDelete = async () => {
+  try {
+    const res = await delwindPower(currentData.value.id);
     if (res.code == 200 && res.data) {
       ElMessage.success('操作成功！');
-      handleSearch(equipmentListRef.value.searchKey);
+      openTipsPowerModal.value = false;
       isDeleteSucessMemo.value = '';
+      await handleSearch(equipmentListRef.value?.searchKey || {});
     } else {
-      isDeleteSucessMemo.value = res.data;
+      isDeleteSucessMemo.value = res.data || res.msg || '删除失败，请稍后重试';
     }
-  });
+  } catch (error) {
+    isDeleteSucessMemo.value = error?.message || '删除失败，请稍后重试';
+  }
 };
 
 const downloadFile = (path) => {
