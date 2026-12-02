@@ -1,13 +1,18 @@
 <template>
-    <div class="template-list">
-        <div class="fixed-group">
-            <a-button type="primary" @click="setSetting" ghost>
-                可研概算调整
-            </a-button>
-            <a-button type="primary" @click="createFn">
-                创建项目
-            </a-button>
+    <div class="log-root">
+      <div class="admin-page-bg">
+        <div class="bg-glow bg-glow-top-left"></div>
+        <div class="bg-glow bg-glow-bottom-right"></div>
+        <div class="bg-glow bg-glow-top-right"></div>
+        <div class="admin-page-header">
+          <span class="page-title">技经概算项目</span>
+          <div class="page-header-actions">
+            <a-button type="primary" ghost @click="setSetting">可研概算调整</a-button>
+            <a-button type="primary" @click="createFn">创建项目</a-button>
+          </div>
         </div>
+        <div class="admin-main-card">
+          <div class="admin-table-area">
         <table-list
             :loading="loading"
             :tableData="dataList"
@@ -35,6 +40,8 @@
                 </div>
             </template>
         </table-list>
+          </div>
+        </div>
 
         <!-- 编辑名称弹窗 -->
         <modify-public
@@ -71,6 +78,7 @@
             @confirm="handleAdjustConfirm"
             @create="handleAdjustCreate"
             />
+      </div>
     </div>
 </template>
 
@@ -301,54 +309,102 @@
 </script>
 
 <style scoped lang="scss">
-@import '@/assets/css/fixedGroup.scss';
-    .template-list {
-        position: relative;
-        border-radius: 12px 0 0 0;
-        margin: 8px 0 0 16px;
-        background-color: #fff;
-        padding: 24px 24px 16px 24px;
-        min-height: calc(100vh - 120px);
-    }
-    :deep(.fixed-group) {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        position: relative;
-        top: auto;
-        right: auto;
-        z-index: 2;
-        margin-bottom: 16px;
-    }
+@import '@/views/guizhi/components/css/admin-common.scss';
 
-    :deep(.table-list) {
-        margin-top: 0;
-    }
+.log-root {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
 
-    :deep(.operation-btn) {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-    }
+.admin-page-bg {
+  min-height: 0;
+}
 
-    :deep(.operation-link.ant-btn-link) {
-        height: auto;
-        padding: 0 4px;
-        color: #1677ff;
-        transition: color 0.2s ease, background-color 0.2s ease;
-    }
+.page-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 
-    :deep(.operation-link.ant-btn-link:hover) {
-        color: #4096ff;
-        background: rgba(22, 119, 255, 0.08);
-    }
+.admin-table-area {
+  padding: 10px 14px 14px;
+}
 
-    :deep(.operation-link.ant-btn-dangerous) {
-        color: #ff4d4f;
-    }
+:deep(.table-list) {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
 
-    :deep(.operation-link.ant-btn-dangerous:hover) {
-        color: #ff7875;
-        background: rgba(255, 77, 79, 0.08);
-    }
+:deep(.table-list .ant-table-wrapper) {
+  flex: 1;
+  min-height: 0;
+  border: 1px solid #e1e7ef;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.96);
+}
+
+:deep(.table-list .ant-table) {
+  color: #304153;
+  font-size: 14px;
+}
+
+:deep(.table-list .ant-table-thead > tr > th) {
+  height: 40px;
+  padding: 0 14px;
+  color: #637285;
+  font-size: 14px;
+  font-weight: 600;
+  background: #f2f5f9;
+  border-bottom: 1px solid #e0e7ef;
+}
+
+:deep(.table-list .ant-table-tbody > tr > td) {
+  height: 40px;
+  padding: 0 14px;
+  color: #304153;
+  font-size: 14px;
+  border-bottom: 1px solid #e8edf3;
+}
+
+:deep(.table-list .ant-table-tbody > tr:hover > td) {
+  background: #f8fbff;
+}
+
+:deep(.table-pagination) {
+  flex-shrink: 0;
+  margin-top: 8px;
+}
+
+:deep(.operation-btn) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  line-height: 1.6;
+}
+
+:deep(.operation-link.ant-btn-link) {
+  height: auto;
+  padding: 0 4px;
+  color: #1677ff;
+  font-size: 14px;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+:deep(.operation-link.ant-btn-link:hover) {
+  color: #4096ff;
+  background: rgba(22, 119, 255, 0.08);
+}
+
+:deep(.operation-link.ant-btn-dangerous) { color: #ff4d4f; }
+:deep(.operation-link.ant-btn-dangerous:hover) {
+  color: #ff7875;
+  background: rgba(255, 77, 79, 0.08);
+}
 </style>
