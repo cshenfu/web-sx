@@ -246,7 +246,7 @@ const disableFile = (val) => {
 const openFile = (val) => {
     chooseFileDetail.value = val;
     contentTip.value = '确定将该数据置为开放状态么？';
-    openTipsOpenModal.value = !openTipsOpenModal.value;
+    openTipsOpenModal.value = true;
     tipModalType.value = 'open';
     tipTitle.value = '开放提示';
     console.log('置为开放', val);
@@ -262,7 +262,7 @@ const handleChangeOpenModal = (val) => {
         })
     } else {
         openFormRef.value.resetFields()
-        openTipsOpenModal.value = !openTipsOpenModal.value;
+        openTipsOpenModal.value = false;
     }
     // submitOpenFile(tipModalType.value);
     console.log('handleChangeOpenModal', val);
