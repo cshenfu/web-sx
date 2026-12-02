@@ -4,7 +4,8 @@ $primary-color: #036B64;
 .geology-detail-component {
     // MainLayout 的页面内容区使用 overflow: hidden，详情页需要自己承担滚动。
     width: 100%;
-    height: 100%;
+    flex: 1;
+    height: auto;
     min-height: 0;
     box-sizing: border-box;
     overflow-x: hidden;

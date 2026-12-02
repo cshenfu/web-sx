@@ -1,5 +1,11 @@
 <template>
-    <div class="add-current-geology">
+    <div class="geology-page-shell">
+        <div class="geology-page-breadcrumb">
+            <a class="breadcrumb-link" @click="goBackToGeology">地质数据库</a>
+            <span class="breadcrumb-separator">/</span>
+            <span class="breadcrumb-current">地质数据库数据管理</span>
+        </div>
+        <div class="add-current-geology">
         <linkage
             v-if="!route.query.id"
             ref="linkageRef"
@@ -503,7 +509,9 @@
                 </a-form>
             </div>
         </div>
+        </div>
     </div>
+
 </template>
 
 <script setup>
@@ -523,6 +531,7 @@
     const obsUpload = useOssUpload();
     const route = useRoute();
     const router = useRouter();
+    const goBackToGeology = () => router.push('/hucang/geology/list');
     const pointLocationRef = ref(null);
     const soilPropertyRef = ref(null);
     const siteClassificationOption = [
@@ -1011,6 +1020,33 @@
 </script>
 <style scoped lang="scss">
     @import './css/geologyEdit.scss';
+
+    .geology-page-shell {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .geology-page-breadcrumb {
+        flex: 0 0 48px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 24px;
+        background: #fff;
+        border-bottom: 1px solid #e8edf2;
+        font-size: 14px;
+    }
+
+    .breadcrumb-link { color: #036b64; cursor: pointer; }
+    .breadcrumb-link:hover { color: #02877e; }
+    .breadcrumb-separator { color: #a0a6b2; }
+    .breadcrumb-current { color: #363b4d; font-weight: 500; }
+
+    :deep(.common-add-data-header) { flex: 0 0 40px; }
     .noRequiredFormItem {
         :deep(.self-label) {
             &::before {

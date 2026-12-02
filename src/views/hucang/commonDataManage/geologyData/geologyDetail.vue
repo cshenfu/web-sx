@@ -1,5 +1,11 @@
 <template>
-    <div class="geology-detail-component">
+    <div class="geology-detail-page-shell">
+        <div class="geology-page-breadcrumb">
+            <a class="breadcrumb-link" @click="goBackToGeology">地质数据库</a>
+            <span class="breadcrumb-separator">/</span>
+            <span class="breadcrumb-current">地质数据库数据详情</span>
+        </div>
+        <div class="geology-detail-component">
         <h4 class="content-title">
             <!-- <img src="../../../assets/img/user/detail-title.png" alt="" /> -->
             项目基本信息
@@ -219,6 +225,7 @@
             主要日志
         </h4>
         <LogEle></LogEle>
+        </div>
     </div>
 </template>
 <script setup>
@@ -226,11 +233,13 @@
     import editorEle from '@/components/editor/Editor.vue';
     import LogEle from './components/Log/Log.vue';
     import { onMounted, ref } from 'vue';
-    import { useRoute } from 'vue-router';
+    import { useRoute, useRouter } from 'vue-router';
     import { getGeologyDetail } from '@/api/modules/geology.js';
     import { editorFormatPath, editorFormatFullPath } from '@/utils/editorFormatPath';
     import { downLoadFile } from '../commonData';
     const route = useRoute();
+    const router = useRouter();
+    const goBackToGeology = () => router.push('/hucang/geology/list');
     const params = ref({
         affiliationCodeName: '', // 所属区域name
         affiliationCode: '', // 所属区域code
@@ -333,4 +342,29 @@
 </script>
 <style scoped lang="scss">
   @import './css/geologyDetail.scss';
+
+  .geology-detail-page-shell {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .geology-page-breadcrumb {
+    flex: 0 0 48px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 24px;
+    background: #fff;
+    border-bottom: 1px solid #e8edf2;
+    font-size: 14px;
+  }
+
+  .breadcrumb-link { color: #036b64; cursor: pointer; }
+  .breadcrumb-link:hover { color: #02877e; }
+  .breadcrumb-separator { color: #a0a6b2; }
+  .breadcrumb-current { color: #363b4d; font-weight: 500; }
 </style>
