@@ -25,7 +25,7 @@
                 >
                     <a-form-item
                         name="suitRange"
-                        :rules="[{ required: true, ElMessage: '请选择范围指定' }]"
+                        :rules="[{ required: true, message: '请选择范围指定' }]"
                     >
                         <template #label>
                             <span class="self-label">范围指定</span>
@@ -40,7 +40,7 @@
                         :rules="[
                             {
                                 required: true,
-                                ElMessage: '请上传已填写的模板数据',
+                                message: '请上传已填写的模板数据',
                                 trigger: ['blur'],
                             },
                         ]"
@@ -54,7 +54,7 @@
                         :rules="[
                             {
                                 required: true,
-                                ElMessage: '请上传拐点坐标文件附件',
+                                message: '请上传拐点坐标文件附件',
                                 trigger: ['blur'],
                             },
                         ]"
@@ -97,7 +97,7 @@
                     <a-form-item
                         name="geologyFileCondition"
                         :rules="[
-                            { required: true, ElMessage: '请上传地勘报告附件', trigger: ['blur'] },
+                            { required: true, message: '请上传地勘报告附件', trigger: ['blur'] },
                         ]"
                     >
                         <template #label>
@@ -139,7 +139,7 @@
                                 :rules="[
                                     {
                                         required: true,
-                                        ElMessage: '请输入场址地震动峰值加速度',
+                                        message: '请输入场址地震动峰值加速度',
                                     },
                                 ]"
                             >
@@ -159,7 +159,7 @@
                                 :rules="[
                                     {
                                         required: true,
-                                        ElMessage: '请输入场址地震基本烈度',
+                                        message: '请输入场址地震基本烈度',
                                         trigger: 'blur',
                                     },
                                 ]"
@@ -232,7 +232,7 @@
                                 :rules="[
                                     {
                                         required: true,
-                                        ElMessage: '请输入地震动反应谱特征周期',
+                                        message: '请输入地震动反应谱特征周期',
                                         trigger: 'blur',
                                     },
                                 ]"
@@ -253,7 +253,7 @@
                                 :rules="[
                                     {
                                         required: true,
-                                        ElMessage: '请选择场地类别',
+                                        message: '请选择场地类别',
                                         trigger: 'blur',
                                     },
                                 ]"
@@ -277,7 +277,7 @@
                                 :rules="[
                                     {
                                         required: true,
-                                        ElMessage: '请选择设置地震分组',
+                                        message: '请选择设置地震分组',
                                         trigger: 'blur',
                                     },
                                 ]"
@@ -328,7 +328,7 @@
                                 :rules="[
                                     {
                                         required: false,
-                                        ElMessage: '请选择地基处理关键字',
+                                        message: '请选择地基处理关键字',
                                         trigger: 'blur',
                                     },
                                 ]"
@@ -361,7 +361,7 @@
                                 :rules="[
                                     {
                                         required: true,
-                                        ElMessage: '请输入地下水埋深',
+                                        message: '请输入地下水埋深',
                                         trigger: 'blur',
                                     },
                                 ]"
@@ -395,7 +395,7 @@
                                 :rules="[
                                     {
                                         required: false,
-                                        ElMessage: '请输入洪水水位',
+                                        message: '请输入洪水水位',
                                         trigger: 'blur',
                                     },
                                 ]"
@@ -420,7 +420,7 @@
                             <a-form-item
                                 name="bearingStratumInfo"
                                 :rules="[
-                                    { required: true, ElMessage: '请输入描述', trigger: 'blur' },
+                                    { required: true, message: '请输入描述', trigger: 'blur' },
                                 ]"
                             >
                                 <ckeditor
@@ -442,7 +442,7 @@
                     </h4>
                     <a-form-item
                         name="regionalHydrologyInfo"
-                        :rules="[{ required: false, ElMessage: '请输入描述' }]"
+                        :rules="[{ required: false, message: '请输入描述' }]"
                     >
                         <ckeditor v-model:dataHtml="formState.regionalHydrologyInfo"></ckeditor>
                     </a-form-item>
@@ -452,7 +452,7 @@
                     </h4>
                     <a-form-item
                         name="regionalGeologyConditionEvaluation"
-                        :rules="[{ required: true, ElMessage: '请输入描述' }]"
+                        :rules="[{ required: true, message: '请输入描述' }]"
                     >
                         <ckeditor
                             v-model:dataHtml="formState.regionalGeologyConditionEvaluation"
@@ -464,7 +464,7 @@
                     </h4>
                     <a-form-item
                         name="regionalGeologyInfo"
-                        :rules="[{ required: true, ElMessage: '请输入描述', trigger: 'blur' }]"
+                        :rules="[{ required: true, message: '请输入描述', trigger: 'blur' }]"
                     >
                         <ckeditor
                             @blur="getHtml"
@@ -479,7 +479,7 @@
                     </h4>
                     <a-form-item
                         name="conclusion"
-                        :rules="[{ required: true, ElMessage: '请输入描述' }]"
+                        :rules="[{ required: true, message: '请输入描述' }]"
                     >
                         <ckeditor v-model:dataHtml="formState.conclusion"></ckeditor>
                     </a-form-item>
@@ -489,7 +489,7 @@
                     </h4>
                     <a-form-item
                         name="evaluation"
-                        :rules="[{ required: false, ElMessage: '请输入描述' }]"
+                        :rules="[{ required: false, message: '请输入描述' }]"
                     >
                         <ckeditor v-model:dataHtml="formState.evaluation"></ckeditor>
                     </a-form-item>
@@ -508,16 +508,16 @@
 
 <script setup>
     import { ref, onMounted, onUnmounted, nextTick } from 'vue';
-    import SelectSearch from '@/components/selectSearch/SelectSearch.vue';
+    import SelectSearch from '../../../components/selectSearch/SelectSearch.vue';
     import { useRoute, useRouter } from 'vue-router';
     import linkage from '@/components/linkage/linkage.vue';
-    import CommonAddDataHeader from '@/components/linkage/CommonAddDataHeader.vue';
-    import Upload from '@/components/upload/Upload.vue';
+    import CommonAddDataHeader from '@/components/linkage/CommonAddDataHeader';
+    import Upload from '@/components/upload/Upload';
     import ckeditor from '@/components/editor/Editor.vue';
     import SoilProperty from './components/soilProperty.vue';
     import { createGeology, getGeologyDetail, updateGeology } from '@/api/modules/geology.js';
     import { useOssUpload } from '@/components/ossClient/index';
-    import { ElMessage } from 'element-plus'
+    import { message } from 'ant-design-vue';
     import { checkPointsExcel } from '@/api/modules/commonDataManage';
     import { ossClientInfo, templatePath } from '@/assets/js/static';
     const obsUpload = useOssUpload();
@@ -858,7 +858,7 @@
             if (route.query.id) {
                 console.log(formState.value.rangeFile);
                 if (!formState.value.rangeFile.length) {
-                    ElMessage.error('请上传拐点坐标文件');
+                    message.error('请上传拐点坐标文件');
                     return false;
                 }
                 formState.value.rangeFile[0].id = rangeFileId.value;
@@ -954,7 +954,7 @@
                         // 更新编辑操作
                         updateGeology(params).then((res) => {
                             if (res && res.code == 200) {
-                                ElMessage.success('操作成功!');
+                                message.success('操作成功!');
                                 resetForm();
                                 geologyRockSoilRespList.value = [{}];
                                 if (route.query.status == 4) {
@@ -970,7 +970,7 @@
                         createGeology(params)
                             .then((res) => {
                                 if (res && res.code === 200) {
-                                    ElMessage.success('操作成功!');
+                                    message.success('操作成功!');
                                     resetForm();
                                     geologyRockSoilRespList.value = [{}];
                                 }
@@ -978,7 +978,7 @@
                             .catch((e) => {});
                     }
                 } else {
-                    ElMessage.error('请完整输入岩土层厚度及承载力特征');
+                    message.error('请完整输入岩土层厚度及承载力特征');
                 }
             })
             .catch((e) => {
@@ -1010,7 +1010,7 @@
     };
 </script>
 <style scoped lang="scss">
-  @import './css/geologyEdit.scss';
+    @import './css/geologyEdit.scss';
     .noRequiredFormItem {
         :deep(.self-label) {
             &::before {
