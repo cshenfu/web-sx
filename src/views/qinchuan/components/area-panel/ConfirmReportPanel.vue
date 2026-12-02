@@ -678,7 +678,7 @@ async function loadData() {
         subModules.forEach((sub) => {
           if (!['financial', 'financialCost'].includes(sub.type) || !sub.fieldKeys) return
           const key = sub.fieldKeys.join('|')
-          let hasTotal = false
+          let hasTotal = sub.type === 'financialCost'
 
           const rows = sub.fieldKeys
             .map((fieldKey) => {
