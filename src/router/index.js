@@ -127,7 +127,6 @@ const routes = [
         children: [
           { path: 'list', name: 'HucangGeologyList', component: () => import('@/views/hucang/commonDataManage/geologyData/geologyHome.vue'), meta: { title: '地质数据库', module: 'hucang', sidebar: 'hucang', key: 'geology-list' } },
           { path: 'geography', name: 'HucangGeographyManage', component: () => import('@/views/hucang/commonDataManage/geologyData/geographyManage.vue'), meta: { title: '地形数据', module: 'hucang', sidebar: 'hucang', key: 'geology-list' } },
-          { path: 'import', name: 'GeologyDataImport', component: () => import('@/views/hucang/commonDataManage/geologyData/geologyImport.vue'), meta: { title: '地质数据导入', module: 'hucang', sidebar: 'hucang', key: 'geology-list' } },
           { path: 'detail', name: 'HucangGeologyDetail', component: () => import('@/views/hucang/commonDataManage/geologyData/geologyDetail.vue'), meta: { title: '地质数据库数据详情', module: 'hucang', sidebar: 'hucang', key: 'geology-list' } },
           { path: 'edit', name: 'HucangGeologyEdit', component: () => import('@/views/hucang/commonDataManage/geologyData/geologyEdit.vue'), meta: { title: '地质数据库数据管理', module: 'hucang', sidebar: 'hucang', key: 'geology-list' } },
           { path: 'linkage', name: 'HucangGeologyLinkage', component: () => import('@/views/hucang/commonDataManage/geologyData/geologyLinkage.vue'), meta: { title: '项目关联信息', module: 'hucang', sidebar: 'hucang', key: 'geology-list' } },
