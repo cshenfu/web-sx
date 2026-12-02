@@ -108,6 +108,7 @@ const changePage = (val) => {
     getTableData(searchKey.value);
 };
 const openTipsPowerModal = ref(false);
+const isDeleting = ref(false);
 const tipTitle = ref('');
 // 核对、编辑
 const editFile = (val) => {
@@ -122,15 +123,14 @@ const chooseFileDetail = ref({});
 // 删除
 const deleteFile = (val) => {
     chooseFileDetail.value = val;
-    openTipsPowerModal.value = !openTipsPowerModal.value;
-    
+    openTipsPowerModal.value = true;
 };
 // 提交状态修改
 const submitOpenFile = async(type) => {
     try {
         let res = await deleteSolarEnergy(chooseFileDetail.value.id)
         if(res.code == 200) {
-            openTipsPowerModal.value = !openTipsPowerModal.value
+            openTipsPowerModal.value = false;
             getTableData(searchKey.value);
         }
     } catch (err) {
@@ -138,11 +138,20 @@ const submitOpenFile = async(type) => {
     }
 };
 // 关闭弹窗
-const handleChangeClose = (val) => {
-    if (val) {
-        submitOpenFile('delete');
-    } else {
-        openTipsPowerModal.value = !openTipsPowerModal.value
+const handleChangeClose = async (val) => {
+    if (!val) {
+        openTipsPowerModal.value = false;
+        chooseFileDetail.value = {};
+        return;
+    }
+
+    // 防止重复点击确认时重复调用删除接口
+    if (isDeleting.value || !chooseFileDetail.value?.id) return;
+    isDeleting.value = true;
+    try {
+        await submitOpenFile('delete');
+    } finally {
+        isDeleting.value = false;
     }
 };
 
