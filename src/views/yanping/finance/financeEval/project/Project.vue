@@ -1,23 +1,24 @@
 <template>
-    <div class="my-project-list">
-        <!-- 页面头部 -->
-        <div class="finance-project-header">
-            <span class="title">我的项目</span>
-
+    <div class="log-root">
+      <div class="admin-page-bg">
+        <div class="bg-glow bg-glow-top-left"></div>
+        <div class="bg-glow bg-glow-bottom-right"></div>
+        <div class="bg-glow bg-glow-top-right"></div>
+        <div class="admin-page-header">
+          <span class="page-title">我的项目</span>
         </div>
-
-        <!-- 搜索栏 -->
-        <FinanceSearchBar @search="onSearch" @reset="onReset">
-            <template #actions>
-                <a-button type="primary" ghost @click="openAdjustModal">
-                    可研财评调整
-                </a-button>
-                <a-button type="primary" @click="goCreate">
-                    创建项目
-                </a-button>
-            </template>
-        </FinanceSearchBar>
-
+        <div class="admin-main-card">
+          <div class="admin-filter-bar">
+            <div class="finance-filter-content">
+              <FinanceSearchBar @search="onSearch" @reset="onReset">
+                <template #actions>
+                  <a-button type="primary" ghost @click="openAdjustModal">可研财评调整</a-button>
+                  <a-button type="primary" @click="goCreate">创建项目</a-button>
+                </template>
+              </FinanceSearchBar>
+            </div>
+          </div>
+          <div class="admin-table-area">
         <table-list
             :loading="loading"
             :tableData="tableData"
@@ -60,6 +61,8 @@
                 </div>
             </template>
         </table-list>
+          </div>
+        </div>
 
         <!-- 删除确认弹窗 -->
         <a-modal
@@ -81,6 +84,7 @@
             @confirm="handleAdjustConfirm"
             @create="handleAdjustCreate"
             />
+      </div>
     </div>
 </template>
 
@@ -240,82 +244,133 @@ onMounted(() => fetchList());
 </script>
 
 <style scoped lang="scss">
-$primary-color: var(--theme);
+@import '@/views/guizhi/components/css/admin-common.scss';
 
-.my-project-list {
-    padding: 16px 24px 30px 24px;
-    margin: 8px 0 0 16px;
-    height: 100%;
-    background-color: #fff;
-    border-radius: 12px 0 0 0;
-
-    .finance-project-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 16px;
-
-        .title {
-            font-size: 16px;
-            font-weight: 600;
-            color: #363b4d;
-        }
-
-    }
+.log-root {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
 }
 
+.admin-page-bg { min-height: 0; }
+
+.finance-filter-content {
+  width: 100%;
+  padding: 10px 14px 0;
+  box-sizing: border-box;
+}
+
+.finance-filter-content :deep(.finance-search-row) {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.finance-filter-content :deep(.my-project-list-search) {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+}
+
+.finance-filter-content :deep(.search-item) {
+  margin-bottom: 8px;
+}
+
+.finance-filter-content :deep(.search-actions),
+.finance-filter-content :deep(.page-actions) {
+  margin-bottom: 8px;
+}
+
+.admin-table-area { padding: 10px 14px 14px; }
+
 :deep(.table-list) {
-    margin-top: 16px;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+:deep(.table-list .ant-table-wrapper) {
+  flex: 1;
+  min-height: 0;
+  border: 1px solid #e1e7ef;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.96);
+}
+
+:deep(.table-list .ant-table) {
+  color: #304153;
+  font-size: 14px;
+}
+
+:deep(.table-list .ant-table-thead > tr > th) {
+  height: 40px;
+  padding: 0 14px;
+  color: #637285;
+  font-size: 14px;
+  font-weight: 600;
+  background: #f2f5f9;
+  border-bottom: 1px solid #e0e7ef;
+}
+
+:deep(.table-list .ant-table-tbody > tr > td) {
+  height: 40px;
+  padding: 0 14px;
+  color: #304153;
+  font-size: 14px;
+  border-bottom: 1px solid #e8edf3;
+}
+
+:deep(.table-list .ant-table-tbody > tr:hover > td) {
+  background: #f8fbff;
+}
+
+:deep(.table-pagination) {
+  flex-shrink: 0;
+  margin-top: 8px;
 }
 
 .status-tag {
-    display: inline-block;
-    padding: 0 8px;
-    height: 22px;
-    border-radius: 2px;
-    text-align: center;
-    font-size: 12px;
-    line-height: 22px;
-    min-width: 64px;
+  display: inline-block;
+  padding: 0 8px;
+  height: 22px;
+  border-radius: 4px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 22px;
+  min-width: 64px;
 }
-.default-icon {
-    background: #f1f1f1;
-    color: #999999;
-}
-.compute-icon {
-    background-color: rgba(229, 240, 239, 1);
-    color: rgba(3, 107, 100, 1);
-}
-.finish-icon {
-    background: #e8f7e3;
-    color: #50b72a;
-}
+.default-icon { background: #f1f1f1; color: #909399; }
+.compute-icon { background: #e5f0ef; color: #036b64; }
+.finish-icon { background: #e8f7e3; color: #50b72a; }
 
 :deep(.operation-btn) {
-    display: flex;
-    align-items: center;
-    line-height: 1.6;
-    gap: 4px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  line-height: 1.6;
+  gap: 4px 8px;
 }
 
 :deep(.operation-link.ant-btn-link) {
-    height: auto;
-    padding: 0 4px;
-    color: #1677ff;
-    transition: color 0.2s ease, background-color 0.2s ease;
+  height: auto;
+  padding: 0 4px;
+  color: #1677ff;
+  font-size: 14px;
+  transition: color 0.2s ease, background-color 0.2s ease;
 }
 
 :deep(.operation-link.ant-btn-link:hover) {
-    color: #4096ff;
-    background: rgba(22, 119, 255, 0.08);
+  color: #4096ff;
+  background: rgba(22, 119, 255, 0.08);
 }
 
-:deep(.operation-link.ant-btn-dangerous) {
-    color: #ff4d4f;
-}
-
+:deep(.operation-link.ant-btn-dangerous) { color: #ff4d4f; }
 :deep(.operation-link.ant-btn-dangerous:hover) {
-    color: #ff7875;
-    background: rgba(255, 77, 79, 0.08);
+  color: #ff7875;
+  background: rgba(255, 77, 79, 0.08);
 }
 </style>
