@@ -326,7 +326,7 @@ export const MODULE_CONFIG = {
     ]},
     { title: '限电参数', cols: 3, fields: [
       '${curtailment_rate_single}', { key: '${curtailment_rate_segmented}', span: 2 },
-      '${annual_grid_energy_curtailment}', '${curtailment_equivalent_full_load_hours}', '${land_tax}'
+      '${annual_grid_energy_curtailment}', '${curtailment_equivalent_full_load_hours}'
     ]},
     { title: '财务指标汇总表参数', cols: 3, fields: [
       '${working_capital}', '${installed_capacity}', '${annual_grid_energy}',
