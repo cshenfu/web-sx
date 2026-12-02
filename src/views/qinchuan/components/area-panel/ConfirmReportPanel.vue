@@ -154,9 +154,9 @@
                   class="custom-table"
                   :span-method="landTableSpanMethod"
                 >
-                  <el-table-column prop="category" label="项目" width="150" />
-                  <el-table-column prop="subItem" label="分项" width="200" />
-                  <el-table-column label="征地面积（㎡）">
+                  <el-table-column prop="category" label="项目" width="150" align="center" header-align="center" />
+                  <el-table-column prop="subItem" label="分项" width="200" align="center" header-align="center" />
+                  <el-table-column label="征地面积（㎡）" align="center" header-align="center">
                     <template #default="{ row }">
                       <el-input
                         v-if="!row._isTotal"
