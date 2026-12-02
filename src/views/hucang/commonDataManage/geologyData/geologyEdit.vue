@@ -508,7 +508,7 @@
 
 <script setup>
     import { ref, onMounted, onUnmounted, nextTick } from 'vue';
-    import SelectSearch from '../../../components/selectSearch/SelectSearch.vue';
+    import SelectSearch from '@/components/selectSearch/SelectSearch.vue';
     import { useRoute, useRouter } from 'vue-router';
     import linkage from '@/components/linkage/linkage.vue';
     import CommonAddDataHeader from '@/components/linkage/CommonAddDataHeader';
