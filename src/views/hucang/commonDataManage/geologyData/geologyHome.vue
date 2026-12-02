@@ -43,30 +43,6 @@
             </div>
         </div>
 
-        <el-dialog
-            v-model="dataTypeDialogVisible"
-            title="选择数据设置类型"
-            width="420px"
-            append-to-body
-        >
-            <div class="data-type-options">
-                <el-button
-                    type="primary"
-                    size="large"
-                    class="data-type-button"
-                    @click="goToDataImport('geology')"
-                >
-                    地勘报告
-                </el-button>
-                <el-button
-                    size="large"
-                    class="data-type-button"
-                    @click="goToDataImport('topographic')"
-                >
-                    地形数据
-                </el-button>
-            </div>
-        </el-dialog>
     </div>
 </template>
 
@@ -93,7 +69,6 @@ export default {name: "geologyList"}
     const totalNum = ref(0);
     const searchCommonRef = ref();
     const geologyListRef = ref();
-    const dataTypeDialogVisible = ref(false);
 
     const getViewType = (value) => {
         const nextViewType = Number(value);
@@ -112,17 +87,10 @@ export default {name: "geologyList"}
     const dataForList = ref([]);
     // 新增地质数据
     const addGeology = () => {
-        dataTypeDialogVisible.value = true;
-    };
-
-    // 选择数据类型后进入对应的上传页面
-    const goToDataImport = (dataType) => {
-        dataTypeDialogVisible.value = false;
         router.push({
-            path: '/hucang/geology/import',
+            path: '/hucang/geology/edit',
             query: {
-                source: activeKey.value, // 固定 1，公共数据
-                dataType,
+                source: activeKey.value,
             },
         });
     };
@@ -355,16 +323,4 @@ export default {name: "geologyList"}
         }
     }
 
-    /* 选择数据类型弹窗 */
-    .data-type-options {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-        padding: 8px 16px 20px;
-    }
-
-    .data-type-button {
-        width: 100%;
-        margin-left: 0;
-    }
 </style>
