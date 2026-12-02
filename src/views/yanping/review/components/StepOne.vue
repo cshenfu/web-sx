@@ -1459,7 +1459,17 @@ async function submitStep(isDraft) {
     submitMode.value = ''
   }
 }
+onBeforeUnmount(() => {
+  if (fanSearchTimer) clearTimeout(fanSearchTimer)
+  detachFanDropdownScroll()
+})
+
 onMounted(() => {
+  // 编辑已有草稿时，先按已保存的型号检索一次，保证下拉框能正确回显
+  if (selectedFanDeviceCode.value) {
+    fanDeviceKeyword.value = selectedFanDeviceCode.value.split(',')[0] || ''
+    void fetchFanDevices({ reset: true })
+  }
   if (props.project?.id) {
     hasSelectedProject.value = true
     form.projectName = props.project.projectName || ''
