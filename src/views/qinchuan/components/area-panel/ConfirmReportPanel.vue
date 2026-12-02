@@ -40,15 +40,24 @@
             </div>
 
             <!-- 1. 财务表格 -->
-            <div v-if="subModule.type === 'financial'" class="table-wrapper">
+            <div v-if="subModule.type === 'financial' || subModule.type === 'financialCost'" class="table-wrapper">
               <el-table 
                 :data="getFinancialRows(subModule)" 
                 size="small" 
                 border 
                 class="custom-table"
                 max-height="400"
+                :style="{ minWidth: subModule.type === 'financialCost' ? '2400px' : undefined }"
               >
                 <el-table-column prop="name" label="项目" width="180" fixed="left" />
+                <el-table-column
+                  v-if="subModule.type === 'financialCost'"
+                  prop="unit"
+                  label="单位"
+                  width="90"
+                  align="center"
+                  fixed="left"
+                />
                 <el-table-column 
                   v-if="getFinancialHasTotal(subModule)" 
                   prop="total" 
@@ -271,7 +280,7 @@ const financialState = ref({})
 const fieldConfigMap = {}
 const tableFieldKeys = new Set()
 Object.values(MODULE_CONFIG).forEach(mods => mods.forEach(sub => {
-  if (sub.type === 'table' || sub.type === 'financial' || sub.type === 'kvTable' || sub.type === 'customRows') {
+  if (sub.type === 'table' || sub.type === 'financial' || sub.type === 'financialCost' || sub.type === 'kvTable' || sub.type === 'customRows') {
     if (sub.fieldKey) tableFieldKeys.add(sub.fieldKey)
     if (sub.fieldKeys) sub.fieldKeys.forEach(k => tableFieldKeys.add(k))
     if (sub.fields && sub.type === 'kvTable') sub.fields.forEach(k => tableFieldKeys.add(k))
@@ -667,14 +676,26 @@ async function loadData() {
       financialState.value = {}
       Object.values(MODULE_CONFIG).forEach((subModules) => {
         subModules.forEach((sub) => {
-          if (sub.type !== 'financial' || !sub.fieldKeys) return
+          if (!['financial', 'financialCost'].includes(sub.type) || !sub.fieldKeys) return
           const key = sub.fieldKeys.join('|')
-          let hasTotal = false
+          let hasTotal = sub.type === 'financialCost'
 
           const rows = sub.fieldKeys
             .map((fieldKey) => {
               const rawArr = formData.value[fieldKey]
-              if (!Array.isArray(rawArr) || rawArr.length < 2) return null
+              if (!Array.isArray(rawArr) || rawArr.length < 2) {
+                if (sub.type === 'financialCost') {
+                  return {
+                    key: fieldKey,
+                    name: getFieldLabel(fieldKey),
+                    unit: '万元',
+                    total: '',
+                    years: Array.from({ length: 21 }, () => ''),
+                    hasTotal: true
+                  }
+                }
+                return null
+              }
 
               const headers = rawArr[0]
               const values = rawArr[1]
