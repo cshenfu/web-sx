@@ -511,8 +511,8 @@
     import SelectSearch from '@/components/selectSearch/SelectSearch.vue';
     import { useRoute, useRouter } from 'vue-router';
     import linkage from '@/components/linkage/linkage.vue';
-    import CommonAddDataHeader from '@/components/linkage/CommonAddDataHeader';
-    import Upload from '@/components/upload/Upload';
+    import CommonAddDataHeader from '@/components/linkage/CommonAddDataHeader.vue';
+    import Upload from '@/components/upload/Upload.vue';
     import ckeditor from '@/components/editor/Editor.vue';
     import SoilProperty from './components/soilProperty.vue';
     import { createGeology, getGeologyDetail, updateGeology } from '@/api/modules/geology.js';
