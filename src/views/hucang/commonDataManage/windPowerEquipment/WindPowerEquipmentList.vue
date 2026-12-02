@@ -213,8 +213,17 @@ const handleFileUpload = async (file) => {
 };
 
 const updateFIleData = async (file) => {
+  const selectedFile = file?.fileList?.[0];
+  // Element Plus 的 UploadFile 原始文件保存在 raw，兼容旧结构 originFileObj
+  const rawFile = selectedFile?.raw || selectedFile?.originFileObj;
+
+  if (!rawFile) {
+    ElMessage.error('无法读取导入文件，请重新选择');
+    return;
+  }
+
   if (file.fileType === 'wtg') {
-    await handleFileUpload(file.fileList[0].originFileObj);
+    await handleFileUpload(rawFile);
     router.push({
       path: '/hucang/windEquipment/add',
       query: {
@@ -222,14 +231,19 @@ const updateFIleData = async (file) => {
       },
     });
   } else {
-    updateFile(file.fileList[0].originFileObj);
+    await updateFile(rawFile);
   }
 };
 
 const updateFile = async (val) => {
+  if (!(val instanceof File)) {
+    ElMessage.error('导入文件无效，请重新选择');
+    return;
+  }
+
   try {
-    let formData = new FormData();
-    formData.append('file', val);
+    const formData = new FormData();
+    formData.append('file', val, val.name);
     let res = await importwindPower(formData);
     if (res.code == 200) {
       const failureNames = Object.keys(res.data.failureNames);
