@@ -131,21 +131,23 @@
       <div v-show="showAdvanced" class="advanced-block">
         <div class="form-item">
           <label class="form-label">倾向风机类型</label>
-          <RadioOptionGroup v-model="form.fanTypeMode" :options="fanTypeModeOptions" name="fanTypeMode" />
-          <div v-if="form.fanTypeMode === 'prefer'" class="fan-type-box">
-            <div class="fan-type-head"><span>风机型号</span><span>额定功率</span><span>来源</span><button type="button" class="icon-add" @click="addFanTypeRow">+</button></div>
-            <div v-for="(row, index) in fanTypeRows" :key="row.id" class="fan-type-row">
-              <input v-model.trim="row.model" class="table-input" placeholder="请输入型号" />
-              <input v-model="row.power" class="table-input" placeholder="请输入功率" />
-              <select v-model="row.source" class="table-input"><option value="1">平台</option><option value="2">用户</option></select>
-              <button v-if="fanTypeRows.length > 1" type="button" class="row-remove" @click="removeFanTypeRow(index)">×</button>
-            </div>
-          </div>
+          <select v-model="selectedFanDeviceCode" class="select-input fan-device-select" :disabled="loadingFanDevices">
+            <option value="">请选择风机型号</option>
+            <option
+              v-for="item in fanDeviceList"
+              :key="item.id"
+              :value="buildFanDeviceCode(item)"
+            >
+              {{ item.deviceModel }}（{{ item.ratedPower }}kW）{{ item.manufacturer ? ' - ' + item.manufacturer : '' }}
+            </option>
+          </select>
+          <p v-if="loadingFanDevices" class="form-tip">正在加载风机库数据…</p>
+          <p v-else-if="!fanDeviceList.length" class="form-tip">暂无可选风机设备，请检查风机库数据</p>
         </div>
 
         <div class="form-item">
           <label class="form-label required">倾向轮毂高度</label>
-          <RadioOptionGroup v-model="form.hubType" :options="hubTypeOptions" name="hubType" @change="handleHubTypeChange" />
+          <RadioOptionGroup v-model="form.hubType" :options="hubTypeOptions" name="hubType" />
           <select v-model="form.preferHubHeight" class="select-input hub-height-select">
             <option value="">请选择轮毂高度</option>
             <option v-for="option in preferHubHeightOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
@@ -249,6 +251,7 @@ import { getPageList } from '@/api/modules/project'
 import { pageReport } from '@/api/modules/aiProject'
 import { createZNPSReport } from '@/api/modules/report'
 import { getAiProjectData } from '@/api/modules/project' // 💡 引入接口
+import { getwindPowerList } from '@/api/modules/windPower.js'
 
 const props = defineProps({
   createProjectMode: { type: Number, default: PACKAGE_TYPE.default },
@@ -371,7 +374,6 @@ const form = reactive({
   capacityProportion: props.project?.capacityProportion ?? '',
   storageHours: props.project?.storageHours ?? '',
   fieldAreaSource: 'reference',
-  fanTypeMode: 'prefer',
   fanLocationSource: 'reference',
   boosterLocationSource: 'reference',
   hubType: toNumber(props.project?.hubType, 0),
@@ -384,8 +386,11 @@ const uploadState = reactive({
   booster: { files: [], points: [], polygons: [] },
   terrain: { files: [], points: [], polygons: [] },
 })
-const fanTypeRows = reactive([{ id: 1, model: '', power: '', source: '1' }])
-let nextFanTypeId = 2
+const fanDeviceList = ref([])
+const loadingFanDevices = ref(false)
+const selectedFanDeviceCode = ref(
+  String(props.project?.preferDeviceCodes || '').split(';').map((item) => item.trim()).find(Boolean) || ''
+)
 
 // 下拉选项常量
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
@@ -400,9 +405,8 @@ const boosterGeometryOptions = [{ label: '中心点', value: 'point' }, { label:
 const boosterPointCounts = [1, 2]
 const fanLocationOptions = [{ label: '引用项目数据', value: 'reference' }, { label: '自定义', value: 'custom' }, { label: '自动布机', value: 'auto' }]
 const boosterLocationOptions = [{ label: '引用项目数据', value: 'reference' }, { label: '自定义', value: 'custom' }, { label: '自动选址', value: 'auto' }]
-const fanTypeModeOptions = [{ label: '倾向', value: 'prefer' }, { label: '系统自动配机', value: 'auto' }]
 const hubTypeOptions = [{ label: '倾向', value: 0 }, { label: '指定', value: 1 }]
-const preferHubHeightOptions = [100, 110, 120, 130, 140, 150, 160].map(v => ({ label: `${v}m`, value: v }))
+const preferHubHeightOptions = Array.from({ length: 111 }, (_, index) => index + 70).map(v => ({ label: `${v}m`, value: v }))
 
 const isDistributedMode = computed(() => props.createProjectMode === PACKAGE_TYPE.distributedDefault)
 const isBaseMode = computed(() => props.createProjectMode === PACKAGE_TYPE.baseDefault)
@@ -491,18 +495,38 @@ function handleEnergyStorageChange() {
   }
 }
 
-function handleHubTypeChange() {
-  if (form.hubType === 1 && Number(form.preferHubHeight) < 115) {
-    form.preferHubHeight = ''
+function buildFanDeviceCode(item) {
+  return `${item.deviceModel || ''},${item.ratedPower ?? ''},1`
+}
+
+async function fetchFanDevices() {
+  loadingFanDevices.value = true
+  try {
+    const pageSize = 100
+    const firstRes = await getwindPowerList({ source: 1, pageNo: 1, pageSize })
+    if (firstRes?.code !== 200) throw new Error(firstRes?.msg || '获取风机库数据失败')
+
+    const firstData = firstRes.data || {}
+    const allDevices = [...(firstData.list || [])]
+    const total = Number(firstData.total) || allDevices.length
+    const totalPages = Math.ceil(total / pageSize)
+
+    for (let pageNo = 2; pageNo <= totalPages; pageNo += 1) {
+      const res = await getwindPowerList({ source: 1, pageNo, pageSize })
+      if (res?.code !== 200) break
+      const list = res.data?.list || []
+      if (!list.length) break
+      allDevices.push(...list)
+    }
+
+    fanDeviceList.value = allDevices.filter((item) => item?.deviceModel)
+  } catch (error) {
+    console.error('加载风机库失败:', error)
+    ElMessage.error(error?.message || '风机库数据加载失败')
+    fanDeviceList.value = []
+  } finally {
+    loadingFanDevices.value = false
   }
-}
-
-function addFanTypeRow() {
-  fanTypeRows.push({ id: nextFanTypeId++, model: '', power: '', source: '1' })
-}
-
-function removeFanTypeRow(index) {
-  if (fanTypeRows.length > 1) fanTypeRows.splice(index, 1)
 }
 
 function normalizeNumber(key) {
@@ -1084,8 +1108,13 @@ function validateForm() {
     }
   }
 
-  if (form.hubType === 1 && (!form.preferHubHeight || Number(form.preferHubHeight) < 115)) {
-    submitError.value = '指定轮毂高度不能低于115m'
+  if (form.hubType === 1 && (
+    form.preferHubHeight === '' ||
+    !Number.isFinite(Number(form.preferHubHeight)) ||
+    Number(form.preferHubHeight) < 70 ||
+    Number(form.preferHubHeight) > 180
+  )) {
+    submitError.value = '指定轮毂高度需在70-180m范围内'
     valid = false
   }
 
@@ -1120,8 +1149,7 @@ function normalizeItemType() {
 }
 
 function buildPreferDeviceCodes() {
-  if (form.fanTypeMode === 'auto') return ''
-  return fanTypeRows.filter((row) => row.model || row.power).map((row) => `${row.model},${row.power},${row.source}`).join(';')
+  return selectedFanDeviceCode.value || ''
 }
 
 function toProjectId(value) {
@@ -1334,7 +1362,7 @@ async function submitStep(isDraft) {
     }
 
     const result = {
-      form: { ...form, fanTypeRows: fanTypeRows.map((row) => ({ ...row })) },
+      form: { ...form, selectedFanDeviceCode: selectedFanDeviceCode.value },
       request: payload, response, savedProjectId,
       project: savedProjectId ? { ...(props.project || {}), id: savedProjectId } : props.project,
     }
@@ -1350,6 +1378,7 @@ async function submitStep(isDraft) {
   }
 }
 onMounted(() => {
+  void fetchFanDevices()
   if (props.project?.id) {
     hasSelectedProject.value = true
     form.projectName = props.project.projectName || ''
@@ -1386,18 +1415,12 @@ onMounted(() => {
 .short-input .text-input { padding-right: 100px; }
 .storage-ratio-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #374151; font-size: 13px; }
 .select-input { min-width: 108px; padding: 0 8px; }
-.payment-select, .hub-height-select { width: 190px; }
+.payment-select, .hub-height-select, .fan-device-select { width: 100%; max-width: 320px; }
 .select-input:disabled { cursor: not-allowed; background: #f5f6f8; }
 .reference-wrap, .upload-wrap, .auto-tip { margin-top: 10px; padding: 10px 12px; border-radius: 3px; background: #fafafa; }
 .reference-empty, .auto-tip { color: #9ca3af; font-size: 12px; line-height: 1.6; }
 .advanced-block { animation: show-advanced 0.18s ease-out; }
-.fan-type-box { margin-top: 10px; padding: 8px; border: 1px solid #edf0f4; border-radius: 4px; background: #fafbfc; }
-.fan-type-head, .fan-type-row { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(70px, 0.8fr) minmax(62px, 0.7fr) 22px; align-items: center; gap: 6px; }
-.fan-type-head { padding: 0 2px 6px; color: #9ca3af; font-size: 11px; }
-.fan-type-row + .fan-type-row { margin-top: 6px; }
-.table-input { box-sizing: border-box; width: 100%; height: 30px; padding: 0 6px; border: 1px solid #d7dce3; border-radius: 3px; outline: none; color: #374151; background: #fff; font-size: 11px; }
-.icon-add, .row-remove { border: none; cursor: pointer; color: #2f8dff; background: transparent; font-size: 18px; line-height: 1; }
-.row-remove { color: #9ca3af; }
+
 .divider { height: 1px; margin: 20px 0; background: #eef0f3; }
 .show-more-row { display: flex; justify-content: center; margin: 8px 0 20px; }
 .show-more-btn { display: inline-flex; align-items: center; gap: 4px; padding: 8px 18px; border: 1px solid #2f8dff; border-radius: 0; cursor: pointer; color: #2f8dff; background: #fff; font-size: 12.5px; }
