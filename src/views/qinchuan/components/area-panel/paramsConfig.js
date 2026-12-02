@@ -257,10 +257,10 @@ export const MODULE_CONFIG = {
   '风机基础': [
     { title: '', cols: 3, fields: [
       '${wind_turbine_foundation_type}', '${turbine_foundation_excavation_volume}', '${turbine_foundation_backfill_volume}',
-      { key: '${turbine_foundation_c15_concrete}', disabledIfEmpty: true },
-      { key: '${turbine_foundation_c20_concrete}', disabledIfEmpty: true },
-      { key: '${turbine_foundation_c40_concrete}', disabledIfEmpty: true },
-      { key: '${turbine_foundation_c45_concrete}', disabledIfEmpty: true },
+      { key: '${turbine_foundation_c15_concrete}' },
+      { key: '${turbine_foundation_c20_concrete}' },
+      { key: '${turbine_foundation_c40_concrete}' },
+      { key: '${turbine_foundation_c45_concrete}' },
       '${pedestal_column_height}', '${burial_depth_fan_foundation}',
       '${upper_pedestal_column_radius}', '${flange_height_value}', '${bottom_diameter_fan_foundation}'
     ]}
