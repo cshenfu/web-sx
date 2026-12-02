@@ -56,7 +56,7 @@ export function getQuotaCoefficient(quotaCatalogId,quotaCode) {
     return publicService.get(`/admin-api/est/quota-factor/getQuotaFactorVOByCode/${quotaCatalogId}/${quotaCode}`)
 }
 
-// 查询基础单价列表
+// 查询基础单价列表1
 export function getBasePriceList(params) { 
     return publicService.post('/admin-api/est/basic-unit-price/list/page', params);
 }
