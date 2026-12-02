@@ -66,7 +66,7 @@ export const LABELS = {
   '${repayment_method}': '还款方式', '${fix_num_person}': '定员人数', '${employee_welfare_ratio}': '职工福利费及其他占比',
   '${grid_feed_in_tariff}': '上网电价', '${long_term_loan_rate}': '长期贷款利率', '${short_term_loan_rate}': '短期贷款利率',
   '${curtailment_rate_single}': '限电率（单一值）', '${curtailment_rate_segmented}': '限电率（分段值）',
-  '${annual_grid_energy_curtailment}': '限电后年上网电量', '${curtailment_equivalent_full_load_hours}': '限电等效满负荷小时数', '${land_tax}': '土地使用税(成本表)',
+  '${annual_grid_energy_curtailment}': '限电后年上网电量', '${curtailment_equivalent_full_load_hours}': '限电等效满负荷小时数', '${land_tax}': '土地使用税',
   '${working_capital}': '流动资金', '${installed_capacity}': '装机容量', '${annual_grid_energy}': '年上网电量',
   '${equity_internal_return_rate}': '资本金财务内部收益率(不含送出)', '${equity_after_tax_internal_rate}': '资本金财务内部收益率',
   '${labor_wages_benefits}': '人工工资及福利费', '${insurance_cost}': '保险费', '${other_expenses}': '其他费用',
