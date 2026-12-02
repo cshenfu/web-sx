@@ -40,15 +40,24 @@
             </div>
 
             <!-- 1. 财务表格 -->
-            <div v-if="subModule.type === 'financial'" class="table-wrapper">
+            <div v-if="subModule.type === 'financial' || subModule.type === 'financialCost'" class="table-wrapper">
               <el-table 
                 :data="getFinancialRows(subModule)" 
                 size="small" 
                 border 
                 class="custom-table"
                 max-height="400"
+                :min-width="subModule.type === 'financialCost' ? 2400 : undefined"
               >
                 <el-table-column prop="name" label="项目" width="180" fixed="left" />
+                <el-table-column
+                  v-if="subModule.type === 'financialCost'"
+                  prop="unit"
+                  label="单位"
+                  width="90"
+                  align="center"
+                  fixed="left"
+                />
                 <el-table-column 
                   v-if="getFinancialHasTotal(subModule)" 
                   prop="total" 
@@ -667,7 +676,7 @@ async function loadData() {
       financialState.value = {}
       Object.values(MODULE_CONFIG).forEach((subModules) => {
         subModules.forEach((sub) => {
-          if (sub.type !== 'financial' || !sub.fieldKeys) return
+          if (!['financial', 'financialCost'].includes(sub.type) || !sub.fieldKeys) return
           const key = sub.fieldKeys.join('|')
           let hasTotal = false
 
