@@ -159,13 +159,11 @@
                   <el-table-column label="征地面积（㎡）" align="center" header-align="center">
                     <template #default="{ row }">
                       <el-input
-                        v-if="!row._isTotal"
                         v-model="row.area"
                         size="small"
                         class="table-edit-input"
                         @input="updateLandArea(row, $event)"
                       />
-                      <span v-else>{{ row.area }}</span>
                     </template>
                   </el-table-column>
                 </el-table>
@@ -219,13 +217,11 @@
                     v-model="formData[getFieldKey(field)]"
                     type="textarea"
                     :rows="3"
-                    :disabled="isFieldDisabled(getFieldKey(field))"
                     class="edit-textarea"
                   />
                   <el-input
                     v-else
                     v-model="formData[getFieldKey(field)]"
-                    :disabled="isFieldDisabled(getFieldKey(field))"
                     class="edit-input"
                   >
                     <template #suffix>
@@ -274,8 +270,6 @@ const financialState = ref({})
 // ==========================================
 const fieldConfigMap = {}
 const tableFieldKeys = new Set()
-const disabledIfEmptyMap = {}
-
 Object.values(MODULE_CONFIG).forEach(mods => mods.forEach(sub => {
   if (sub.type === 'table' || sub.type === 'financial' || sub.type === 'kvTable' || sub.type === 'customRows') {
     if (sub.fieldKey) tableFieldKeys.add(sub.fieldKey)
@@ -288,9 +282,6 @@ Object.values(MODULE_CONFIG).forEach(mods => mods.forEach(sub => {
     }
   }
   if (sub.fieldKey) fieldConfigMap[sub.fieldKey] = sub
-  ;(sub.fields || []).forEach(f => {
-    if (typeof f === 'object' && f.disabledIfEmpty) disabledIfEmptyMap[f.key] = true
-  })
 }))
 tableFieldKeys.add('${wind_farm_engineering_land_area_table}')
 tableFieldKeys.add('${eachTierHeightTurbulenceTableList}')
@@ -307,12 +298,6 @@ const getFieldType = (f) => typeof f === 'string' ? 'text' : (f.type || 'text')
 const getFieldSpan = (f) => (typeof f === 'object' && f.span) ? f.span : 1
 const getFieldLabel = (key) => LABELS[key] || key.replace('${', '').replace('}', '')
 const getUnit = (key) => UNITS[key] || ''
-
-const isFieldDisabled = (key) => {
-  if (!disabledIfEmptyMap[key]) return false
-  const rawVal = rawData.value[key]
-  return rawVal === undefined || rawVal === null || rawVal === ''
-}
 
 // ==========================================
 // 表格/数据 渲染逻辑
@@ -533,10 +518,11 @@ const initializeLandTable = (source = {}) => {
 }
 
 const updateLandArea = (row, value) => {
-  if (!row || row._isTotal) return
+  if (!row) return
   row.area = value
   if (row.fieldKey) formData.value[row.fieldKey] = value
-  refreshLandTotals()
+  // 分项修改时同步计算合计；合计行本身也允许手动编辑并保存。
+  if (!row._isTotal) refreshLandTotals()
 }
 
 // 用地面积合并
@@ -752,7 +738,6 @@ async function handleConfirm() {
 
     // 1. 用地面积回写
     if (landTableRows.value.length > 0) {
-      refreshLandTotals()
       formData.value['${wind_farm_engineering_land_area_table}'] = {
         columns: ['项目', '分项', '征地面积（㎡）'],
         data: landTableRows.value.map(r => [r.category, r.subItem, r.area])
