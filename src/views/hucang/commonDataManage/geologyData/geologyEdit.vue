@@ -85,6 +85,7 @@
                             :maxCount="1"
                             fileTypeMessage="目前仅支持 xlsx 格式"
                             @upFileList="(val) => getUploadRangeFile(val)"
+                            @update:defaultFiles="handleRangeFilesChange"
                         >
                             <template #tip>
                                 <div class="tip">上传已填写模板数据</div>
@@ -117,6 +118,7 @@
                             fileTypeMessage="目前仅支持 doc、docx、pdf 格式"
                             fileSizeMessage="文件最大200M"
                             @upFileList="(val) => getUploadFile(val, 3)"
+                            @update:defaultFiles="handleGeologyFilesChange"
                         >
                             <template #tip>
                                 <div class="tip"
@@ -802,6 +804,24 @@
         formData.append('filePath', val.filePath || '');
         formData.append('suffix', val.suffix || 'xlsx');
         formData.append('geologyId', '');
+    };
+    // 附件删除后同步清理表单中的文件关联信息，避免保存时仍提交旧文件路径/坐标
+    const handleRangeFilesChange = (files) => {
+        formState.value.rangeFile = Array.isArray(files) ? files : [];
+        if (!formState.value.rangeFile.length) {
+            formState.value.locations = [];
+            rangeFileId.value = '';
+            pointFileData.value = [];
+            pointErrorInfos.value = [];
+        }
+        currentPowerFormRef.value?.validateFields(['rangeFile']);
+    };
+    const handleGeologyFilesChange = (files) => {
+        formState.value.geologyFileCondition = Array.isArray(files) ? files : [];
+        if (!formState.value.geologyFileCondition.length) {
+            geologyFileId.value = '';
+        }
+        currentPowerFormRef.value?.validateFields(['geologyFileCondition']);
     };
     // 上传拐点坐标文件
     const getUploadRangeFile = async (val) => {

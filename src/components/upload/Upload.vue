@@ -40,7 +40,7 @@
       </div>
       <div class="up-list" v-if="showUploadList">
         <ul v-if="fileList.length > 0">
-          <template v-for="(item, index) in fileList" :key="item.name">
+          <template v-for="(item, index) in fileList" :key="item.uid || item.filePath || item.fileName || item.name || index">
             <li v-if="name !== 'pic'" class="file-list">
               <div class="name-icon">
                 <iconpark-icon
@@ -63,7 +63,7 @@
                     name="shanchu"
                     size="14"
                     class="upload-shanchu"
-                    @click="deleteItem(index)"
+                    @click.stop.prevent="deleteItem(index)"
                   ></iconpark-icon>
                 </div>
               </div>
@@ -135,10 +135,12 @@
   // ★ 缓存 beforeUpload 里的原生 File（不会被 Vue 响应式代理）
   let rawFileCache = null;
   
+  // 监听整个文件列表：编辑时可能以相同数量的新文件替换旧文件，
+  // 仅监听 length 会漏掉这种更新，导致列表显示和父级表单数据不一致。
   watch(
-      () => props.defaultFiles.length,
-      () => {
-          fileList.value = props.defaultFiles;
+      () => props.defaultFiles,
+      (files) => {
+          fileList.value = Array.isArray(files) ? files : [];
       },
       { deep: true, immediate: true },
   );

@@ -341,20 +341,36 @@
 </script>
 <style scoped lang="scss">
     .add-current-power {
+        width: 100%;
+        height: calc(100vh - 120px);
+        min-height: 0;
+        box-sizing: border-box;
         background-color: #fff;
         padding: 24px 0 24px 24px;
         display: flex;
+        overflow: hidden;
         .linkage{
             margin-right: 26px;
         }
 
         .add-power-right {
             width: 95%;
+            min-width: 0;
+            min-height: 0;
             // margin-left: 26px;
-            flex: 1;
+            flex: 1 1 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+
             .add-power-right-content {
-                height: calc(100vh - 190px);
-                overflow: auto;
+                flex: 1 1 0;
+                min-height: 0;
+                height: auto;
+                overflow-x: hidden;
+                overflow-y: auto;
+                padding-right: 20px;
+                box-sizing: border-box;
 
                 .content-title {
                     color: #3d435d;
