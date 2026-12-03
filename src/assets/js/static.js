@@ -489,7 +489,9 @@ const templatePath = {
   // 测风塔导入模板
   anemometerTower: 'https://rustfs.wh-ge.com/whln-prod-public/template/%E6%B5%8B%E9%A3%8E%E5%A1%94%E5%AF%BC%E5%85%A5%E6%A8%A1%E6%9D%BF.csv',
   // 中尺度导入模板
-  windMesoscale: 'https://rustfs.wh-ge.com/whln-prod-public/template/%E4%B8%AD%E5%B0%BA%E5%BA%A6%E6%95%B0%E6%8D%AE%E6%A8%A1%E6%9D%BF.txt'
+  windMesoscale: 'https://rustfs.wh-ge.com/whln-prod-public/template/%E4%B8%AD%E5%B0%BA%E5%BA%A6%E6%95%B0%E6%8D%AE%E6%A8%A1%E6%9D%BF.txt',
+//   地质数据库拐点坐标
+  'geologyRegion': 'https://rustfs.wh-ge.com/whln-prod-public/template/%E5%9C%BA%E5%8C%BA%E5%9D%90%E6%A0%87%E6%A8%A1%E6%9D%BF.xlsx'
 }
 // pdfview插件配置文件
 const pdfViewConfigurationPath = `https://rustfs.wh-ge.com/whln-prod-public/configuration/viewer.properties`;
