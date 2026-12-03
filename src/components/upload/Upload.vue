@@ -300,6 +300,14 @@
           display: flex;
           align-items: center;
           .avatar-uploader {
+              // 隐藏原生文件选择控件的按钮及“未选择任何文件”文案，
+              // 文件选择仍由虚线上传区域触发。
+              :deep(.el-upload__input) {
+                  display: none !important;
+              }
+              :deep(.el-upload__text) {
+                  display: none !important;
+              }
               .up-load-file {
                   width: 52px;
                   height: 52px;
