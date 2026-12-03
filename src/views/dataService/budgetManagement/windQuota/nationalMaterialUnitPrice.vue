@@ -8,7 +8,7 @@
                 <span class="page-title">全国材料价格库</span>
             </div>
             <div class="admin-main-card">
-                <div class="pric-list"> -->
+                <div class="pric-list">
         <tree-list :dataSource="dataSource" ref="treeListRef" :customFieldNames="fieldNames"
             @getChooseSelectKey="getChooseSelectKey" class="price-tree">
         </tree-list>
@@ -153,11 +153,17 @@ const changePage = (val) => {
 };
 // 获取表格数据
 const getTableData = (val) => {
+    const selectedNode = leftSelect.value?.node || leftSelect.value;
+    // 年份季度选项加载完成时会先初始化筛选值，此时尚未选择左侧分类，不请求无效列表
+    if (!selectedNode?.id) {
+        tableData.value = [];
+        return;
+    }
     loading.value = true;
     getNationalMaterialPriceList({
-        itemTypeCode: leftSelect.value?.node ? leftSelect.value.node.itemTypeCode : leftSelect.value.itemTypeCode,
+        itemTypeCode: selectedNode.itemTypeCode,
         quotaCatalogId: 9999, // 9999为了后端去查最新的单价数据
-        id: leftSelect.value?.node ? leftSelect.value.node.id : leftSelect.value.id,
+        id: selectedNode.id,
         unitPriceCode: val.code,
         unitPriceName: val.name,
         platformType:3,
