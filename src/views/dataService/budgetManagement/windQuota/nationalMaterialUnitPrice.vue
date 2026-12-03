@@ -310,18 +310,25 @@ onMounted(async () => {
 
 .price-root {
     width: 100%;
-    height: 100%;
-    min-height: 0;
+    /* 此页面位于 windQuota/index.vue 的普通内容容器中，父级没有固定高度，
+       不能依赖 height: 100%，需要按可视区域明确提供页面高度 */
+    height: calc(100vh - 120px);
+    min-height: 520px;
     overflow: hidden;
 }
 .admin-page-bg {
+    width: 100%;
+    height: 100%;
     min-height: 0;
 }
 .admin-main-card {
+    flex: 1 1 0;
+    min-height: 0;
     padding: 0;
 }
 .pric-list {
-    flex: 1;
+    flex: 1 1 0;
+    height: 100%;
     min-height: 0;
     width: 100%;
     display: flex;
