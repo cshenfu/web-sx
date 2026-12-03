@@ -1,4 +1,13 @@
 <template>
+    <div class="price-management-root">
+      <div class="admin-page-bg">
+        <div class="bg-glow bg-glow-top-left"></div>
+        <div class="bg-glow bg-glow-bottom-right"></div>
+        <div class="bg-glow bg-glow-top-right"></div>
+        <div class="admin-page-header">
+          <span class="page-title">取费标准</span>
+        </div>
+        <div class="admin-main-card">
     <div class="wind-qouta-list">
         <!-- <div class="user-tabs wind-qouta-list-tab">
             <ul class="user-tabs-ul">
@@ -28,6 +37,9 @@
         <!-- <test-value></test-value> -->
         <!-- <test></test> -->
     </div>
+      </div>
+    </div>
+      </div>
 </template>
 
 <script setup>
@@ -141,25 +153,49 @@ onMounted(() => {
     chooseTabs(2)
 })
 </script>
-<style scoped lang='scss'>
-@import '@/assets/css/tabs.scss';
+<style scoped lang="scss">
+@import '@/views/guizhi/components/css/admin-common.scss';
+
+.price-management-root {
+  width: 100%;
+  height: calc(100vh - 120px);
+  min-height: 520px;
+  overflow: hidden;
+}
+
+.admin-page-bg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.admin-main-card {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 14px;
+}
 
 .wind-qouta-list {
-    // background-color: #fff;
-    // padding: 24px 24px 16px 24px;
-    position: relative;
-    min-height: calc(100vh - 120px);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 
-    .wind-qouta-list-tab {
-        background-color: #fff;
-        padding: 24px 24px 16px 24px;
-        margin-bottom: 0px;
-        // position: relative;
-        // min-height: calc(100vh - 120px);
-    }
-    .user-table {
-        min-height: calc(100vh - 190px);
-    }
+  .wind-qouta-list-tab {
+    flex: 1 1 0;
+    min-height: 0;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid #e1e7ef;
+    border-radius: 6px;
+    padding: 14px;
+    margin: 0;
+  }
 
+  .user-table {
+    min-height: 0;
+    flex: 1 1 0;
+  }
 }
 </style>
