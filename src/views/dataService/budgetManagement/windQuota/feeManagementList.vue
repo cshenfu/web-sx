@@ -1,4 +1,13 @@
 <template>
+    <div class="price-management-root">
+      <div class="admin-page-bg">
+        <div class="bg-glow bg-glow-top-left"></div>
+        <div class="bg-glow bg-glow-bottom-right"></div>
+        <div class="bg-glow bg-glow-top-right"></div>
+        <div class="admin-page-header">
+          <span class="page-title">取费详情</span>
+        </div>
+        <div class="admin-main-card">
     <div class="fee-management-list">
         <table-list
             :loading="loading"
@@ -14,9 +23,7 @@
             :width="900"
             class="custom-class"
             root-class-name="root-class-name"
-            :root-style="{ color: 'blue' }"
-            style="color: red"
-            title="取费详情"
+             title="取费详情"
             placement="right"
         >
             <!-- <table-list :tableData="dataDetailList" :tableColumn="tableColumnDetail" :isShowPage="false">
@@ -31,6 +38,8 @@
                 }"
             ></a-table>
         </a-drawer>
+    </div>
+      </div>
     </div>
 </template>
 
@@ -90,20 +99,57 @@
     });
 </script>
 <style scoped lang="scss">
-    .fee-management-list {
-        width: 100%;
-        display: flex;
-        position: relative;
-        height: calc(100vh - 120px);
-        background-color: #fff;
-        flex: 1;
-        padding: 20px;
-        overflow-x: hidden;
-    }
-    :deep(.ant-table-row-expand-icon) {
-        display: none !important;
-    }
-    :deep(.ant-table-row-indent) {
-        display: none !important;
-    }
+@import '@/views/guizhi/components/css/admin-common.scss';
+
+.price-management-root {
+  width: 100%;
+  height: calc(100vh - 120px);
+  min-height: 520px;
+  overflow: hidden;
+}
+
+.admin-page-bg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.admin-main-card {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 14px;
+}
+
+.fee-management-list {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  position: relative;
+  flex: 1 1 0;
+  padding: 14px;
+  box-sizing: border-box;
+  overflow: auto;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #e1e7ef;
+  border-radius: 6px;
+
+  :deep(.ant-table-wrapper) {
+    width: 100%;
+  }
+}
+
+:deep(.ant-table-row-expand-icon) {
+  display: none !important;
+}
+
+:deep(.ant-table-row-indent) {
+  display: none !important;
+}
+
+.custom-class {
+  :deep(.ant-drawer-header) {
+    border-bottom: 1px solid #e8edf3;
+  }
+}
 </style>
