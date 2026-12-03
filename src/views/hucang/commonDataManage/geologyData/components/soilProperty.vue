@@ -22,8 +22,9 @@
                 </template>
                 <template #bodyCell="{ column, text, record, index }">
                     <template v-if="column.dataIndex === 'operationDelete'">
-                        <iconpark-icon v-if="props.isEdit && dataSource.length > 1" @click="onDelete(index)" :size="16"
-                            class="del-cell" name="shanjian"></iconpark-icon>
+                        <iconpark-icon v-if="props.isEdit" @click.stop="onDelete(index)" :size="16"
+                            :class="['del-cell', { 'del-cell-disabled': dataSource.length <= 1 }]"
+                            name="shanchu"></iconpark-icon>
                     </template>
                     <template v-else>
                         <div class="editable-cell">
@@ -288,16 +289,20 @@ defineExpose({
         }
     }
 
-    :deep(.position-relative-cell) {
-        position: relative;
+    :deep(.del-cell) {
+        display: inline-block;
+        vertical-align: middle;
+        color: #f56c6c;
+        cursor: pointer;
+    }
 
-        .del-cell {
-            position: absolute;
-            right: -50px;
-            top: 0;
-            margin-top: 8px;
-            cursor: pointer;
-        }
+    :deep(.del-cell:hover) {
+        color: #d9363e;
+    }
+
+    :deep(.del-cell-disabled) {
+        color: #c0c4cc;
+        cursor: not-allowed;
     }
 
     :deep(.ant-input-number-input) {

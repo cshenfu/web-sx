@@ -59,7 +59,6 @@
                 >
                   {{ item.fileName || item.name }}
                   <iconpark-icon
-                    v-show="showDelteBtnIndex == index"
                     name="shanchu"
                     size="14"
                     class="upload-shanchu"
@@ -74,11 +73,10 @@
               <template v-if="item.filePath">
                 <el-image style="width: 50px; font-size: 12px" :src="item.filePath"></el-image>
                 <iconpark-icon
-                  v-show="showDelteBtnIndex == index"
                   name="guanbi"
                   size="14"
                   class="img-icon-delete"
-                  @click="deleteItem(index)"
+                  @click.stop.prevent="deleteItem(index)"
                 ></iconpark-icon>
               </template>
             </li>
@@ -324,8 +322,14 @@
                       margin-bottom: 5px;
                   }
                   .upload-shanchu {
-                      margin-left: 14px;
+                      display: inline-block;
+                      flex: 0 0 auto;
+                      margin-left: 10px;
+                      color: #f56c6c;
                       cursor: pointer;
+                  }
+                  .upload-shanchu:hover {
+                      color: #d9363e;
                   }
                   .up-load-file-title {
                       display: flex;

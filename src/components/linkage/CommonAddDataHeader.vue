@@ -24,8 +24,9 @@ const props = defineProps({
 </script>
 <style scoped lang='scss'>
 .common-add-data-header {
-  flex: 1;
+  flex: 0 0 40px;
   height: 40px;
+  min-height: 40px;
   background: #F2F7F7;
   display: flex;
   align-items: center;
