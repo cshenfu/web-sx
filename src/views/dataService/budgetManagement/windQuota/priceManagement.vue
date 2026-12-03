@@ -1,4 +1,13 @@
 <template>
+    <div class="price-management-root">
+      <div class="admin-page-bg">
+        <div class="bg-glow bg-glow-top-left"></div>
+        <div class="bg-glow bg-glow-bottom-right"></div>
+        <div class="bg-glow bg-glow-top-right"></div>
+        <div class="admin-page-header">
+          <span class="page-title">价格库管理</span>
+        </div>
+        <div class="admin-main-card">
     <div class="pric-list">
       <!-- 顶部按钮栏 单独一行 -->
       <div class="user-tabs">
@@ -170,6 +179,9 @@
           </template>
         </template>
       </tips-modal>
+    </div>
+        </div>
+      </div>
     </div>
   </template>
   
@@ -805,52 +817,95 @@
   </script>
   
   <style scoped lang="scss">
+  @import '@/views/guizhi/components/css/admin-common.scss';
+
+  .price-management-root {
+    width: 100%;
+    height: calc(100vh - 120px);
+    min-height: 520px;
+    overflow: hidden;
+  }
+
+  .admin-page-bg {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .admin-main-card {
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 0;
+  }
+
   .pric-list {
-    margin: 8px 0 0 16px;
+    flex: 1 1 0;
+    min-height: 0;
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 0;
     position: relative;
-  
-    // 顶部按钮栏
+    padding: 14px;
+    box-sizing: border-box;
+    overflow: hidden;
+
     .user-tabs {
       display: flex;
-      gap: 12px;
+      flex: 0 0 auto;
+      gap: 10px;
       align-items: center;
       justify-content: flex-end;
-      padding-right: 20px;
-      a-button {
-        padding: 0 14px;
+      padding: 0 0 12px;
+      border-bottom: 1px solid #e8edf3;
+
+      :deep(.ant-btn) {
+        height: 32px;
+        border-radius: 6px;
+        font-size: 14px;
       }
     }
-  
-    // 下方树+右侧内容横向容器
+
     .tree-right-wrap {
       display: flex;
+      flex: 1 1 0;
+      min-height: 0;
       width: 100%;
+      padding-top: 12px;
+      overflow: hidden;
     }
-  
+
     .right-content {
-      height: calc(100vh - 120px);
-      background-color: #fff;
-      flex: 1;
-      padding: 20px;
-      overflow-x: hidden;
-      margin-left: 20px;
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #e1e7ef;
+      border-radius: 6px;
+      padding: 14px;
+      overflow: hidden;
+      margin-left: 14px;
+
+      .user-table {
+        flex: 1 1 0;
+        min-height: 0;
+      }
     }
-  
+
     .context-menu {
       border: 1px solid #e8e8e8;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
       border-radius: 4px;
     }
-  
+
     .context-menu :deep(*) {
       user-select: none;
     }
   }
-  :deep(.search-content){
+
+  :deep(.search-content) {
     flex: none !important;
   }
   </style>
