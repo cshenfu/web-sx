@@ -62,7 +62,7 @@ const props = defineProps({
         default: () => [{}],
     }
 });
-const columns = ref([
+const baseColumns = [
     {
         title: '岩土名称',
         width: 120,
@@ -195,16 +195,18 @@ const columns = ref([
         align: 'center',
     },
 
-]);
+];
 const errorMsg = ref(false);
 
 const columnOperation = {
-    title: '',
-    width: 50,
+    title: '操作',
+    width: 64,
     dataIndex: 'operationDelete',
     align: 'center',
     fixed: 'right',
 };
+// 编辑状态下始终保留操作列，避免删除到单行后再新增时列状态丢失
+const columns = computed(() => props.isEdit ? [...baseColumns, columnOperation] : baseColumns);
 const customHeaderCell = (columns) => {
     // console.log(columns);
 };
@@ -227,29 +229,16 @@ const save = (key) => {
     delete editableData[key];
 };
 const onDelete = (index) => {
+    if (!props.isEdit || dataSource.value.length <= 1) return;
     dataSource.value.splice(index, 1);
-    // 删除最后一项
-    if (dataSource.value.length === 1) {
-        columns.value.pop();
-    }
 };
 const handleAdd = () => {
-    // 生成一个随机数作为key
-    const newData = {
+    if (!props.isEdit) return;
+    dataSource.value.push({
+        key: `soil-row-${Date.now()}-${count.value}`,
         name: '',
-    };
-    dataSource.value.push(newData);
-    let isHasOperation = columns.value.filter((item) => item.dataIndex === 'operationDelete');
-    if (!isHasOperation.length) {
-        columns.value.push(columnOperation);
-    }
+    });
 };
-onBeforeMount(() => {
-    let isHasOperation = columns.value.filter((item) => item.dataIndex === 'operationDelete');
-    if (!isHasOperation.length && props.isEdit) {
-        columns.value.push(columnOperation);
-    }
-});
 const formatGetData = () => {
     const formatResult = [];
     dataSource.value.forEach((item, itemIndex) => {
