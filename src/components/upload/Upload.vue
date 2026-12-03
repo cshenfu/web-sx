@@ -59,6 +59,7 @@
                 >
                   {{ item.fileName || item.name }}
                   <svg
+                    v-show="showDelteBtnIndex === index"
                     class="upload-shanchu"
                     viewBox="0 0 24 24"
                     width="14"
@@ -78,6 +79,7 @@
               <template v-if="item.filePath">
                 <el-image style="width: 50px; font-size: 12px" :src="item.filePath"></el-image>
                 <svg
+                  v-show="showDelteBtnIndex === index"
                   class="img-icon-delete"
                   viewBox="0 0 24 24"
                   width="14"
@@ -338,10 +340,15 @@
                       color: #f56c6c;
                       cursor: pointer;
                       fill: none;
+                      opacity: 0;
+                      transition: opacity 0.15s ease;
                       stroke: currentColor;
                       stroke-width: 1.8;
                       stroke-linecap: round;
                       stroke-linejoin: round;
+                  }
+                  .up-load-file-title:hover .upload-shanchu {
+                      opacity: 1;
                   }
                   .upload-shanchu:hover {
                       color: #d9363e;
@@ -384,6 +391,11 @@
                       stroke-linecap: round;
                       cursor: pointer;
                       z-index: 2;
+                      opacity: 0;
+                      transition: opacity 0.15s ease;
+                  }
+                  &:hover .img-icon-delete {
+                      opacity: 1;
                   }
               }
           }
