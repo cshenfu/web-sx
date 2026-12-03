@@ -716,7 +716,17 @@ function handleSurveyFileClick(file) {
   const tag = raw.fileTypeTag || file?.tag
   const path = FILE_TAG_TO_PATH[tag]
   if (!path) { console.warn('[ProjectDetailPanel] 未配置跳转 path 的 fileTypeTag:', tag); return }
-  router.push({ path, query: { id: props.project.id } })
+
+  // 地勘报告详情属于引用库数据，必须使用文件解析记录关联的 refLibraryId，
+  // 不能使用当前秦川项目的 aiProjectId。
+  const detailId = tag === 'GEOLOGY_REPORT'
+    ? (raw.refLibraryId ?? file?.refLibraryId)
+    : props.project?.id
+  if (!detailId) {
+    ElMessage.warning(tag === 'GEOLOGY_REPORT' ? '地勘报告缺少关联的引用库ID' : '缺少项目ID，无法打开详情')
+    return
+  }
+  router.push({ path, query: { id: detailId } })
 }
 
 const surveyData = ref({ sections: [] })
