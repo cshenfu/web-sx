@@ -22,9 +22,11 @@
                 </template>
                 <template #bodyCell="{ column, text, record, index }">
                     <template v-if="column.dataIndex === 'operationDelete'">
-                        <iconpark-icon v-if="props.isEdit" @click.stop="onDelete(index)" :size="16"
-                            :class="['del-cell', { 'del-cell-disabled': dataSource.length <= 1 }]"
-                            name="shanchu"></iconpark-icon>
+                        <svg v-if="props.isEdit" viewBox="0 0 24 24" width="16" height="16"
+                            role="img" aria-label="删除岩土层" @click.stop="onDelete(index)"
+                            :class="['del-cell', { 'del-cell-disabled': dataSource.length <= 1 }]">
+                            <path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
+                        </svg>
                     </template>
                     <template v-else>
                         <div class="editable-cell">
@@ -42,7 +44,9 @@
                 </template>
             </a-table>
             <span v-if="props.isEdit" class="editable-add-btn" @click="handleAdd">
-                <iconpark-icon name="tianjia"></iconpark-icon>
+                <svg class="add-row-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
                 添加行
             </span>
         </div>
@@ -284,8 +288,12 @@ defineExpose({
         align-items: center;
         margin: 10px 0;
 
-        iconpark-icon {
+        .add-row-icon {
             margin-right: 5px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
         }
     }
 
@@ -294,6 +302,11 @@ defineExpose({
         vertical-align: middle;
         color: #f56c6c;
         cursor: pointer;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
     }
 
     :deep(.del-cell:hover) {
