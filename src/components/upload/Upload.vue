@@ -58,12 +58,17 @@
                   class="up-load-file-title"
                 >
                   {{ item.fileName || item.name }}
-                  <iconpark-icon
-                    name="shanchu"
-                    size="14"
+                  <svg
                     class="upload-shanchu"
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    aria-label="删除附件"
+                    role="img"
                     @click.stop.prevent="deleteItem(index)"
-                  ></iconpark-icon>
+                  >
+                    <path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
+                  </svg>
                 </div>
               </div>
             </li>
@@ -72,12 +77,17 @@
                 @mouseleave="hideDelteBtn()">
               <template v-if="item.filePath">
                 <el-image style="width: 50px; font-size: 12px" :src="item.filePath"></el-image>
-                <iconpark-icon
-                  name="guanbi"
-                  size="14"
+                <svg
                   class="img-icon-delete"
+                  viewBox="0 0 24 24"
+                  width="14"
+                  height="14"
+                  aria-label="删除图片"
+                  role="img"
                   @click.stop.prevent="deleteItem(index)"
-                ></iconpark-icon>
+                >
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
               </template>
             </li>
           </template>
@@ -327,6 +337,11 @@
                       margin-left: 10px;
                       color: #f56c6c;
                       cursor: pointer;
+                      fill: none;
+                      stroke: currentColor;
+                      stroke-width: 1.8;
+                      stroke-linecap: round;
+                      stroke-linejoin: round;
                   }
                   .upload-shanchu:hover {
                       color: #d9363e;
@@ -358,6 +373,17 @@
                       position: absolute;
                       top: -8px;
                       right: -12px;
+                      box-sizing: content-box;
+                      padding: 3px;
+                      border-radius: 50%;
+                      background: #fff;
+                      color: #f56c6c;
+                      fill: none;
+                      stroke: currentColor;
+                      stroke-width: 2;
+                      stroke-linecap: round;
+                      cursor: pointer;
+                      z-index: 2;
                   }
               }
           }
