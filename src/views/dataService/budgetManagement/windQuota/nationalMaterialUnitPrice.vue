@@ -1,14 +1,19 @@
 <template>
-    <div class="pric-list">
-        <!-- <div class="user-tabs">
-            <div class="add-btn price-add-btn" @click="goPath"><iconpark-icon name="xinzeng" size="12"
-                    class="add-icon"></iconpark-icon>导入数据</div>
-        </div> -->
+    <div class="price-root">
+        <div class="admin-page-bg">
+            <div class="bg-glow bg-glow-top-left"></div>
+            <div class="bg-glow bg-glow-bottom-right"></div>
+            <div class="bg-glow bg-glow-top-right"></div>
+            <div class="admin-page-header">
+                <span class="page-title">全国材料价格库</span>
+            </div>
+            <div class="admin-main-card">
+                <div class="pric-list"> -->
         <tree-list :dataSource="dataSource" ref="treeListRef" :customFieldNames="fieldNames"
             @getChooseSelectKey="getChooseSelectKey" class="price-tree">
         </tree-list>
         <div class="right-content">
-            <budget-list-search-bar :showMoreSearch="true" ref="budgetSearchRef" @handleSearch="handleSearch" @resetSearch="resetSearch">
+            <budget-list-search-bar :showMoreSearch="true" :dynamicPriceLibrary="true" ref="budgetSearchRef" @handleSearch="handleSearch" @resetSearch="resetSearch">
             </budget-list-search-bar>
             <table-list class="user-table" :loading="loading" :tableData="tableData" :tableColumn="tableColumn"
                 :isShowPage="false" @changePage="changePage" @getRowData="getRowData" :height="560">
@@ -40,6 +45,9 @@
                 </template>
             </template>
         </tips-modal>
+                </div>
+            </div>
+        </div>
     </div>
 </template>
 
@@ -292,40 +300,95 @@ onMounted(async () => {
 });
 </script>
 <style scoped lang="scss">
+@import '@/views/guizhi/components/css/admin-common.scss';
+
+.price-root {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+.admin-page-bg {
+    min-height: 0;
+}
+.admin-main-card {
+    padding: 0;
+}
 .pric-list {
-    margin: 8px 0 0 16px;
+    flex: 1;
+    min-height: 0;
     width: 100%;
     display: flex;
     position: relative;
-
-    .price-add-btn {
-        top: -70px
-    }
+    padding: 14px;
+    box-sizing: border-box;
+    overflow: hidden;
 
     .price-tree {
+        flex: 0 0 auto;
+        min-width: 300px;
+        height: 100%;
+        overflow: auto;
+        :deep(.tree-menu) {
+            height: 100%;
+        }
         :deep(.tree-list-self) {
-            height: calc(90vh - 124px);
+            height: 100% !important;
         }
     }
 
     .right-content {
-        height: calc(90vh - 124px);
-        background-color: #fff;
+        min-width: 0;
+        min-height: 0;
         flex: 1;
-        padding: 20px;
-        overflow-x: hidden;
-        margin-left: 20px;
+        display: flex;
+        flex-direction: column;
+        padding: 14px;
+        overflow: hidden;
+        margin-left: 14px;
+        border: 1px solid #e1e7ef;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.96);
+    }
+
+    .user-table {
+        flex: 1;
+        min-height: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        :deep(.table-list .ant-table-wrapper),
+        :deep(.ant-table-wrapper) {
+            border: 1px solid #e1e7ef;
+            border-radius: 6px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.96);
+        }
+        :deep(.ant-table) {
+            color: #304153;
+            font-size: 14px;
+        }
+        :deep(.ant-table-thead > tr > th) {
+            height: 40px;
+            padding: 0 14px;
+            color: #637285;
+            font-size: 14px;
+            font-weight: 600;
+            background: #f2f5f9;
+            border-bottom: 1px solid #e0e7ef;
+        }
+        :deep(.ant-table-tbody > tr > td) {
+            height: 40px;
+            padding: 0 14px;
+            color: #304153;
+        }
     }
 
     .context-menu {
         border: 1px solid #e8e8e8;
-        // background: #fff;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
         border-radius: 4px;
     }
-
-    .context-menu :deep(*) {
-        user-select: none;
-    }
+    .context-menu :deep(*) { user-select: none; }
 }
 </style>
