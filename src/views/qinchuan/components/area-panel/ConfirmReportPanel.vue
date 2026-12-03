@@ -426,26 +426,28 @@ const groupedTurbulenceData = computed(() => {
   }).filter(Boolean)
 })
 
-// 财务表格兜底
+// 财务表格固定行：以配置中的 fieldKeys 为准，接口缺项时也保留空白行
+const createEmptyFinancialRow = (fieldKey, hasTotal = true) => ({
+  key: fieldKey,
+  name: getFieldLabel(fieldKey),
+  unit: '万元',
+  total: '',
+  years: Array.from({ length: 21 }, () => ''),
+  hasTotal
+})
+
 const getFinancialRows = (subModule) => {
   const key = (subModule.fieldKeys || []).join('|')
   const state = financialState.value[key]
-  if (!state || !state.rows || state.rows.length === 0) {
-    return (subModule.fieldKeys || []).map(k => ({
-      key: k,
-      name: getFieldLabel(k),
-      unit: '万元',
-      total: '',
-      years: Array.from({ length: 21 }, () => ''),
-      hasTotal: true
-    }))
+  if (!state || !Array.isArray(state.rows) || state.rows.length === 0) {
+    return (subModule.fieldKeys || []).map(fieldKey =>
+      createEmptyFinancialRow(fieldKey, subModule.type === 'financialCost')
+    )
   }
   return state.rows
 }
-const getFinancialHasTotal = (subModule) => {
-  const key = (subModule.fieldKeys || []).join('|')
-  return financialState.value[key]?.hasTotal ?? true
-}
+
+const getFinancialHasTotal = (subModule) => subModule.type === 'financialCost'
 
 // 用地面积表：固定三列及固定分项，缺失面积保持空白，合计按空值为 0 计算
 const LAND_AREA_GROUPS = [
@@ -678,46 +680,38 @@ async function loadData() {
         subModules.forEach((sub) => {
           if (!['financial', 'financialCost'].includes(sub.type) || !sub.fieldKeys) return
           const key = sub.fieldKeys.join('|')
-          let hasTotal = sub.type === 'financialCost'
+          const hasTotal = sub.type === 'financialCost'
 
-          const rows = sub.fieldKeys
-            .map((fieldKey) => {
-              const rawArr = formData.value[fieldKey]
-              if (!Array.isArray(rawArr) || rawArr.length < 2) {
-                if (sub.type === 'financialCost') {
-                  return {
-                    key: fieldKey,
-                    name: getFieldLabel(fieldKey),
-                    unit: '万元',
-                    total: '',
-                    years: Array.from({ length: 21 }, () => ''),
-                    hasTotal: true
-                  }
-                }
-                return null
-              }
+          // 每个配置字段都生成一行；接口缺失、为空或格式异常时使用空白行占位。
+          const rows = sub.fieldKeys.map((fieldKey) => {
+            const rawArr = formData.value[fieldKey]
+            if (
+              !Array.isArray(rawArr) ||
+              rawArr.length < 2 ||
+              !Array.isArray(rawArr[0]) ||
+              !Array.isArray(rawArr[1])
+            ) {
+              return createEmptyFinancialRow(fieldKey, hasTotal)
+            }
 
-              const headers = rawArr[0]
-              const values = rawArr[1]
-              const isTotal = headers[0] === '合计'
-              if (isTotal) hasTotal = true
-
-              const yearStart = isTotal ? 1 : 0
-              const years = Array.from({ length: 21 }, (_, i) => {
-                const v = values[yearStart + i]
-                return v === null || v === undefined || typeof v === 'object' ? '' : v
-              })
-
-              return {
-                key: fieldKey,
-                name: getFieldLabel(fieldKey),
-                unit: '万元',
-                total: isTotal ? (values[0] ?? '') : '',
-                years,
-                hasTotal: isTotal,
-              }
+            const headers = rawArr[0]
+            const values = rawArr[1]
+            const isTotal = headers[0] === '合计'
+            const yearStart = isTotal ? 1 : 0
+            const years = Array.from({ length: 21 }, (_, i) => {
+              const value = values[yearStart + i]
+              return value === null || value === undefined || typeof value === 'object' ? '' : value
             })
-            .filter(Boolean)
+
+            return {
+              key: fieldKey,
+              name: getFieldLabel(fieldKey),
+              unit: '万元',
+              total: isTotal && values[0] !== null && values[0] !== undefined ? values[0] : '',
+              years,
+              hasTotal
+            }
+          })
 
           financialState.value[key] = { rows, hasTotal }
         })
