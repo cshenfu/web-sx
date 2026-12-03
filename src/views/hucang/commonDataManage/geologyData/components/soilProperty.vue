@@ -25,7 +25,8 @@
                         <svg v-if="props.isEdit" viewBox="0 0 24 24" width="16" height="16"
                             role="img" aria-label="删除岩土层" @click.stop="onDelete(index)"
                             :class="['del-cell', { 'del-cell-disabled': dataSource.length <= 1 }]">
-                            <path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" />
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M7 12h10" />
                         </svg>
                     </template>
                     <template v-else>
@@ -302,11 +303,15 @@ defineExpose({
         vertical-align: middle;
         color: #f56c6c;
         cursor: pointer;
+        fill: currentColor;
+        stroke: none;
+    }
+
+    :deep(.del-cell path) {
         fill: none;
-        stroke: currentColor;
-        stroke-width: 1.8;
+        stroke: #fff;
+        stroke-width: 2;
         stroke-linecap: round;
-        stroke-linejoin: round;
     }
 
     :deep(.del-cell:hover) {
