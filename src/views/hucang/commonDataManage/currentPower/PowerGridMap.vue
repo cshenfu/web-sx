@@ -1,10 +1,6 @@
 <template>
   <div class="power-grid-page">
     <header class="power-grid-toolbar">
-      <div class="power-grid-heading">
-        <h2>电网现状数据</h2>
-        <p>陕西省电网数据展示与管理</p>
-      </div>
       <MapModeSwitch v-model="viewMode" list-label="列表模式" />
     </header>
 
@@ -118,37 +114,13 @@ onBeforeUnmount(() => {
   right: 18px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 16px;
   pointer-events: none;
 }
 
 .power-grid-toolbar > * {
   pointer-events: auto;
-}
-
-.power-grid-heading {
-  padding: 9px 14px;
-  border: 1px solid rgba(210, 224, 240, 0.72);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 4px 16px rgba(8, 28, 54, 0.12);
-  backdrop-filter: blur(12px);
-}
-
-.power-grid-heading h2 {
-  margin: 0;
-  color: #172b43;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 22px;
-}
-
-.power-grid-heading p {
-  margin: 2px 0 0;
-  color: #8291a3;
-  font-size: 12px;
-  line-height: 18px;
 }
 
 .power-grid-map-stage {
@@ -200,9 +172,6 @@ onBeforeUnmount(() => {
     align-items: flex-start;
   }
 
-  .power-grid-heading {
-    padding: 7px 10px;
-  }
 
   .power-grid-list-page {
     padding: 68px 10px 10px;
