@@ -110,7 +110,7 @@ const searchKey = reactive({
 });
 
 const goPath = () => {
-    router.push({ path: '/currentPower/add' });
+    router.push({ path: '/hucang/currentPower/add' });
 };
 
 const statusData = computed(() => {
