@@ -130,7 +130,7 @@
       <template #contentBodyHead>
         <div class="tuning-tip">
           <iconpark-icon name="jinggao" size="18" class="success"></iconpark-icon>
-          <span class="tuning-tip-title">说明：导入相同名称的数据，会进行数据覆盖</span>
+          <span class="tuning-tip-title">说明：导入相同名称的数据，会进行数据覆盖；导入数据归入当前账号的个人库</span>
         </div>
         <div class="tuning-example">
           导入前请先下载excel导入模板，
@@ -290,23 +290,23 @@ const updateFile = async (val) => {
   try {
     const formData = new FormData();
     formData.append('file', val, val.name);
-    // 按目标库传来源；个人库同时带上当前登录用户 ID
-    formData.append('source', String(windSource.value));
-    if (windSource.value === 2) {
-      if (!currentUserId) {
-        ElMessage.error('未获取到当前用户信息，请重新登录后再上传');
-        return;
-      }
-      formData.append('userId', currentUserId);
+    // Excel 导入统一进入当前登录用户的个人库
+    if (!currentUserId) {
+      ElMessage.error('未获取到当前用户信息，请重新登录后再上传');
+      return;
     }
+    formData.append('userId', currentUserId);
+    formData.append('source', '2');
     let res = await importwindPower(formData);
     if (res.code == 200) {
       const failureNames = Object.keys(res.data.failureNames);
       let flag = failureNames.length === 0 && res.data.failureNames.constructor === Object;
       if (flag) {
+        windSource.value = 2;
+        router.replace({ query: { ...route.query, source: '2' } });
         getTableData(equipmentListRef.value.searchKey);
         problemList.value = [];
-        ElMessage.success('操作成功！');
+        ElMessage.success('已导入个人库！');
         importFileFlg.value = false;
       } else {
         problemList.value = res.data.failureNames;
