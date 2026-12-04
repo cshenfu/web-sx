@@ -386,13 +386,15 @@ const handleEdit = (row) => {
 }
 
 const handleDelete = async (row) => {
-  if (!row?.id) {
-    ElMessage.warning('未获取到报告关联ID，无法删除')
+  // 删除智能评审关联时，接口要求传评审项目 ID，而不是列表记录自身的 id。
+  const reviewProjectId = row?.reviewProjectId
+  if (!reviewProjectId) {
+    ElMessage.warning('未获取到评审项目 ID，无法删除')
     return
   }
   try {
     await ElMessageBox.confirm(isDraft.value ? '确定要删除该智能评审草稿吗？删除后不可恢复。' : '确定要删除该智能评审项目吗？删除后不可恢复。', '提示', { type: 'warning' })
-    const response = await deleteZNPSReport(row.id)
+    const response = await deleteZNPSReport(reviewProjectId)
     if (response?.code !== undefined && response.code !== 200 && response.code !== 0) {
       throw new Error(response.msg || '删除失败')
     }
