@@ -30,7 +30,7 @@
         <el-scrollbar>
           <div class="form-wrapper">
             <StepOne
-              v-if="activeStep?.key === 'basic'
+              v-if="activeStep?.key === 'basic'"
               :create-project-mode="createProjectMode"
               :initial-project-name="resolvedProjectName"
               :project="workingProject"
@@ -41,7 +41,7 @@
               @next="(payload) => handleNext(0, payload)"
             />
             <StepTwo
-              v-else-if="activeStep?.key === 'condition'
+              v-else-if="activeStep?.key === 'condition'"
               :create-project-mode="createProjectMode"
               :project="workingProject"
               @prev="currentStep = 0"
@@ -49,7 +49,7 @@
               @next="(data) => handleNext(1, data)"
             />
             <StepThree
-              v-else-if="activeStep?.key === 'invest'
+              v-else-if="activeStep?.key === 'invest'"
               :create-project-mode="createProjectMode"
               :project="workingProject"
               @prev="currentStep = 1"
