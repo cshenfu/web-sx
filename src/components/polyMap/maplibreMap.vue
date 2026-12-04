@@ -413,20 +413,17 @@ async function ensureShaanxiMap() {
   addShaanxiStarMask(map, boundary)
   await addProvinceBoundaryOutline()
 
-  // 根据实际省界计算视野，避免固定范围裁切陕西省。
-  const bounds = getGeoJSONBounds(boundary)
-  if (!bounds) throw new Error('陕西省边界坐标无效')
-
-  map.fitBounds(bounds, {
-    padding: { top: 48, right: 48, bottom: 48, left: 48 },
+  // 与避让区域使用同一初始视角：中心点 [108.9, 35]、缩放级别 6。
+  // 避让区域的 MapGL.flyToShaanxi() 采用的也是这组参数。
+  map.jumpTo({
+    center: [108.9, 35],
+    zoom: 6,
     pitch: 0,
     bearing: 0,
-    duration: 0,
   })
-  // 允许用户继续缩小查看全局，不再锁定在省级初始视角。
+  // 不限制地图平移边界，允许像避让区域一样自由查看省界周边。
   map.setMinZoom(0)
   map.setMaxZoom(18)
-  map.setMaxBounds(expandBounds(bounds, 1.8))
   map.on('styledata', keepShaanxiMaskOnTop)
   raiseShaanxiStarMask(map)
 }
