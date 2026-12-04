@@ -1,5 +1,5 @@
 <template>
-    <div class="first-step-component" v-loading="[checkFormLoading, true]">
+    <div class="first-step-component" v-loading="checkFormLoading">
         <a-form
             ref="formRef"
             name="custom-validation"
