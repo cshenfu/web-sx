@@ -32,7 +32,7 @@
                     style="width: 160px"
                     placeholder="所属区域"
                     change-on-select
-                    allowClear
+                    :allowClear="false"
                     :fieldNames="{
                         label: 'regionName',
                         value: 'regionCode',
@@ -103,14 +103,14 @@ const searchKey = reactive({
     source: 1,
     modeType: 'b',
     rangeType: 0,
-    areaCode: [],
+    areaCode: ['610000'],
     status: null,
     projectCode: '',
     gridCode: '',
 });
 
 const goPath = () => {
-    router.push({ path: '/currentPower/add' });
+    router.push({ path: '/hucang/currentPower/add' });
 };
 
 const statusData = computed(() => {
@@ -140,7 +140,7 @@ const resetSearch = async () => {
     searchKey.rangeType = 0;
     searchKey.source = source;
     searchKey.status = null;
-    searchKey.areaCode = [];
+    searchKey.areaCode = [areaCodeData.value[0]?.regionCode || '610000'];
     areaCodeOptions.value = filterAreaInfo(0, areaCodeData.value);
     mitt.emit('resetSearch', searchKey);
 };
@@ -167,8 +167,9 @@ onMounted(async () => {
     try {
         const res = await getProvince();
         if (res.code === 200) {
-            areaCodeData.value = res.data?.subList;
+            areaCodeData.value = (res.data?.subList || []).filter((item) => String(item.regionCode) === '610000');
             areaCodeOptions.value = filterAreaInfo(0, areaCodeData.value);
+            searchKey.areaCode = [areaCodeData.value[0]?.regionCode || '610000'];
         }
     } catch (e) {
         console.log(e);
