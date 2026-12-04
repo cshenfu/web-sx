@@ -832,21 +832,21 @@
         },
     ];
     // 场区坐标常量
-    const pointOptions = [
+    const pointOptions = reactive([
         { label: '批量导入', value: 0 },
         { label: '手动录入', value: 1 },
         { label: '引用项目数据', value: 2, disabled: true },
-    ];
+    ]);
     // 场区坐标手动录入结果验证，用于控制风机点位上传disabled
     const handleDisabled = ref(false);
     // 场区对应的腾讯地图数据变量
     const tdMapPointData = ref([]);
     // 风机点位常量
-    const fanLocationOptions = [
+    const fanLocationOptions = reactive([
         { label: '有', value: 1 },
         { label: '暂无', value: 0 },
         { label: '引用项目数据', value: 2, disabled: true },
-    ];
+    ]);
     // 表单样式变量
     const layout = {
         labelCol: {
