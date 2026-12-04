@@ -441,6 +441,7 @@
                     projectFanPoints.value = fanPoints;
                     formState.value.fanLocation = 2;
                     fanLocationOptions[2].disabled = false;
+                    showMoreKey.value = true;
                     eventBus.emit('uploadFan', fanPoints);
                     emit('map-data-updated', {
                         coordinate: points,
