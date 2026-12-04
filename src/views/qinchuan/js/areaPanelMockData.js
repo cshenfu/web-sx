@@ -369,6 +369,7 @@ export const projectDetailMockData = {
 // ---------------- 报告/函件生成弹窗 ----------------
 export const reportTypeOptions = [
   { key: 'proposal', label: '项目建议书', icon: 'bulb', iconColor: '#2fd0c4' },
+  { key: 'auto', label: 'AI 找风资源', sub: '风资源智能搜索', icon: 'wind', iconColor: '#24a6a0' },
   { key: 'feasibility-centralized', label: '可研报告（集中式）', sub: '[30~200] MW', icon: 'doc', iconColor: '#2f8dff' },
   { key: 'feasibility-distributed', label: '可研报告（分散式）', sub: '[5~40] MW', icon: 'chart', iconColor: '#9b6bff' },
   { key: 'feasibility-base', label: '可研报告（基地项目）', sub: '[200~500] MW', icon: 'chart-alt', iconColor: '#ff8a3d' },

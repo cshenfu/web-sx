@@ -21,7 +21,7 @@
         {{ submitting && submitMode === 'draft' ? '保存中…' : '保存草稿' }}
       </button>
       <button type="button" class="btn primary" :disabled="submitting" @click="submitStep(false)">
-        {{ submitting && submitMode === 'submit' ? '提交中…' : '提交计算' }}
+        {{ submitting && submitMode === 'submit' ? '提交中…' : (reportType === 'PROJECT_PROPOSAL' ? '一键生成报告' : '提交计算') }}
       </button>
     </div>
   </div>
@@ -35,10 +35,12 @@ import {
   getThreeStepDynamicParam,
 } from '@/api/modules/project'
 import { PACKAGE_TYPE } from '../../../js/Reportwizardmockdata'
+import { getThreeStepDynamicParam as getTJThreeStepDynamicParam, submitThreeStepParam as submitTJThreeStepParam } from '@/api/modules/wind/threeStep'
 
 const props = defineProps({
   project: { type: Object, default: () => null },
   createProjectMode: { type: Number, default: PACKAGE_TYPE.default },
+  reportType: { type: String, default: '' },
 })
 const emit = defineEmits(['save-draft', 'submit'])
 
@@ -168,7 +170,7 @@ function getProjectId() {
 // 用后端接口覆盖默认值、范围（与原组件 onInitParam 一致）
 async function initParam() {
   try {
-    const res = await getThreeStepDynamicParam(projectMode, getProjectId())
+    const res = props.reportType === 'PROJECT_PROPOSAL' ? await getTJThreeStepDynamicParam(projectMode, getProjectId()) : await getThreeStepDynamicParam(projectMode, getProjectId())
     if (res && res.code == 200) {
       const detail = res.data?.projectDetailRespDTO || {}
       const dynamicList = res.data?.projectCostRespDTOList || []
@@ -211,10 +213,11 @@ function extractSavedProjectId(response) {
 
 // 取值规则与原组件一致：调整值 > 数字默认值 > null（文字默认值交给后端计算）
 function buildParams(isDraft) {
-  const params = {
-    itemType: projectMode,
-    projectId: getProjectId(),
-  }
+  const isProposal = props.reportType === 'PROJECT_PROPOSAL'
+  const projectId = getProjectId()
+  const params = isProposal
+    ? { projectId, id: projectId }
+    : { itemType: projectMode, projectId }
 
   const list = editTableRef.value?.dataList || visibleSource.value
   list.forEach((ele) => {
@@ -227,7 +230,8 @@ function buildParams(isDraft) {
         : ele.default * 1
   })
 
-  if (isDraft) params.isDraft = true
+  // TJ 项目建议书第二步由接口路径中的 type 区分草稿/提交，不额外传 isDraft。
+  if (isDraft && !isProposal) params.isDraft = true
   params.obsPath = sessionStorage.getItem('obsFilePath')
   return params
 }
@@ -241,7 +245,7 @@ async function submitStep(isDraft) {
 
   try {
     // type：草稿 0，提交 1
-    const response = await submitThreeStepParam(isDraft ? 0 : 1, params)
+    const response = props.reportType === 'PROJECT_PROPOSAL' ? await submitTJThreeStepParam(isDraft ? 0 : 1, params) : await submitThreeStepParam(isDraft ? 0 : 1, params)
     if (response?.code !== undefined && response.code !== 200) {
       throw new Error(response.msg || '项目保存失败')
     }

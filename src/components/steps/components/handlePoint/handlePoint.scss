@@ -1,0 +1,93 @@
+$primary-color: var(--theme);
+$primary-light-color: var(--themeLight);
+$font-color:#363B4D;
+.handle-point-component{
+    width: 536px;
+    background: #fafafa;
+    padding: 12px 16px 16px 16px;
+    >p{
+        display: flex;
+        align-items: center;
+    }
+    .errorMsg{
+        font-size: 12px;
+        color: #ff4d4f;
+        padding-top: 3px;
+    }
+    .handle-point-control{
+        display: inline-block;
+        width: 70px;
+        height: 20px;
+        display: flex;
+        justify-content: space-between;
+        border-radius: 20px;
+        background: $primary-light-color;
+        margin-right: 8px;
+        i{
+            font-style: normal;
+            text-align: center;
+            cursor: pointer;
+            flex: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 100%;
+            font-size: 12px;
+            color: $font-color;
+            &:nth-child(2){
+                margin: 0 5px;
+            }
+            &.active{
+                background: $primary-color;
+                color: #ffffff;
+            }
+        }
+    }
+    ul{
+        display: flex;
+        flex-direction: column;
+        // justify-content: space-between;
+        // flex-wrap: wrap;
+        li{
+            width: 88%;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            >span{
+                margin-right: 8px;
+                width: 16px;
+                height: 16px;
+                border-radius: 100%;     
+                border: 1px solid $primary-color;
+                color: $primary-color;
+                font-size: 12px;
+                line-height: 14px;
+                text-align: center;
+            }
+            :deep(.ant-input-number) {
+                flex: none;
+                width: 156px;
+                height: 32px;
+                font-size: 12px;
+                border-radius: 4px 0 0 4px;
+                border-right-width: 0.5px;
+                // border-width: 0.5px;
+                box-shadow: none !important;
+            }
+            :deep(.ant-input-number:last-child) {
+                flex: none;
+                font-size: 12px;
+                border-radius: 0 4px 4px 0;
+                border-left-color:transparent;
+                &:focus{
+                    border-left-color:$primary-color;
+                }
+            }
+            :deep(.ant-input-number:last-child:focus) {
+                border-left-color:$primary-color;
+            }
+            // :deep(.ant-input-number:last-child:hover) {
+            //     border-left-color:$primary-color;
+            // }
+        }
+    }
+}
