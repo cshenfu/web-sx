@@ -385,6 +385,26 @@ function toggleTerrain(enabled) {
   }
 }
 
+function getGeoJSONBounds(geojson) {
+  let minLng = Infinity, minLat = Infinity, maxLng = -Infinity, maxLat = -Infinity
+  const visit = (value) => {
+    if (!Array.isArray(value)) return
+    if (typeof value[0] === 'number' && typeof value[1] === 'number') {
+      minLng = Math.min(minLng, value[0]); minLat = Math.min(minLat, value[1])
+      maxLng = Math.max(maxLng, value[0]); maxLat = Math.max(maxLat, value[1])
+      return
+    }
+    value.forEach(visit)
+  }
+  ;(geojson?.features || []).forEach((feature) => visit(feature?.geometry?.coordinates))
+  return Number.isFinite(minLng) ? [[minLng, minLat], [maxLng, maxLat]] : null
+}
+
+function expandBounds(bounds, padding = 1) {
+  const [[minLng, minLat], [maxLng, maxLat]] = bounds
+  return [[minLng - padding, minLat - padding], [maxLng + padding, maxLat + padding]]
+}
+
 async function ensureShaanxiMap() {
   if (!map) return
   const boundary = await loadProvinceBoundary()
@@ -393,17 +413,20 @@ async function ensureShaanxiMap() {
   addShaanxiStarMask(map, boundary)
   await addProvinceBoundaryOutline()
 
-  // 进页直接定位陕西，限制平移范围与最小缩放，避免视角漂移到省外。
-  map.fitBounds([[105.4, 31.7], [111.2, 39.6]], {
+  // 根据实际省界计算视野，避免固定范围裁切陕西省。
+  const bounds = getGeoJSONBounds(boundary)
+  if (!bounds) throw new Error('陕西省边界坐标无效')
+
+  map.fitBounds(bounds, {
     padding: { top: 48, right: 48, bottom: 48, left: 48 },
     pitch: 0,
     bearing: 0,
     duration: 0,
   })
-  const provinceZoom = map.getZoom()
-  map.setMinZoom(Math.max(5.8, provinceZoom - 0.25))
+  // 允许用户继续缩小查看全局，不再锁定在省级初始视角。
+  map.setMinZoom(0)
   map.setMaxZoom(18)
-  map.setMaxBounds([[104.5, 30.8], [112.1, 40.5]])
+  map.setMaxBounds(expandBounds(bounds, 1.8))
   map.on('styledata', keepShaanxiMaskOnTop)
   raiseShaanxiStarMask(map)
 }
