@@ -462,12 +462,13 @@ function handleAutoSubmit(data) {
 
 function updateWorkingProject(data) {
   if (!data) return
-  const { savedProjectId, form } = data
+  const { savedProjectId, form, project } = data
   const preservedSxProjectId = workingProject.value.sxProjectId
   const preservedAiProjectId = workingProject.value.aiProjectId ?? workingProject.value.id
 
   workingProject.value = {
     ...workingProject.value,
+    ...(project && typeof project === 'object' ? project : {}),
     ...(form && typeof form === 'object' ? form : {}),
     ...(savedProjectId ? { id: savedProjectId } : {}),
     aiProjectId: preservedAiProjectId,

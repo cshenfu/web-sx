@@ -237,7 +237,7 @@ import { formatKMLFileEvent } from '@/utils/formatKMLFile'
 import { useOssUpload } from '@/components/ossClient/index'
 import { PACKAGE_TYPE } from '@/views/qinchuan/js/Reportwizardmockdata'
 import * as newApi from '@/api/modules/project'
-import { saveFormData as saveProposalStepOne, uniqueIdentification as createProposalUniqueIdentification } from '@/api/modules/wind/proposalStep'
+import { saveFormData as saveProposalStepOne, updateFormData as updateProposalStepOne, uniqueIdentification as createProposalUniqueIdentification } from '@/api/modules/light/proposalStep'
 import { getPageList } from '@/api/modules/project'
 import { pageReport } from '@/api/modules/aiProject'
 import { createZNPSReport } from '@/api/modules/report'
@@ -960,6 +960,11 @@ watch(() => [form.fieldAreaSource, form.fanLocationSource, form.boosterLocationS
 watch(() => uploadState, () => syncMapDataToParent(), { deep: true })
 
 onMounted(() => {
+  if (props.reportType === 'PROJECT_PROPOSAL' && !props.project?.proposalProjectId) {
+    sessionStorage.removeItem('proposalProjectID')
+    sessionStorage.removeItem('proposalUniqueIdentification')
+    sessionStorage.removeItem('proposalObsPath')
+  }
   if (props.project?.id) {
     hasSelectedProject.value = true
     form.projectName = props.project.projectName || ''
@@ -1165,10 +1170,19 @@ async function submitStep(isDraft) {
   console.log(payload,"ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd")
 
   try {
-    const response = isProposalMode ? await saveProposalStepOne(payload) : await newApi.saveUpdateProject(payload)
+    const response = isProposalMode
+      ? (proposalProjectId.value ? await updateProposalStepOne(payload) : await saveProposalStepOne(payload))
+      : await newApi.saveUpdateProject(payload)
     if (response?.code !== undefined && response.code !== 200) { throw new Error(response.msg || '项目保存失败') }
     const savedProjectId = extractSavedProjectId(response)
-    if (isProposalMode && savedProjectId) proposalProjectId.value = savedProjectId
+    if (isProposalMode && savedProjectId) {
+      proposalProjectId.value = savedProjectId
+      sessionStorage.setItem('proposalProjectID', savedProjectId)
+    }
+    if (isProposalMode) {
+      sessionStorage.setItem('proposalUniqueIdentification', payload.uniqueIdentification)
+      sessionStorage.setItem('proposalObsPath', payload.obsPath)
+    }
 
     let reportRelationResponse = null
     if (!isDraft && selectedProjectId.value && selectedReportId.value) {
@@ -1185,8 +1199,8 @@ async function submitStep(isDraft) {
       savedProjectId,
       selectedReport: selectedReportInfo.value || null,
       project: savedProjectId
-        ? { ...(props.project || {}), id: savedProjectId, aiProjectId: props.project?.aiProjectId ?? selectedProjectId.value ?? props.project?.id }
-        : props.project,
+        ? { ...(props.project || {}), id: savedProjectId, proposalProjectId: savedProjectId, proposalUniqueIdentification: payload.uniqueIdentification, aiProjectId: props.project?.aiProjectId ?? props.project?.id, sxProjectId: props.project?.sxProjectId ?? props.project?.id }
+        : (isProposalMode ? { ...(props.project || {}), proposalUniqueIdentification: payload.uniqueIdentification } : props.project),
     }
     if (isDraft) emit('save-draft', result)
     else emit('next', result)
