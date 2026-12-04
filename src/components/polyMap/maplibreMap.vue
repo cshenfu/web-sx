@@ -385,26 +385,6 @@ function toggleTerrain(enabled) {
   }
 }
 
-function getGeoJSONBounds(geojson) {
-  let minLng = Infinity, minLat = Infinity, maxLng = -Infinity, maxLat = -Infinity
-  const visit = (value) => {
-    if (!Array.isArray(value)) return
-    if (typeof value[0] === 'number' && typeof value[1] === 'number') {
-      minLng = Math.min(minLng, value[0]); minLat = Math.min(minLat, value[1])
-      maxLng = Math.max(maxLng, value[0]); maxLat = Math.max(maxLat, value[1])
-      return
-    }
-    value.forEach(visit)
-  }
-  ;(geojson?.features || []).forEach((feature) => visit(feature?.geometry?.coordinates))
-  return Number.isFinite(minLng) ? [[minLng, minLat], [maxLng, maxLat]] : null
-}
-
-function expandBounds(bounds, padding = 1) {
-  const [[minLng, minLat], [maxLng, maxLat]] = bounds
-  return [[minLng - padding, minLat - padding], [maxLng + padding, maxLat + padding]]
-}
-
 async function ensureShaanxiMap() {
   if (!map) return
   const boundary = await loadProvinceBoundary()
