@@ -1,5 +1,5 @@
 <template>
-    <div class="flex-horizontal" v-loading="[checkUpLoading, true]">
+    <div class="flex-horizontal" v-loading="checkUpLoading">
         <a-upload
             class="uploadImg"
             list-type="picture-card"

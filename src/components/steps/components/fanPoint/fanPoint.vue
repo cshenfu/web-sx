@@ -1,5 +1,5 @@
 <template>
-    <div class="left-indent" v-loading="[fanPointLoading, true]">
+    <div class="left-indent" v-loading="fanPointLoading">
         <Upload
             ref="fanLocationRef"
             :fileTypes="'xlsx,kmz,kml,ovkml'"

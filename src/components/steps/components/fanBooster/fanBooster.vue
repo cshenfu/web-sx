@@ -1,5 +1,5 @@
 <template>
-    <div v-loading="[boosterPointLoading, true]">
+    <div v-loading="boosterPointLoading">
         <Upload
             ref="boosterLocationRef"
             :fileTypes="'xlsx,kmz,kml,ovkml'"
