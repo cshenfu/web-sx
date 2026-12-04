@@ -790,13 +790,32 @@ function handleSurveyAddData(sectionKey) {
   addDialogVisible.value = true
 }
 
-function handleSurveyFileAction(action, file, sectionKey) {
+async function handleSurveyFileAction(action, file, sectionKey) {
   const raw = file?._raw || file || {}
   const fileId = raw.id ?? file?.id
   const filePath = raw.filePath || file?.filePath
   if (action === 'download') {
     if (!filePath) { ElMessage.warning('该文件缺少下载路径'); return }
-    window.open(filePath, '_blank'); return
+    try {
+      // 勘测附件存储的是 OSS 对象路径，需要先通过 ossClient 获取签名地址再下载。
+      const downloadUrl = await ossUpload.getFileUrl(filePath)
+      if (!downloadUrl) throw new Error('获取文件下载地址失败')
+      const response = await fetch(downloadUrl)
+      if (!response.ok) throw new Error('文件下载失败')
+      const blob = await response.blob()
+      const blobUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = blobUrl
+      link.download = raw.fileName || file?.name || '文件'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
+    } catch (error) {
+      console.error('[survey] 文件下载失败:', error)
+      ElMessage.error(error?.message || '文件下载失败')
+    }
+    return
   }
   if (action === 'addImage') {
     if (!fileId) return
