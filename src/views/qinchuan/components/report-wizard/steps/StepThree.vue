@@ -21,7 +21,7 @@
         {{ submitting && submitMode === 'draft' ? '保存中…' : '保存草稿' }}
       </button>
       <button type="button" class="btn primary" :disabled="submitting" @click="submitStep(false)">
-        {{ submitting && submitMode === 'submit' ? '提交中…' : '提交计算' }}
+        {{ submitting && submitMode === 'submit' ? '提交中…' : (reportType === 'PROJECT_PROPOSAL' ? '一键生成报告' : '提交计算') }}
       </button>
     </div>
   </div>

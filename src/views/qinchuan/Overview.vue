@@ -3057,7 +3057,7 @@ async function handleWizardSubmit(payload) {
     }
 
     // 项目建议书按 TJ 的两步流程提交：第一步保存项目，第二步提交项目建议书投资参数。
-    // StepThree 已调用陕西项目投资参数接口，只有接口成功后才会进入这里。
+    // StepThree 已调用 TJ 项目建议书第二步接口，只有接口成功后才会进入这里。
     ElMessage.success('项目建议书生成成功')
     generatedReportSubTab.value = 'PROJECT_PROPOSAL'
     detailPanelTab.value = 'report'
