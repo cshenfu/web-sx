@@ -204,11 +204,20 @@
                             <div class="bi-form-item bi-date-item">
                                 <label class="bi-label">编制日期</label>
                                 <div class="bi-date-compound">
-                                    <a-date-picker
-                                        v-model:value="basicInfoForm.compilationDate"
-                                        placeholder="请选择年/月/日"
-                                        style="flex: 1; min-width: 0"
-                                    />
+                                    <el-config-provider :locale="elementZhCn">
+                                        <el-date-picker
+                                            v-model="basicInfoForm.compilationDate"
+                                            type="date"
+                                            format="YYYY年MM月DD日"
+                                            value-format="YYYY-MM-DD"
+                                            placeholder="请选择年/月/日"
+                                            clearable
+                                            :teleported="true"
+                                            :popper-style="{ zIndex: 3000 }"
+                                            style="width: 100%; min-width: 0"
+                                            @change="handleCompilationDateChange"
+                                        />
+                                    </el-config-provider>
                                     <span class="bi-date-sep">建设期</span>
                                     <a-input
                                         v-model:value="basicInfoForm.constructionPeriod"
@@ -851,6 +860,7 @@
     import addPriceVue from './addPrice.vue';
     import replacePrice from './replacePrice.vue';
     import dayjs from 'dayjs';
+    import elementZhCn from 'element-plus/es/locale/lang/zh-cn';
     import * as XLSX from 'xlsx';
     import {
         getConstructionServiceTree,
@@ -1339,7 +1349,7 @@
         hubHeight:            '',
         cableLayingMethod:    undefined,
         voltageLevel:         undefined,
-        compilationDate:      null,
+        compilationDate:      '',
         constructionPeriod:   '1',
         capitalRatio:         '',
         loanRate:             '',
@@ -1349,6 +1359,11 @@
         overallManualCoeff:   '1.0',
         overallMachineCoeff:  '1.0',
     });
+
+    // Element Plus 日期选择器统一使用 YYYY-MM-DD 字符串，避免环境间日期对象兼容问题
+    const handleCompilationDateChange = (date) => {
+        basicInfoForm.compilationDate = date || '';
+    };
 
     const BASIC_INFO_REQUIRED = [
         { key: 'projectName',       label: '项目名称' },
@@ -2336,9 +2351,7 @@ await refreshAndSyncSelectedData();
                     quarter:                      quarterStr ? Number(quarterStr) : undefined,
                     manualAllFactor:              Number(basicInfoForm.overallManualCoeff),
                     machineryAllFactor:           Number(basicInfoForm.overallMachineCoeff),
-                    preparedDate:                 basicInfoForm.compilationDate
-                                                    ? basicInfoForm.compilationDate.format('YYYY-MM-DD')
-                                                    : undefined,
+                    preparedDate:                 basicInfoForm.compilationDate || undefined,
                     altitudeAdjustmentLabor:      basicInfoForm.altitudeCoeffManual !== ''
                                                     ? Number(basicInfoForm.altitudeCoeffManual)
                                                     : undefined,
