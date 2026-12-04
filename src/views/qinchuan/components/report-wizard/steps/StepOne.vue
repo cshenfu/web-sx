@@ -1112,16 +1112,18 @@ async function submitStep(isDraft) {
     if (response?.code !== undefined && response.code !== 200) { throw new Error(response.msg || '项目保存失败') }
     const savedProjectId = extractSavedProjectId(response)
 
+    let reportRelationResponse = null
     if (!isDraft && selectedProjectId.value && selectedReportId.value) {
       if (!savedProjectId) throw new Error('未获取到保存后的项目ID')
-      const znpsRes = await createZNPSReport({ aiProjectId: Number(selectedProjectId.value), originalProjectId: String(selectedReportInfo.value.reportProjectId), reviewProjectId: String(savedProjectId) })
-      if (znpsRes?.code !== undefined && znpsRes.code !== 200) throw new Error(znpsRes.msg || '生成智能评审报告失败')
+      reportRelationResponse = await createZNPSReport({ aiProjectId: Number(selectedProjectId.value), originalProjectId: String(selectedReportInfo.value.reportProjectId), reviewProjectId: String(savedProjectId) })
+      if (reportRelationResponse?.code !== undefined && reportRelationResponse.code !== 200) throw new Error(reportRelationResponse.msg || '生成智能评审报告失败')
     }
 
     const result = {
       form: { ...form, fanTypeRows: fanTypeRows.map((row) => ({ ...row })) },
       request: payload,
       response,
+      reportRelationResponse,
       savedProjectId,
       selectedReport: selectedReportInfo.value || null,
       project: savedProjectId

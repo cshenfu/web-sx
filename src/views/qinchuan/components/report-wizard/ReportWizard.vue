@@ -30,7 +30,7 @@
         <el-scrollbar>
           <div class="form-wrapper">
             <StepOne
-              v-if="currentStep === 0"
+              v-if="activeStep?.key === 'basic'
               :create-project-mode="createProjectMode"
               :initial-project-name="resolvedProjectName"
               :project="workingProject"
@@ -41,7 +41,7 @@
               @next="(payload) => handleNext(0, payload)"
             />
             <StepTwo
-              v-else-if="currentStep === 1"
+              v-else-if="activeStep?.key === 'condition'
               :create-project-mode="createProjectMode"
               :project="workingProject"
               @prev="currentStep = 0"
@@ -49,7 +49,7 @@
               @next="(data) => handleNext(1, data)"
             />
             <StepThree
-              v-else-if="currentStep === 2 && maxStep >= 2"
+              v-else-if="activeStep?.key === 'invest'
               :create-project-mode="createProjectMode"
               :project="workingProject"
               @prev="currentStep = 1"
@@ -114,6 +114,7 @@ const props = defineProps({
   project: { type: Object, default: () => null },
   title: { type: String, default: '' },
   maxStep: { type: Number, default: 2 },
+  reportType: { type: String, default: '' },
 })
 
 const emit = defineEmits(['close', 'save-draft', 'submit'])
@@ -124,8 +125,14 @@ const steps = [
   { key: 'invest', label: '项目投资设置' },
 ]
 
-const visibleSteps = computed(() => steps.slice(0, Math.min(props.maxStep, steps.length - 1) + 1))
+// 不同报告走各自的业务步骤：项目建议书 = 基本信息 + 投资设置；可研报告 = 仅基本信息。
+const visibleSteps = computed(() => {
+  if (props.reportType === 'PROJECT_PROPOSAL') return [steps[0], steps[2]]
+  if (props.reportType === 'FEASIBILITY_STUDY') return [steps[0]]
+  return steps.slice(0, Math.min(props.maxStep, steps.length - 1) + 1)
+})
 const currentStep = ref(0)
+const activeStep = computed(() => visibleSteps.value[currentStep.value] || null)
 const collectedData = ref({})
 
 function resolveSxProjectId(project) {
@@ -419,12 +426,12 @@ function handleNext(stepIndex, data) {
   collectedData.value[stepIndex] = data
   updateWorkingProject(data)
 
-  const lastStepIndex = Math.min(props.maxStep, steps.length - 1)
+  const lastStepIndex = visibleSteps.value.length - 1
   if (stepIndex >= lastStepIndex) {
     emit('submit', { data: { ...collectedData.value }, project: workingProject.value })
     return
   }
-  currentStep.value = Math.min(stepIndex + 1, steps.length - 1)
+  currentStep.value = Math.min(stepIndex + 1, visibleSteps.value.length - 1)
 }
 
 function handleSubmit(data) {
