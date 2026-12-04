@@ -256,13 +256,13 @@
             </div>
             <div class="handle-submit-group">
                 <a-button
-                    @click="onSubmitForm(1)"
+                    @click="handleSubmitClick(1)"
                     v-if="!props.isEditing"
                 >
                     保存草稿
                 </a-button>
                 <a-button
-                    @click="onSubmitForm(2)"
+                    @click="handleSubmitClick(2)"
                     class="step-next"
                 >
                     提交
@@ -979,6 +979,31 @@
         // handlePointRef.value.getData();
     };
     
+    // 对齐 TJ v-softDog 的套餐检查：未购买该功能套餐时阻止提交，其余情况继续走 TJ 表单校验和保存逻辑。
+    const handleSubmitClick = async (type) => {
+        try {
+            const result = await checkPackageEffective({
+                companyId: sessionStorage.getItem('userId'),
+                itemType: PACKAGE_TYPE.auto,
+            });
+            if (result?.code !== 200) {
+                message.error(result?.msg || '套餐状态校验失败，请稍后重试');
+                return;
+            }
+            if (Number(result.data?.notInitiateType) === 2) {
+                Modal.error({
+                    title: '服务购买提示',
+                    content: '您未购买 AI 找风资源功能套餐，请联系客户经理或平台客服购买后使用。',
+                });
+                return;
+            }
+            onSubmitForm(type);
+        } catch (error) {
+            console.error('[AutoStep] 套餐状态校验失败:', error);
+            message.error('套餐状态校验失败，请稍后重试');
+        }
+    };
+
     // 手动提交表单
     const onSubmitForm = useDebounceFn(async (type) => {
         // 存在测风塔数据需要验证测风塔数据情况
