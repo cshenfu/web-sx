@@ -7,7 +7,29 @@
     flex: none;
 
     .tab-address {
-        margin: 16px 16px 12px 15px;
+        margin: 12px 8px 10px;
+
+        .selected-area-input {
+            width: 152px;
+            font-size: 12px;
+        }
+
+        .level-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            margin-top: 6px;
+            color: #6b7280;
+            font-size: 12px;
+            white-space: nowrap;
+
+            :deep(.ant-btn) {
+                height: 22px;
+                padding: 0 2px;
+                font-size: 12px;
+            }
+        }
     }
 
     .select-address {
@@ -19,16 +41,18 @@
         height: calc(100% - 120px);
         overflow: auto;
         margin: 12px 0;
+
         li {
             display: flex;
             align-items: center;
             padding: 7px 0 7px 16px;
-            // height: 28px;
             cursor: pointer;
-            &.active{
+
+            &.active {
                 background: #E5F0EF;
                 color: #036B64;
             }
+
             i {
                 width: 6px;
                 height: 6px;
@@ -41,7 +65,13 @@
                     background: #036B64;
                 }
             }
-        }
 
+            &.empty-area {
+                color: #9ca3af;
+                cursor: default;
+                justify-content: center;
+                padding-left: 0;
+            }
+        }
     }
 }

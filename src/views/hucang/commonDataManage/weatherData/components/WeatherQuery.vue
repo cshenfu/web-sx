@@ -251,7 +251,7 @@ const loadChinaCounty = () => {
 const downLoadDisabled = ref(false);
 const weatherResultLoading = ref(false);
 const roadKey = ref(false);
-const resourceMapKey = ref(false);
+const resourceMapKey = ref(true);
 const ghiMapKey = ref(false)      // 光资源
 const terrainMapKey = ref(false);
 const hubHeight = ref(100);

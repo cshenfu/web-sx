@@ -82,6 +82,7 @@ export function attachSxLayers(map, options = {}) {
     showLayerDetail: options.showLayerDetail ?? false,
     config,
     endpoints: { tiandituKey: TIANDITU_KEY },
+    ...(options.container ? { container: options.container } : {}),
     ...(Array.isArray(options.initialVisibleIds) ? { initialVisibleIds } : {}),
   })
 
