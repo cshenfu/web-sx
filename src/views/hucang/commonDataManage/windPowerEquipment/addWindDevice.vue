@@ -567,8 +567,12 @@
     }));
   
     try {
+      const source = Number(route.query.source) === 2 ? 2 : 1;
+      const userId = sessionStorage.getItem('userId') || '';
       const data = {
         ...formState.value,
+        source,
+        ...(source === 2 ? { userId } : {}),
         ...powerCurveRef.value.formStateSpeed,
         powerThrustCurveList,
         towerBarrelList:
@@ -592,7 +596,7 @@
   
       if (res.code === 200 && res.data) {
         ElMessage.success(msg);
-        router.push({ path: '/windEquipment/list' });
+        router.push({ path: '/hucang/windEquipment/list', query: { source: String(source) } });
       }
     } catch (error) {
       console.error('报错', error);

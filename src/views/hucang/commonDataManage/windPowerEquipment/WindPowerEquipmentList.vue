@@ -22,6 +22,11 @@
         </div>
       </div>
 
+      <div class="library-tabs">
+        <button type="button" class="library-tab" :class="{ active: windSource === 2 }" @click="chooseTabs(2)">个人库</button>
+        <button type="button" class="library-tab" :class="{ active: windSource === 1 }" @click="chooseTabs(1)">平台库</button>
+      </div>
+
       <!-- 主卡片：搜索栏 + 列表 -->
       <div class="main-card">
         <div class="filter-bar">
@@ -72,8 +77,13 @@
             </template>
             <template #operation="{ record }">
               <div class="operation-btn">
-                <span class="operation-btn-item" @click.stop="editFile(record)">编辑</span>
-                <span class="operation-btn-item is-danger" @click.stop="deleteFile(record)">删除</span>
+                <template v-if="windSource === 1">
+                  <span class="operation-btn-item" @click.stop="editFile(record)">编辑</span>
+                  <span class="operation-btn-item is-danger" @click.stop="deleteFile(record)">删除</span>
+                </template>
+                <template v-else>
+                  <span class="operation-btn-item" @click.stop="copyFile(record)">复制到平台库</span>
+                </template>
                 <span class="operation-btn-item" @click.stop="exportWtgFileFn(record)">导出wtg</span>
               </div>
             </template>
@@ -132,11 +142,33 @@
         </div>
       </template>
     </import-file-modal>
+
+    <el-dialog v-model="openCopyDialog" title="复制到平台库" width="440px" append-to-body destroy-on-close>
+      <div class="copy-source-info">
+        <p>来源：个人库</p>
+        <p>所属用户：{{ currentData?.userName || '--' }}</p>
+        <p>设备编号：{{ currentData?.deviceCode || '--' }}</p>
+        <p>设备型号：{{ currentData?.deviceModel || '--' }}</p>
+      </div>
+      <el-form label-width="100px">
+        <el-form-item label="新设备编号" required>
+          <el-input v-model="copyForm.deviceCode" maxlength="100" placeholder="请输入新设备编号" />
+        </el-form-item>
+        <el-form-item label="新设备型号" required>
+          <el-input v-model="copyForm.deviceModel" maxlength="100" placeholder="请输入新设备型号" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="openCopyDialog = false">取消</el-button>
+        <el-button type="primary" :loading="copyLoading" @click="submitCopy">确认复制</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, computed } from 'vue';
+import { useRoute } from 'vue-router';
 import { useRouter } from 'vue-router';
 import ImportFileModal from './components/ImportFileModal.vue';
 import WindPowerEquipmentListSearchBar from './components/WindPowerEquipmentListSearchBar.vue';
@@ -146,12 +178,14 @@ import { ossClientInfo } from '@/assets/js/static';
 import {
   EQUIPMENT_TABLE_LIST_CLOUMN,
   POWER_REGULATION,
+  USER_EQUIPMENT_TABLE_LIST_CLOUMN,
 } from './windPowerEquipment';
 import {
   getwindPowerList,
   delwindPower,
   importwindPower,
   exportWtgFile,
+  copyUserWindData,
 } from '@/api/modules/windPower.js';
 import dayjs from 'dayjs';
 import { ElMessage } from 'element-plus';
@@ -159,6 +193,9 @@ import { removeEmptyValues } from '@/utils/removeEmptyValues.js';
 import { parseWTGXML, readFileAsText } from '@/utils/readWtgFile';
 
 const router = useRouter();
+const route = useRoute();
+const windSource = ref(Number(route.query.source) === 2 ? 2 : 1);
+const currentUserId = sessionStorage.getItem('userId') || '';
 const importFileFlg = ref(false);
 const isDeleteSucessMemo = ref('');
 const isDeleting = ref(false);
@@ -171,8 +208,15 @@ const getDeviceType = {
   4: '半直驱',
 };
 
-// 因为固定查公共库，不需要动态的 computed，直接用公共列即可
-const computedColumn = computed(() => [...EQUIPMENT_TABLE_LIST_CLOUMN]);
+// 个人库展示所属账号列，平台库保持原有字段
+const computedColumn = computed(() =>
+  windSource.value === 2
+    ? [...USER_EQUIPMENT_TABLE_LIST_CLOUMN, ...EQUIPMENT_TABLE_LIST_CLOUMN]
+    : [...EQUIPMENT_TABLE_LIST_CLOUMN],
+);
+const openCopyDialog = ref(false);
+const copyLoading = ref(false);
+const copyForm = ref({ deviceCode: '', deviceModel: '' });
 
 const currentData = ref(null);
 const equipmentListRef = ref();
@@ -229,6 +273,7 @@ const updateFIleData = async (file) => {
       path: '/hucang/windEquipment/add',
       query: {
         type: 'wtg',
+        source: String(windSource.value),
       },
     });
   } else {
@@ -245,6 +290,15 @@ const updateFile = async (val) => {
   try {
     const formData = new FormData();
     formData.append('file', val, val.name);
+    // 按目标库传来源；个人库同时带上当前登录用户 ID
+    formData.append('source', String(windSource.value));
+    if (windSource.value === 2) {
+      if (!currentUserId) {
+        ElMessage.error('未获取到当前用户信息，请重新登录后再上传');
+        return;
+      }
+      formData.append('userId', currentUserId);
+    }
     let res = await importwindPower(formData);
     if (res.code == 200) {
       const failureNames = Object.keys(res.data.failureNames);
@@ -264,7 +318,51 @@ const updateFile = async (val) => {
 const goPath = () => {
   router.push({
     path: '/hucang/windEquipment/add',
+    query: { source: String(windSource.value) },
   });
+};
+
+const chooseTabs = (source) => {
+  if (windSource.value === source) return;
+  windSource.value = source;
+  page.value.current = 1;
+  router.replace({ query: { ...route.query, source: String(source) } });
+  getTableData(equipmentListRef.value?.searchKey || {});
+};
+
+const copyFile = (record) => {
+  currentData.value = record;
+  copyForm.value = {
+    deviceCode: record.deviceCode || '',
+    deviceModel: record.deviceModel || '',
+  };
+  openCopyDialog.value = true;
+};
+
+const submitCopy = async () => {
+  if (!copyForm.value.deviceCode?.trim() || !copyForm.value.deviceModel?.trim()) {
+    ElMessage.warning('请填写复制后的设备编号和型号');
+    return;
+  }
+  if (copyLoading.value) return;
+  copyLoading.value = true;
+  try {
+    const res = await copyUserWindData({
+      deviceCode: copyForm.value.deviceCode.trim(),
+      deviceModel: copyForm.value.deviceModel.trim(),
+    });
+    if (res?.code === 200) {
+      ElMessage.success('复制成功，已复制到平台库');
+      openCopyDialog.value = false;
+      await handleSearch(equipmentListRef.value?.searchKey || {});
+    } else {
+      ElMessage.error(res?.msg || '复制失败，请稍后重试');
+    }
+  } catch (error) {
+    ElMessage.error(error?.message || '复制失败，请稍后重试');
+  } finally {
+    copyLoading.value = false;
+  }
 };
 
 const handleSearch = (val) => {
@@ -280,11 +378,12 @@ const resetSearch = (val) => {
 
 const getTableData = (val) => {
   const params = removeEmptyValues({ ...val });
+  loading.value = true;
   getwindPowerList({
-    source: 1, // 固定为 1（公共数据）
     pageNo: page.value.current,
     pageSize: page.value.size,
     ...params,
+    source: windSource.value,
   }).then((res) => {
     if (res.code == 200) {
       data.value = res.data?.list.map((m) => {
@@ -299,13 +398,15 @@ const getTableData = (val) => {
       data.value = [];
       page.value.total = 0;
     }
+  }).finally(() => {
+    loading.value = false;
   });
 };
 
 const getRowData = (row) => {
   router.push({
     path: '/hucang/windEquipment/detail',
-    query: { id: row.id },
+    query: { id: row.id, source: String(windSource.value) },
   });
 };
 
@@ -313,7 +414,7 @@ const goDetail = (id, type) => {
   sessionStorage.setItem('detailType', type);
   router.push({
     path: '/hucang/windEquipment/detail',
-    query: { id: id },
+    query: { id: id, source: String(windSource.value) },
   });
 };
 
@@ -347,7 +448,7 @@ const handleChangeClose = async (val) => {
 const editFile = (val) => {
   router.push({
     path: '/hucang/windEquipment/add',
-    query: { id: val.id, type: 'edit' },
+    query: { id: val.id, type: 'edit', source: String(windSource.value) },
   });
 };
 
@@ -503,6 +604,51 @@ onMounted(() => {
     }
   }
 }
+
+/* 个人库 / 平台库切换，延续页面蓝色交互风格 */
+.library-tabs {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 44px;
+  padding: 0 22px;
+  flex-shrink: 0;
+}
+.library-tab {
+  position: relative;
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #667383;
+  font-size: 14px;
+  cursor: pointer;
+}
+.library-tab.active {
+  color: #0278E7;
+  font-weight: 600;
+}
+.library-tab.active::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: #0278E7;
+  content: '';
+}
+.copy-source-info {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #F4F8FC;
+  color: #667383;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.copy-source-info p { margin: 0; }
 
 /* ========== 主卡片（保留原有的白底卡片样式） ========== */
 .main-card {
