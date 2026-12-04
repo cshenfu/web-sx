@@ -291,7 +291,7 @@ onMounted(() => {
     initMitt();
     nextTick(() => {
         if (!searchKey.value || Object.keys(searchKey.value).length === 0) {
-            getTableData({ source: 1, rangeType: 0, areaCode: [] });
+            getTableData({ source: 1, rangeType: 0, areaCode: ['610000'] });
         }
     });
 });
