@@ -1383,7 +1383,7 @@
         });
         showMoreKey.value = result ? true : false;
     };
-    const extractOssPath = (value) => String(value || '').replace(/^https?:\\/\\/[^/]+\\/?/, '').split('?')[0];
+    const extractOssPath = (value) => String(value || '').replace(/^https?:\/\/[^/]+\/?/, '').split('?')[0];
     const getObsImgPath2 = (path, index, childIndex, type) => {
         // if (type == 'anemometerTowerFile') {
         // 测风塔
