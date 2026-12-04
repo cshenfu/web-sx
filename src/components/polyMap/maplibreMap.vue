@@ -30,7 +30,7 @@ const props = defineProps({
   ghiMapKey: { type: Boolean, default: false },
   // 路网按钮
   roadKey: { type: Boolean, default: false },
-  // 普通地形栅格预览按钮；不启用高程
+  // 3D 地形开关
   terrainMapKey: { type: Boolean, default: false },
   // 可选行政区边界；不传时继续使用全国边界校验。
   provinceBoundaryUrl: { type: String, default: '' },
@@ -211,19 +211,6 @@ function onInitMap() {
   })
 
   map.doubleClickZoom.disable()
-
-  map.on('style.load', () => {
-    if (map?.setSky) {
-      map.setSky({
-        'sky-color': '#199EF3',
-        'sky-horizon-blend': 0.5,
-        'horizon-color': '#ffffff',
-        'horizon-fog-blend': 0.5,
-        'fog-color': '#000000',
-        'fog-ground-blend': 0.5,
-      })
-    }
-  })
 
   map.on('load', onMapLoad)
 
