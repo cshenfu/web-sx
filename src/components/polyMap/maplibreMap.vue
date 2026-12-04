@@ -393,11 +393,10 @@ async function ensureShaanxiMap() {
   addShaanxiStarMask(map, boundary)
   await addProvinceBoundaryOutline()
 
-  // 与避让区域使用同一初始视角：中心点 [108.9, 35]、缩放级别 6。
-  // 避让区域的 MapGL.flyToShaanxi() 采用的也是这组参数。
+  // 与电网、避让区域统一视野，向北微调中心并适度拉远，完整显示陕西省北部。
   map.jumpTo({
-    center: [108.9, 35],
-    zoom: 6,
+    center: [108.9, 35.6],
+    zoom: 5.8,
     pitch: 0,
     bearing: 0,
   })
