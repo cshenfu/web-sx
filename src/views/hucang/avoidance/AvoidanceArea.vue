@@ -52,7 +52,7 @@ function onMapReady() {
       hideUi: false,
       placement: 'dock',
       container: layerControlHost.value,
-      showLayerDetail: true
+      showLayerDetail: false
     })
   } catch (error) {
     console.error('[avoidance] 图层控制初始化失败:', error)
