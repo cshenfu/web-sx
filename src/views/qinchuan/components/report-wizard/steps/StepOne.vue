@@ -232,8 +232,7 @@ import UploadBox from '@/views/qinchuan/components/shared/UploadBox.vue'
 import Upload from '@/components/steps/components/upload/Upload.vue'
 import JSZip from 'jszip'
 import * as XLSX from 'xlsx'
-import { checkAreaPointData } from '@/api/modules/light/firstStep'
-import { coverPoints } from '@/api/modules/base.js'
+import { checkAreaPointData, coverPoints } from '@/api/modules/wind/firstStep'
 import { formatKMLFileEvent } from '@/utils/formatKMLFile'
 import { useOssUpload } from '@/components/ossClient/index'
 import { PACKAGE_TYPE } from '@/views/qinchuan/js/Reportwizardmockdata'
@@ -253,6 +252,7 @@ const props = defineProps({
 
 const uniqueIdentification = computed(() => props.project?.uniqueIdentification || 'report-step-one-' + (props.project?.id || 'new'))
 const proposalUniqueIdentification = createProposalUniqueIdentification()
+const proposalProjectId = ref('')
 const emit = defineEmits(['save-draft', 'next', 'project-selected', 'map-data-updated', 'report-data-loaded'])
 
 // ================= 💡 选择项目与报告逻辑 =================
@@ -1102,7 +1102,7 @@ function buildProposalPayload(isDraft) {
   const field = getSelectedData('field')
   const projectName = String(form.projectName || props.initialProjectName || '').trim()
   const normalizedName = projectName && !/(项目|工程)$/.test(projectName) ? projectName + '工程' : projectName
-  return {
+  const payload = {
     proposalStep: 1,
     step: 1,
     projectAdjustOneStepFlag: true,
@@ -1124,6 +1124,15 @@ function buildProposalPayload(isDraft) {
     obsPath: ensureProposalObsPath(),
     isDraft: Boolean(isDraft),
   }
+  // 保存草稿后继续下一步时，复用 TJ 第一步返回的项目 ID，避免重复创建。
+  if (proposalProjectId.value) {
+    payload.projectId = proposalProjectId.value
+    payload.id = proposalProjectId.value
+    payload.proposalId = proposalProjectId.value
+    payload.adjustProposalId = proposalProjectId.value
+    payload.projectAdjustId = proposalProjectId.value
+  }
+  return payload
 }
 
 function removeUndefined(object) { return Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined)) }
@@ -1153,6 +1162,7 @@ async function submitStep(isDraft) {
     const response = isProposalMode ? await saveProposalStepOne(payload) : await newApi.saveUpdateProject(payload)
     if (response?.code !== undefined && response.code !== 200) { throw new Error(response.msg || '项目保存失败') }
     const savedProjectId = extractSavedProjectId(response)
+    if (isProposalMode && savedProjectId) proposalProjectId.value = savedProjectId
 
     let reportRelationResponse = null
     if (!isDraft && selectedProjectId.value && selectedReportId.value) {

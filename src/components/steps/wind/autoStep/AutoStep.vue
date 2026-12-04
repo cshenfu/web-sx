@@ -1240,7 +1240,7 @@
         // 如果是草稿
         params.isDraft = type == 1;
         // 如果是项目调整(或者草稿编辑)的话，需要传项目ID
-        if (props.isEditing) {
+        if (props.isEditing || getAutoProjectId()) {
             // 草稿、编辑 + 用于解决用户在第一步点击保存草稿又点击下一步
             params['baseAdjustProjectId'] = getAutoProjectId();
             params['id'] = getAutoProjectId();
