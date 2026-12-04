@@ -294,7 +294,7 @@
         currentPowerFormRef.value.resetFields();
         // powerEditor.value.editorRef.clear()
         router.push({
-            path: '/currentPower',
+            path: '/hucang/currentPower/list',
         });
     };
     // 新增保存
@@ -333,7 +333,7 @@
                         let msg = route.query.id ? '修改成功' : '新增成功';
                         ElMessage.success(msg);
                         router.push({
-                            path: '/currentPower',
+                            path: '/hucang/currentPower/list',
                         });
                     }
                 } catch (err) {
