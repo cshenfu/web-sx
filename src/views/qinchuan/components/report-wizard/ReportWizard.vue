@@ -10,7 +10,7 @@
         </div>
       </div>
 
-      <div class="step-component" v-show="!isCollapsed">
+      <div v-if="reportType !== 'AUTO_WIND_RESOURCE'" class="step-component" v-show="!isCollapsed">
         <div
           v-for="(step, index) in visibleSteps"
           :key="step.key"
