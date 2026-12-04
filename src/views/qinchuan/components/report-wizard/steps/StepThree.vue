@@ -35,7 +35,7 @@ import {
   getThreeStepDynamicParam,
 } from '@/api/modules/project'
 import { PACKAGE_TYPE } from '../../../js/Reportwizardmockdata'
-import { getThreeStepDynamicParam as getTJThreeStepDynamicParam, submitThreeStepParam as submitTJThreeStepParam } from '@/api/modules/wind/threeStep'
+import { getStepParam as getTJProposalStepParam, updateFormData as updateTJProposalStep } from '@/api/modules/light/proposalStep'
 
 const props = defineProps({
   project: { type: Object, default: () => null },
@@ -162,6 +162,11 @@ function buildColumns() {
 }
 
 // 项目 id：雪花 ID 用字符串，避免精度丢失
+function getProposalProjectId() {
+  const id = props.project?.proposalProjectId ?? sessionStorage.getItem('proposalProjectID')
+  return id === '' || id === null || id === undefined ? undefined : String(id)
+}
+
 function getProjectId() {
   const id = props.project?.id ?? sessionStorage.getItem('projectID')
   return id === '' || id === null || id === undefined ? undefined : String(id)
@@ -169,15 +174,12 @@ function getProjectId() {
 
 // 用后端接口覆盖默认值、范围（与原组件 onInitParam 一致）
 async function initParam() {
-  if (props.reportType === 'PROJECT_PROPOSAL' && !getProposalProjectId()) {
-    submitError.value = '请先保存项目建议书第一步，再加载第二步参数'
-    buildColumns()
-    return
-  }
   try {
-    const res = props.reportType === 'PROJECT_PROPOSAL' ? await getTJThreeStepDynamicParam(projectMode, getProjectId()) : await getThreeStepDynamicParam(projectMode, getProjectId())
+    const res = props.reportType === 'PROJECT_PROPOSAL'
+      ? await getTJProposalStepParam(getProposalProjectId())
+      : await getThreeStepDynamicParam(projectMode, getProjectId())
     if (res && res.code == 200) {
-      const detail = res.data?.projectDetailRespDTO || {}
+      const detail = props.reportType === 'PROJECT_PROPOSAL' ? (res.data || {}) : (res.data?.projectDetailRespDTO || {})
       const dynamicList = res.data?.projectCostRespDTOList || []
 
       dataSource.value.forEach((ele) => {
@@ -219,26 +221,34 @@ function extractSavedProjectId(response) {
 // 取值规则与原组件一致：调整值 > 数字默认值 > null（文字默认值交给后端计算）
 function buildParams(isDraft) {
   const isProposal = props.reportType === 'PROJECT_PROPOSAL'
-  const projectId = getProjectId()
-  if (isProposal && !projectId) throw new Error('未获取到项目建议书第一步保存后的项目ID')
+  const projectId = isProposal ? getProposalProjectId() : getProjectId()
+  const proposalDetail = {}
   const params = isProposal
-    ? { projectId, id: projectId }
+    ? {
+        id: projectId,
+        step: 2,
+        uniqueIdentification: props.project?.proposalUniqueIdentification || sessionStorage.getItem('proposalUniqueIdentification'),
+        projectAdjustOneStepFlag: false,
+        projectAdjustFlag: false,
+        pvProjectProposalDetail: proposalDetail,
+      }
     : { itemType: projectMode, projectId }
 
   const list = editTableRef.value?.dataList || visibleSource.value
   list.forEach((ele) => {
     const hasPrice =
       (ele.price && !isNaN(parseFloat(ele.price))) || ele.price == 0
-    params[ele.dataIndex] = hasPrice
+    const value = hasPrice
       ? ele.price * 1
       : typeof ele.default == 'string'
         ? null
         : ele.default * 1
+    if (isProposal) proposalDetail[ele.dataIndex] = value
+    else params[ele.dataIndex] = value
   })
 
-  // TJ 项目建议书第二步由接口路径中的 type 区分草稿/提交，不额外传 isDraft。
-  if (isDraft && !isProposal) params.isDraft = true
-  params.obsPath = sessionStorage.getItem('obsFilePath')
+  if (isDraft) params.isDraft = true
+  params.obsPath = isProposal ? (sessionStorage.getItem('proposalObsPath') || sessionStorage.getItem('obsFilePath')) : sessionStorage.getItem('obsFilePath')
   return params
 }
 
@@ -251,12 +261,14 @@ async function submitStep(isDraft) {
 
   try {
     // type：草稿 0，提交 1
-    const response = props.reportType === 'PROJECT_PROPOSAL' ? await submitTJThreeStepParam(isDraft ? 0 : 1, params) : await submitThreeStepParam(isDraft ? 0 : 1, params)
+    const response = props.reportType === 'PROJECT_PROPOSAL'
+      ? await updateTJProposalStep(params)
+      : await submitThreeStepParam(isDraft ? 0 : 1, params)
     if (response?.code !== undefined && response.code !== 200) {
       throw new Error(response.msg || '项目保存失败')
     }
 
-    const savedProjectId = extractSavedProjectId(response) ?? props.project?.id ?? null
+    const savedProjectId = extractSavedProjectId(response) ?? (props.reportType === 'PROJECT_PROPOSAL' ? getProposalProjectId() : props.project?.id) ?? null
     const costRows = (editTableRef.value?.dataList || []).map((row) => ({ ...row }))
 
     const result = {
@@ -268,6 +280,7 @@ async function submitStep(isDraft) {
         ...(props.project || {}),
         costRows,
         ...(savedProjectId ? { id: savedProjectId } : {}),
+        ...(props.reportType === 'PROJECT_PROPOSAL' && savedProjectId ? { proposalProjectId: savedProjectId } : {}),
       },
     }
 

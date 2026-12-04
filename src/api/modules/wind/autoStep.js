@@ -1,4 +1,4 @@
-import { publicService } from '@/api/base';
+import { publicService3 as publicService } from '@/api/base';
 
 // TJ 风资源 AI 搜索接口。
 export function uniqueIdentification() {

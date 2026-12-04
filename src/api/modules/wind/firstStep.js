@@ -1,4 +1,4 @@
-import { publicService } from '@/api/base';
+import { publicService3 as publicService } from '@/api/base';
 
 export function uniqueIdentification() {
   const value = Math.random().toString(36).slice(2, 15) + Math.random().toString(36).slice(2, 15);
