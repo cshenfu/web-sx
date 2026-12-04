@@ -1,6 +1,6 @@
 <template>
     <!-- 批量导入逻辑 -->
-    <div class="left-indent" v-show="props.pointType == 0" v-loading="[pointAreaLoading, true]">
+    <div class="left-indent" v-show="props.pointType == 0" v-loading="pointAreaLoading">
         <p class="line-download">
             <span>说明：支持xlsx/kmz/kml/ovkml格式数据，xlsx数据需</span>
             <a href="javascript:;" @click.stop="downLoadFile(templatePath['point'])"
