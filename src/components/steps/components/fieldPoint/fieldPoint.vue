@@ -454,13 +454,16 @@
         () => {
             emits('checkFormValidateFields');
             nextTick(() => {
-                if (!props.pointType) {
+                if (props.pointType === 0) {
                     eventBus.emit('fanDisabled', !fieldFanDataStore.pointFile.length);
-                } else {
+                } else if (props.pointType === 1) {
                     eventBus.emit(
                         'fanDisabled',
                         !handlePointRef.value.getData() || !handlePointRef.value.getData().length,
                     );
+                } else {
+                    // 引用项目数据时，直接依据已载入的场区坐标决定风机点位是否可操作。
+                    eventBus.emit('fanDisabled', !fieldFanDataStore.pointData.length);
                 }
             });
         },
