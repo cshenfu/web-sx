@@ -46,6 +46,9 @@ function onMapReady() {
     haloWidth: 1.5
   })
 
+  // 与气象、电网地图统一视野，让陕西省北部完整落在可视区域内。
+  map.jumpTo({ center: [108.9, 35.6], zoom: 5.8, pitch: 0, bearing: 0 })
+
   try {
     // 原生 dock 面板固定挂载在右侧容器，不再通过按钮展开/收起
     layerControl = attachSxLayers(map, {
