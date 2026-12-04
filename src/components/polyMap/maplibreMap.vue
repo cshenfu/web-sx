@@ -19,6 +19,7 @@ import isInChina from '@/utils/checkPointInChinaMainland'
 import { satelliteStyle, SX_OVERLAY_ANCHOR_ID } from './mapConfig'
 import { attachSxLayers } from '@/components/site-map/attachSxLayers'
 import { WHLN_LAYER_IDS } from '@/components/site-map/layerPanelConfig'
+import { addShaanxiStarMask, raiseShaanxiStarMask } from '@/utils/shaanxiStarMask'
 
 setWorkerUrl(maplibreWorkerUrl)
 
@@ -126,7 +127,8 @@ async function addProvinceBoundaryOutline() {
   if (!map || !props.provinceBoundaryUrl) return
 
   const boundary = await loadProvinceBoundary()
-  if (!boundary || map.getSource('province-boundary-source')) return
+  if (!boundary) return boundary
+  if (map.getSource('province-boundary-source')) return boundary
 
   map.addSource('province-boundary-source', {
     type: 'geojson',
@@ -157,6 +159,8 @@ async function addProvinceBoundaryOutline() {
       'line-opacity': 1,
     },
   })
+
+  return boundary
 }
 
 let lastMoveTime = 0
@@ -169,8 +173,11 @@ const WIND_LAYER_ID = 'layer-wind-res'
 const SOLAR_SOURCE_ID = 'ghi-res'
 const SOLAR_LAYER_ID = 'layer-ghi-res'
 
-const TERRAIN_SOURCE_ID = 'dem'
-const TERRAIN_LAYER_ID = 'layer-dem'
+const TERRAIN_SOURCE_ID = 'weather-terrain-dem'
+const HILLSHADE_SOURCE_ID = 'weather-hillshade-dem'
+const HILLSHADE_LAYER_ID = 'weather-terrain-hillshade'
+const TERRAIN_TILEJSON_URL = 'https://gis-rustfs.wh-ge.com/terrain/china-dem/tilejson.json'
+const TERRAIN_EXAGGERATION = 1.5
 
 const WIND_TILES =
   'https://gis.wh-ge.com/sx-map-service/wind/gwc/service/wmts?layer=wind:sx-windspeed&style=&tilematrixset=EPSG:900913&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/png&TileMatrix=EPSG:900913:{z}&TileCol={x}&TileRow={y}'
@@ -178,14 +185,10 @@ const WIND_TILES =
 const SOLAR_TILES =
   'https://gis.wh-ge.com/sx-map-service/ghi/gwc/service/wmts?layer=ghi:sx-ghi&style=&tilematrixset=EPSG:900913&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/png&TileMatrix=EPSG:900913:{z}&TileCol={x}&TileRow={y}'
 
-// 普通 PNG 栅格预览，不是 raster-dem，不会改变地图高程。
-const TERRAIN_TILES =
-  'https://gis-rustfs.wh-ge.com/terrain/china-dem/{z}/{x}/{y}.png'
-
 function createMapStyle() {
   return {
     version: 8,
-    projection: { type: 'globe' },
+    projection: { type: 'mercator' },
     sources: { ...(satelliteStyle.sources || {}) },
     layers: [...(satelliteStyle.layers || [])],
   }
@@ -204,7 +207,7 @@ function onInitMap() {
     attributionControl: false,
     maxZoom: 18,
     minZoom: 0,
-    projection: 'globe',
+    projection: 'mercator',
   })
 
   map.doubleClickZoom.disable()
@@ -274,7 +277,6 @@ function moveRasterOverlaysAboveTdt() {
   const rasterLayerIds = [
     WIND_LAYER_ID,
     SOLAR_LAYER_ID,
-    TERRAIN_LAYER_ID,
   ]
 
   for (const layerId of rasterLayerIds) {
@@ -304,8 +306,8 @@ function onMapLoad() {
   addBusinessLayers()
   syncLayersByProps()
 
-  addProvinceBoundaryOutline().catch((error) => {
-    console.error('[map] 省级边界线绘制失败:', error)
+  ensureShaanxiMap().catch((error) => {
+    console.error('[map] 陕西省地图初始化失败:', error)
     ElMessage.warning('陕西省范围边界加载失败，请刷新页面重试！')
   })
 }
@@ -346,13 +348,81 @@ function addRasterOverlay(sourceId, layerId, tiles, opacity = 0.65) {
 function addBusinessLayers() {
   if (!map) return
 
-  // PNG 栅格覆盖层：按钮初始为 false，因此这些图层初始隐藏。
+  // 风、光资源使用栅格覆盖层；3D 地形单独通过 raster-dem + setTerrain 启用。
   addRasterOverlay(WIND_SOURCE_ID, WIND_LAYER_ID, WIND_TILES, 0.55)
   addRasterOverlay(SOLAR_SOURCE_ID, SOLAR_LAYER_ID, SOLAR_TILES, 0.55)
-  addRasterOverlay(TERRAIN_SOURCE_ID, TERRAIN_LAYER_ID, TERRAIN_TILES, 0.65)
 
   // 路网不在这里创建栅格源。
   // 它由 attachSxLayers 中 road-network 的矢量 WMTS 配置创建。
+}
+
+function toggleTerrain(enabled) {
+  if (!map) return
+  if (!enabled) {
+    try { map.setTerrain(null) } catch (error) {
+      console.warn('[terrain] 关闭地形失败:', error)
+    }
+    if (map.getLayer(HILLSHADE_LAYER_ID)) map.removeLayer(HILLSHADE_LAYER_ID)
+    raiseShaanxiStarMask(map)
+    return
+  }
+
+  try {
+    if (!map.getSource(TERRAIN_SOURCE_ID)) {
+      map.addSource(TERRAIN_SOURCE_ID, {
+        type: 'raster-dem',
+        url: TERRAIN_TILEJSON_URL,
+        maxzoom: 14,
+      })
+    }
+    if (!map.getSource(HILLSHADE_SOURCE_ID)) {
+      map.addSource(HILLSHADE_SOURCE_ID, {
+        type: 'raster-dem',
+        url: TERRAIN_TILEJSON_URL,
+      })
+    }
+    map.setTerrain({ source: TERRAIN_SOURCE_ID, exaggeration: TERRAIN_EXAGGERATION })
+    if (!map.getLayer(HILLSHADE_LAYER_ID)) {
+      map.addLayer({
+        id: HILLSHADE_LAYER_ID,
+        type: 'hillshade',
+        source: HILLSHADE_SOURCE_ID,
+        layout: { visibility: 'visible' },
+        paint: { 'hillshade-shadow-color': '#473B24' },
+      })
+    }
+    raiseShaanxiStarMask(map)
+  } catch (error) {
+    console.error('[terrain] 开启 3D 地形失败:', error)
+    ElMessage.warning('3D 地形加载失败，请稍后重试')
+  }
+}
+
+async function ensureShaanxiMap() {
+  if (!map) return
+  const boundary = await loadProvinceBoundary()
+  if (!boundary) throw new Error('陕西省边界数据为空')
+
+  addShaanxiStarMask(map, boundary)
+  await addProvinceBoundaryOutline()
+
+  // 进页直接定位陕西，限制平移范围与最小缩放，避免视角漂移到省外。
+  map.fitBounds([[105.4, 31.7], [111.2, 39.6]], {
+    padding: { top: 48, right: 48, bottom: 48, left: 48 },
+    pitch: 0,
+    bearing: 0,
+    duration: 0,
+  })
+  const provinceZoom = map.getZoom()
+  map.setMinZoom(Math.max(5.8, provinceZoom - 0.25))
+  map.setMaxZoom(18)
+  map.setMaxBounds([[104.5, 30.8], [112.1, 40.5]])
+  map.on('styledata', keepShaanxiMaskOnTop)
+  raiseShaanxiStarMask(map)
+}
+
+function keepShaanxiMaskOnTop() {
+  if (map) raiseShaanxiStarMask(map)
 }
 
 function setLayerVisibility(layerId, visible) {
@@ -387,10 +457,13 @@ function updateWhlnLayers(ids = []) {
 
   setLayerVisibility(WIND_LAYER_ID, selectedIds.has('wind-resource'))
   setLayerVisibility(SOLAR_LAYER_ID, selectedIds.has('solar-resource'))
-  setLayerVisibility(TERRAIN_LAYER_ID, selectedIds.has('terrain-3d'))
+  toggleTerrain(selectedIds.has('terrain-3d'))
 
   const reorder = () => {
-    requestAnimationFrame(moveRasterOverlaysAboveTdt)
+    requestAnimationFrame(() => {
+      moveRasterOverlaysAboveTdt()
+      raiseShaanxiStarMask(map)
+    })
   }
 
   // 插件可能异步调整图层顺序；等它完成后再把栅格放回正确位置。
@@ -730,6 +803,7 @@ onUnmounted(() => {
   }
 
   if (map) {
+    map.off('styledata', keepShaanxiMaskOnTop)
     map.remove()
     map = null
   }
