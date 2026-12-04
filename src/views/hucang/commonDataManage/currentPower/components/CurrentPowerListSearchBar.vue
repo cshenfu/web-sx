@@ -32,7 +32,7 @@
                     style="width: 160px"
                     placeholder="所属区域"
                     change-on-select
-                    allowClear
+                    :allowClear="false"
                     :fieldNames="{
                         label: 'regionName',
                         value: 'regionCode',
