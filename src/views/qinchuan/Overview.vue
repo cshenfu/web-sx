@@ -2908,7 +2908,7 @@ function handleReportConfirm(payload) {
   // 每次从报告类型弹窗进入时显式设置模式和标题，避免沿用上一次向导状态。
   if (option?.key === 'proposal') {
     reportPanels.openWizard('PROJECT_PROPOSAL', project, {
-      packageType: PACKAGE_TYPE.default,
+      packageType: PACKAGE_TYPE.proposal,
       title: '一键生成项目建议书',
       maxStep: 1,
     })
@@ -3029,8 +3029,17 @@ async function handleWizardSubmit(payload) {
       return
     }
 
-    // 当前 SX 仓库尚无项目建议书专用的报告生成接口，不能把项目保存成功误报为报告生成成功。
-    ElMessage.warning('项目基本信息及投资参数已保存；项目建议书报告生成接口尚未接入，本次未创建报告记录')
+    const proposalSubmitResponse = payload?.data?.[1]?.response
+    if (proposalSubmitResponse?.code !== undefined && proposalSubmitResponse.code !== 200) {
+      ElMessage.error(proposalSubmitResponse.msg || '项目建议书生成失败')
+      return
+    }
+
+    // 项目建议书按 TJ 的两步流程提交：第一步保存项目，第二步提交项目建议书投资参数。
+    // StepThree 已调用陕西项目投资参数接口，只有接口成功后才会进入这里。
+    ElMessage.success('项目建议书生成成功')
+    generatedReportSubTab.value = 'PROJECT_PROPOSAL'
+    detailPanelTab.value = 'report'
     reportPanels.closeWizard()
     detailRefreshKey.value++
     return

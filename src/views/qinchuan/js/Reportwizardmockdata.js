@@ -6,7 +6,9 @@
 export const PACKAGE_TYPE = {
     default: 1, // 集中式
     distributedDefault: 4, // 分散式
-    baseDefault: 2, // 基地型
+    baseDefault: 5, // 基地型（与 TJ 项目类型编码一致）
+    auto: 2, // AI 找风资源
+    proposal: 3, // 项目建议书
   }
   
   // ---------------- 第一步：项目基本信息 ----------------

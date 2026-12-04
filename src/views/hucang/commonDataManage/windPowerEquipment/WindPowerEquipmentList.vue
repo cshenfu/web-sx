@@ -82,7 +82,7 @@
                   <span class="operation-btn-item is-danger" @click.stop="deleteFile(record)">删除</span>
                 </template>
                 <template v-else>
-                  <span class="operation-btn-item" @click.stop="copyFile(record)">复制到平台库</span>
+                  <span class="operation-btn-item" @click.stop="copyFile(record)">复制</span>
                 </template>
                 <span class="operation-btn-item" @click.stop="exportWtgFileFn(record)">导出wtg</span>
               </div>
@@ -143,7 +143,7 @@
       </template>
     </import-file-modal>
 
-    <el-dialog v-model="openCopyDialog" title="复制到平台库" width="440px" append-to-body destroy-on-close>
+    <el-dialog v-model="openCopyDialog" title="复制" width="440px" append-to-body destroy-on-close>
       <div class="copy-source-info">
         <p>来源：个人库</p>
         <p>所属用户：{{ currentData?.userName || '--' }}</p>
@@ -352,7 +352,7 @@ const submitCopy = async () => {
       deviceModel: copyForm.value.deviceModel.trim(),
     });
     if (res?.code === 200) {
-      ElMessage.success('复制成功，已复制到平台库');
+      ElMessage.success('复制成功，已复制');
       openCopyDialog.value = false;
       await handleSearch(equipmentListRef.value?.searchKey || {});
     } else {
