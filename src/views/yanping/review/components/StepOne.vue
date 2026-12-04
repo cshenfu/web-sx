@@ -146,6 +146,7 @@
             no-data-text="暂无风机设备"
             style="width: 100%; max-width: 360px"
             @visible-change="handleFanSelectVisible"
+            @focus="handleFanSelectFocus"
           >
             <el-option
               v-for="item in fanDeviceList"
@@ -586,15 +587,24 @@ function handleFanDropdownScroll(event) {
   }
 }
 
+function ensureFanDevicesLoaded() {
+  if (!fanDeviceList.value.length && !loadingFanDevices.value) {
+    fanDeviceKeyword.value = ''
+    void fetchFanDevices({ reset: true })
+  }
+}
+
+function handleFanSelectFocus() {
+  // 首次聚焦即加载默认机型列表，不要求用户先输入关键词
+  ensureFanDevicesLoaded()
+}
+
 async function handleFanSelectVisible(visible) {
   if (!visible) {
     detachFanDropdownScroll()
     return
   }
-  if (!fanDeviceList.value.length && !loadingFanDevices.value) {
-    fanDeviceKeyword.value = ''
-    void fetchFanDevices({ reset: true })
-  }
+  ensureFanDevicesLoaded()
   await nextTick()
   const dropdown = document.querySelector('.fan-device-select-popper .el-select-dropdown__wrap')
   if (dropdown && dropdown !== fanDropdownScrollElement) {
