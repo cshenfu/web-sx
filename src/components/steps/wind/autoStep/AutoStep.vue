@@ -367,6 +367,9 @@
         if (props.isEditing) {
             getProjectInfoByID(getAutoProjectId());
         } else {
+            // 每次新建都清除上一次风资源草稿 ID，避免误将新任务提交到旧项目。
+            sessionStorage.removeItem('windAutoProjectID');
+            sessionStorage.removeItem('windAutoUniqueIdentification');
             // 新增项目创建一个路径地址
             obsFilePath.value =
                 sessionStorage.getItem('userName') +
