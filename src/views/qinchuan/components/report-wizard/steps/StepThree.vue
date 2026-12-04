@@ -213,10 +213,11 @@ function extractSavedProjectId(response) {
 
 // 取值规则与原组件一致：调整值 > 数字默认值 > null（文字默认值交给后端计算）
 function buildParams(isDraft) {
-  const params = {
-    itemType: projectMode,
-    projectId: getProjectId(),
-  }
+  const isProposal = props.reportType === 'PROJECT_PROPOSAL'
+  const projectId = getProjectId()
+  const params = isProposal
+    ? { projectId, id: projectId }
+    : { itemType: projectMode, projectId }
 
   const list = editTableRef.value?.dataList || visibleSource.value
   list.forEach((ele) => {
@@ -229,7 +230,8 @@ function buildParams(isDraft) {
         : ele.default * 1
   })
 
-  if (isDraft) params.isDraft = true
+  // TJ 项目建议书第二步由接口路径中的 type 区分草稿/提交，不额外传 isDraft。
+  if (isDraft && !isProposal) params.isDraft = true
   params.obsPath = sessionStorage.getItem('obsFilePath')
   return params
 }

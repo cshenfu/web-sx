@@ -1121,6 +1121,12 @@ function buildProposalPayload(isDraft) {
     preferDeviceCodes: buildPreferDeviceCodes(),
     preferHubHeight: Number(form.preferHubHeight) || undefined,
     hubType: Number(form.hubType) || 0,
+    substationRatedVoltage: props.project?.substationRatedVoltage ?? null,
+    terrainType: props.project?.terrainType ?? 0,
+    isMesoscaleFile: 0,
+    mesoscalePoint: JSON.stringify([]),
+    mesoscaleFilePath: '',
+    eachHeightSpeed: null,
     obsPath: ensureProposalObsPath(),
     isDraft: Boolean(isDraft),
   }
