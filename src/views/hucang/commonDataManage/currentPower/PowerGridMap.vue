@@ -1,92 +1,72 @@
 <template>
   <div class="power-grid-page">
     <MapGL ref="mapRef" :style="satelliteStyle" @ready="onMapReady" />
+
+    <section class="power-grid-list-card">
+      <header class="power-grid-list-header">
+        <div>
+          <h3>电网现状数据</h3>
+          <p>陕西省电网数据列表与管理</p>
+        </div>
+      </header>
+      <div class="power-grid-list-content">
+        <CurrentPowerListSearchBar />
+        <AllPowerList />
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import MapGL from '@/components/MapGL.vue'
-import { satelliteStyle } from '@/views/qinchuan/js/mapConfig'
+import { satelliteStyle, shaanxiBoundary } from '@/views/qinchuan/js/mapConfig'
 import { attachSxLayers } from '@/components/site-map/attachSxLayers'
 import { addShaanxiStarMask, raiseShaanxiStarMask } from '@/utils/shaanxiStarMask'
+import CurrentPowerListSearchBar from './components/CurrentPowerListSearchBar.vue'
+import AllPowerList from './components/AllPowerList.vue'
 
-// 电网服务地址需由后端提供；未配置时不影响山西省范围底图。
+// 电网专题图层服务地址由服务端配置；列表数据使用 currentPower 现有接口。
 const POWER_INFRA_URL = ''
-const SHANXI_BOUNDARY_URL = `${import.meta.env.BASE_URL}geojson/140000.json`
-const MASK_LAYER_ID = 'shanxi-mask'
+const MASK_LAYER_ID = 'power-grid-shaanxi-mask'
 
 const mapRef = ref(null)
 let whlnPlugin = null
-let provincePromise = null
+let activeMap = null
 
-function ensureProvince() {
-  if (!provincePromise) {
-    provincePromise = fetch(SHANXI_BOUNDARY_URL)
-      .then((response) => {
-        if (!response.ok) throw new Error(`山西省界加载失败：HTTP ${response.status}`)
-        return response.json()
-      })
-      .catch((error) => {
-        provincePromise = null
-        console.error('[power-grid] 山西省界加载失败:', error)
-        return null
-      })
-  }
-  return provincePromise
+function keepMaskOnTop() {
+  if (activeMap) raiseShaanxiStarMask(activeMap, MASK_LAYER_ID)
 }
 
-function getBounds(geojson) {
-  const points = []
-  const visit = (value) => {
-    if (!Array.isArray(value)) return
-    if (typeof value[0] === 'number' && typeof value[1] === 'number') {
-      points.push(value)
-      return
-    }
-    value.forEach(visit)
-  }
-  ;(geojson?.features || []).forEach((feature) => visit(feature.geometry?.coordinates))
-  if (!points.length) return null
-  const lngs = points.map((point) => point[0])
-  const lats = points.map((point) => point[1])
-  return [
-    [Math.min(...lngs), Math.min(...lats)],
-    [Math.max(...lngs), Math.max(...lats)],
-  ]
-}
-
-async function ensureMask() {
-  const map = mapRef.value?.getMap?.()
-  if (!map) return null
-  const boundary = await ensureProvince()
-  if (!boundary) return null
-  addShaanxiStarMask(map, boundary, { layerId: MASK_LAYER_ID })
-  return boundary
-}
-
-function raiseMask() {
-  const map = mapRef.value?.getMap?.()
-  if (map) raiseShaanxiStarMask(map, MASK_LAYER_ID)
-}
-
-async function onMapReady() {
+function onMapReady() {
   const map = mapRef.value?.getMap?.()
   if (!map) return
+  activeMap = map
 
-  const boundary = await ensureMask()
-  const bounds = getBounds(boundary)
-  if (bounds) {
-    map.fitBounds(bounds, {
-      padding: { top: 48, right: 48, bottom: 48, left: 48 },
-      duration: 0,
-    })
-    map.setMinZoom(0)
-    map.setMaxBounds([
-      [bounds[0][0] - 1, bounds[0][1] - 1],
-      [bounds[1][0] + 1, bounds[1][1] + 1],
-    ])
-  }
+  // 与避让区域保持同一陕西省边界数据和初始视角。
+  mapRef.value.addPolygon({
+    id: 'power-grid-shaanxi-border',
+    geojson: shaanxiBoundary,
+    color: '#2A9FFF',
+    opacity: 0.05,
+    outlineColor: '#4fc3ff',
+    outlineWidth: 2,
+  })
+  mapRef.value.addCentroidLabels({
+    id: 'power-grid-shaanxi-labels',
+    geojson: shaanxiBoundary,
+    labelField: 'name',
+    textColor: '#FFFFFF',
+    textSize: 13,
+    haloColor: '#000000',
+    haloWidth: 1.5,
+  })
+
+  map.jumpTo({ center: [108.9, 35], zoom: 6, pitch: 0, bearing: 0 })
+  map.setMinZoom(0)
+  map.setMaxZoom(18)
+
+  addShaanxiStarMask(map, shaanxiBoundary, { layerId: MASK_LAYER_ID })
 
   try {
     whlnPlugin = attachSxLayers(map, {
@@ -97,19 +77,14 @@ async function onMapReady() {
     console.warn('[power-grid] 图层挂载失败:', error)
   }
 
-  map.on('styledata', raiseMask)
+  map.on('styledata', keepMaskOnTop)
 }
 
-onMounted(() => {
-  void ensureProvince()
-})
-
 onBeforeUnmount(() => {
+  activeMap?.off('styledata', keepMaskOnTop)
   whlnPlugin?.destroy?.()
   whlnPlugin = null
-  const map = mapRef.value?.getMap?.()
-  if (map) map.off('styledata', raiseMask)
-  provincePromise = null
+  activeMap = null
 })
 </script>
 
@@ -118,7 +93,86 @@ onBeforeUnmount(() => {
   position: relative;
   width: 100%;
   height: 100%;
+  min-height: 0;
   overflow: hidden;
   background: #f5f7fa;
+}
+
+.power-grid-list-card {
+  position: absolute;
+  z-index: 20;
+  top: 18px;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 48%);
+  min-width: 560px;
+  overflow: hidden;
+  border: 1px solid rgba(210, 224, 240, 0.9);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 12px 36px rgba(8, 28, 54, 0.2);
+  backdrop-filter: blur(14px);
+}
+
+.power-grid-list-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 12px 20px;
+  border-bottom: 1px solid #e7edf4;
+}
+
+.power-grid-list-header h3 {
+  margin: 0;
+  color: #172b43;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.power-grid-list-header p {
+  margin: 4px 0 0;
+  color: #8291a3;
+  font-size: 12px;
+}
+
+.power-grid-list-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.power-grid-list-content :deep(.current-power-search-bar) {
+  flex: 0 0 auto;
+}
+
+.power-grid-list-content :deep(.user-list) {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 16px 12px;
+}
+
+@media (max-width: 1100px) {
+  .power-grid-list-card {
+    width: min(620px, 56%);
+    min-width: 460px;
+  }
+}
+
+@media (max-width: 760px) {
+  .power-grid-list-card {
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    min-width: 0;
+    height: 58%;
+  }
 }
 </style>
