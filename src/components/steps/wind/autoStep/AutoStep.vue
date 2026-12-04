@@ -62,6 +62,7 @@
             <a-form-item label="场区坐标" name="pointType">
                 <a-radio-group v-model:value="formState.pointType" :options="pointOptions" />
             </a-form-item>
+            <p v-if="formState.pointType === 2" class="project-data-hint">已引用当前项目的场区坐标数据</p>
             <fieldPoint
                 ref="fieldPointRef"
                 :pointType="formState.pointType"
@@ -111,10 +112,11 @@
                         :options="fanLocationOptions"
                     />
                 </a-form-item>
-                <!-- 批量导入逻辑 -->
+                <p v-if="formState.fanLocation === 2" class="project-data-hint">已引用当前项目的风机点位数据</p>
+                <!-- 手动上传风机点位 -->
                 <fanPoint
                     ref="fanPointRef"
-                    v-if="formState.fanLocation"
+                    v-if="formState.fanLocation === 1"
                     :pointType="formState.pointType"
                     :handleDisabled="handleDisabled"
                     @checkFormValidateFields="checkFormValidateFieldsFan"
@@ -288,7 +290,6 @@
         selectProjectInfoById, //根据项目ID进行信息回显
     } from '@/api/modules/wind/autoStep';
     import { checkMesoscaleAndWindTowerAndRegion } from '@/api/modules/wind/secondStep';
-    import { PACKAGE_TYPE } from '@/views/qinchuan/js/Reportwizardmockdata';
     import { templatePath } from '@/assets/js/static.js';
     import { coverPoints } from '@/api/modules/wind/firstStep.js';
     import fieldPoint from '@/components/steps/components/fieldPoint/fieldPoint.vue';
@@ -298,7 +299,7 @@
     import Upload from '@/components/steps/components/upload/Upload.vue';
     import { cloneDeep } from 'lodash-es';
     import { checkRadius } from '@/api/modules/wind/secondStep';
-    import { checkPackageEffective, checkAdjustProjectIsDeductTimesByAuto } from '@/api/modules/wind/autoStep.js';
+    import { checkAdjustProjectIsDeductTimesByAuto } from '@/api/modules/wind/autoStep.js';
     
     
     import MesoscaleTip from '@/components/steps/components/MesoscaleTip.vue';
@@ -306,6 +307,18 @@
     const props = defineProps({ project: { type: Object, default: () => null }, isEditing: { type: Boolean, default: false }, autoProjectId: { type: [String, Number], default: null } });
     const emit = defineEmits(['save-draft', 'submit', 'map-data-updated']);
     const getAutoProjectId = () => props.autoProjectId || sessionStorage.getItem('windAutoProjectID') || '';
+    const projectFanPoints = ref([]);
+    const parseProjectArray = (value) => {
+        if (Array.isArray(value)) return value;
+        if (typeof value !== 'string' || !value.trim()) return [];
+        try {
+            const parsed = JSON.parse(value);
+            return Array.isArray(parsed) ? parsed : [];
+        } catch (error) {
+            console.warn('[AutoStep] 项目坐标数据解析失败:', error);
+            return [];
+        }
+    };
 
     const ossUpload = useOssUpload();
     const fieldFanDataStore = usefieldFanDataStore();
@@ -386,33 +399,53 @@
             fieldFanDataStore.boosterFile = [];
             fieldFanDataStore.uniqueIdentificationUUID = uniqueIdentification();
             if (props.project) {
-                formState.value.projectName = props.project.projectName || props.project.name || '';
-                formState.value.currentProjectCapacity = props.project.currentProjectCapacity || props.project.totalProjectCapacity || '';
-                formState.value.preferHubHeight = props.project.preferHubHeight || props.project.hubHeight || null;
-                formState.value.spareDeviceNum = props.project.spareDeviceNum ?? null;
-                const rawCoordinate = props.project.coordinate || props.project.rawProject?.coordinate;
-                if (rawCoordinate) {
-                    try {
-                        const points = Array.isArray(rawCoordinate) ? rawCoordinate : JSON.parse(rawCoordinate);
-                        if (Array.isArray(points) && points.length) {
-                            fieldFanDataStore.pointData = points;
-                            formState.value.pointType = 0;
-                            nextTick(() => {
-                                if (fieldPointRef.value) {
-                                    fieldPointRef.value.pointFileData = points;
-                                    fieldPointRef.value.pointFileList = [{ filePath: '', suffix: '', fileName: '' }];
-                                }
-                                const pointGroups = {};
-                                points.forEach((point) => {
-                                    const regionCode = point.regionCode || 1;
-                                    if (!pointGroups[regionCode]) pointGroups[regionCode] = [];
-                                    pointGroups[regionCode].push([point.latitude, point.longitude]);
-                                });
-                                eventBus.emit('uploadPoint', Object.values(pointGroups));
-                                emit('map-data-updated', { field: points });
-                            });
+                const project = props.project;
+                const rawProject = project.rawProject || {};
+                formState.value.projectName = project.projectName || project.name || '';
+                formState.value.currentProjectCapacity = project.currentProjectCapacity || project.totalProjectCapacity || '';
+                formState.value.preferHubHeight = project.preferHubHeight || project.hubHeight || null;
+                formState.value.spareDeviceNum = project.spareDeviceNum ?? null;
+
+                const points = parseProjectArray(project.coordinate ?? rawProject.coordinate);
+                if (points.length) {
+                    fieldFanDataStore.pointData = points;
+                    fieldFanDataStore.pointFile = [];
+                    formState.value.pointType = 2;
+                    pointOptions[2].disabled = false;
+                    nextTick(() => {
+                        if (fieldPointRef.value) {
+                            fieldPointRef.value.pointFileData = points;
+                            fieldPointRef.value.pointFileList = [];
                         }
-                    } catch (error) { console.warn('[AutoStep] 场区坐标回显失败:', error); }
+                        const pointGroups = {};
+                        points.forEach((point) => {
+                            const regionCode = point.regionCode || 1;
+                            if (!pointGroups[regionCode]) pointGroups[regionCode] = [];
+                            pointGroups[regionCode].push([point.latitude, point.longitude]);
+                        });
+                        eventBus.emit('uploadPoint', Object.values(pointGroups));
+                        emit('map-data-updated', {
+                            coordinate: points,
+                            windTurbinePoints: projectFanPoints.value,
+                        });
+                    });
+                }
+
+                const fanPoints = parseProjectArray(
+                    project.windTurbinePoints ??
+                    rawProject.windTurbinePoints ??
+                    project.devicePoints ??
+                    rawProject.devicePoints
+                );
+                if (fanPoints.length) {
+                    projectFanPoints.value = fanPoints;
+                    formState.value.fanLocation = 2;
+                    fanLocationOptions[2].disabled = false;
+                    eventBus.emit('uploadFan', fanPoints);
+                    emit('map-data-updated', {
+                        coordinate: points,
+                        windTurbinePoints: fanPoints,
+                    });
                 }
             }
         }
@@ -494,7 +527,12 @@
     };
     // 风机点位文件验证
     let validateFanLocation = async (_rule, value) => {
-        if (formState.value.fanLocation) {
+        if (formState.value.fanLocation === 2) {
+            return projectFanPoints.value.length
+                ? Promise.resolve()
+                : Promise.reject('当前项目暂无可引用的风机点位数据！');
+        }
+        if (formState.value.fanLocation === 1) {
             if (fieldFanDataStore.fanFile && fieldFanDataStore.fanFile.length > 0) {
                 if (fanPointRef.value && fanPointRef.value.fanPointFileInfo[0]['filePath']) {
                     return Promise.resolve();
@@ -514,6 +552,11 @@
     };
     // 场区坐标文件验证
     let validatePointType = async (_rule, value) => {
+        if (formState.value.pointType === 2) {
+            return fieldFanDataStore.pointData?.length
+                ? Promise.resolve()
+                : Promise.reject('当前项目暂无可引用的场区坐标数据！');
+        }
         if (formState.value.pointType == 0) {
             if (fieldFanDataStore.pointFile && fieldFanDataStore.pointFile.length > 0) {
                 if (
@@ -789,14 +832,9 @@
     ];
     // 场区坐标常量
     const pointOptions = [
-        {
-            label: '批量导入',
-            value: 0,
-        },
-        {
-            label: '手动录入',
-            value: 1,
-        },
+        { label: '批量导入', value: 0 },
+        { label: '手动录入', value: 1 },
+        { label: '引用项目数据', value: 2, disabled: true },
     ];
     // 场区坐标手动录入结果验证，用于控制风机点位上传disabled
     const handleDisabled = ref(false);
@@ -804,14 +842,9 @@
     const tdMapPointData = ref([]);
     // 风机点位常量
     const fanLocationOptions = [
-        {
-            label: '有',
-            value: 1,
-        },
-        {
-            label: '暂无',
-            value: 0,
-        },
+        { label: '有', value: 1 },
+        { label: '暂无', value: 0 },
+        { label: '引用项目数据', value: 2, disabled: true },
     ];
     // 表单样式变量
     const layout = {
@@ -979,29 +1012,9 @@
         // handlePointRef.value.getData();
     };
     
-    // 对齐 TJ v-softDog 的套餐检查：未购买该功能套餐时阻止提交，其余情况继续走 TJ 表单校验和保存逻辑。
-    const handleSubmitClick = async (type) => {
-        try {
-            const result = await checkPackageEffective({
-                companyId: sessionStorage.getItem('userId'),
-                itemType: PACKAGE_TYPE.auto,
-            });
-            if (result?.code !== 200) {
-                message.error(result?.msg || '套餐状态校验失败，请稍后重试');
-                return;
-            }
-            if (Number(result.data?.notInitiateType) === 2) {
-                Modal.error({
-                    title: '服务购买提示',
-                    content: '您未购买 AI 找风资源功能套餐，请联系客户经理或平台客服购买后使用。',
-                });
-                return;
-            }
-            onSubmitForm(type);
-        } catch (error) {
-            console.error('[AutoStep] 套餐状态校验失败:', error);
-            message.error('套餐状态校验失败，请稍后重试');
-        }
+    // 风资源流程不再进行套餐有效性校验，直接进入表单校验和提交。
+    const handleSubmitClick = (type) => {
+        onSubmitForm(type);
     };
 
     // 手动提交表单
@@ -1173,11 +1186,13 @@
                     : '[]', // 地形文件
             isAvoidAreasData: formState.value.isAvoidAreasData, // 是否存在避让区域 0不存在 1存在
             isCanDeployableAreaData: formState.value.isCanDeployableAreaData, // 是否存在可布机区域 0不存在 1存在
-            devicePoints: fanPointRef.value
-                ? typeof fanPointRef.value.fanPointFileData === 'string'
-                    ? fanPointRef.value.fanPointFileData
-                    : JSON.stringify(fanPointRef.value.fanPointFileData)
-                : '[]', // 风机点位数据
+            devicePoints: formState.value.fanLocation === 2
+                ? JSON.stringify(projectFanPoints.value)
+                : fanPointRef.value
+                    ? typeof fanPointRef.value.fanPointFileData === 'string'
+                        ? fanPointRef.value.fanPointFileData
+                        : JSON.stringify(fanPointRef.value.fanPointFileData)
+                    : '[]', // 风机点位数据
             deviceWindFilePath: fanPointRef.value
                 ? typeof fanPointRef.value.fanFile === 'string'
                     ? fanPointRef.value.fanFile
@@ -1199,13 +1214,13 @@
             // }),
         };
         // 是否存在风机文件
-        params.isHaveDevicePoints = params.deviceWindFilePath == '[]' ? 0 : 1;
+        params.isHaveDevicePoints = params.devicePoints == '[]' ? 0 : 1;
         // 场区坐标数据格式处理
         if (formState.value.pointType == 0) {
             // 批量导入情况
             params.coordinate = JSON.stringify(fieldPointRef.value.pointFileData);
             params.regionFilePath = JSON.stringify(fieldPointRef.value.pointFileInfo);
-        } else {
+        } else if (formState.value.pointType == 1) {
             // 手动录入情况
             let pointData = [];
             const res = await formatLatLng(
@@ -1224,6 +1239,10 @@
                     });
                 });
             params.coordinate = JSON.stringify(resultPointData);
+            params.regionFilePath = JSON.stringify([]);
+        } else {
+            // 引用项目已有的场区坐标数据。
+            params.coordinate = JSON.stringify(fieldFanDataStore.pointData || []);
             params.regionFilePath = JSON.stringify([]);
         }
         // 倾向使用的风机类型数据格式处理
@@ -1322,31 +1341,6 @@
     const clearValidateFan = () => {
         formRef.value.clearValidate('fanLocation');
     };
-    // 验证服务的有效性
-    const checkPackage = async () => {
-        let isEffective = true;
-        await checkPackageEffective({
-            companyId: sessionStorage.getItem('userId'),
-            itemType: PACKAGE_TYPE.auto, // 字符串类型 1风电可研 2光伏可研
-        }).then((res) => {
-            if (res.code == 200) {
-                sessionStorage.setItem('isInitiate', res.data.isInitiate);
-                if (res.data.isInitiate) {
-                    // 可以去创建模板
-                    isEffective = true;
-                } else {
-                    if (res.data.notInitiateType) {
-                        messageType.value = res.data.notInitiateType;
-                        TipsDialogVisible.value = true;
-                    }
-                    isEffective = false;
-                }
-            } else {
-                // isShowLoading.value = false;
-            }
-        });
-        return isEffective;
-    };
     // 验证项目是否需要扣除套餐次数
     const checkAdjustProjectIsDeductTimesByAutoEvent = async (params) => {
         const res = await checkAdjustProjectIsDeductTimesByAuto(params);
@@ -1405,11 +1399,7 @@
                     cancelText: '再考虑下',
                     onOk() {
                         // 调整项目需要先判断是否需要扣除套餐次数，如果需要扣除，要验证套餐是否有效，有效再去发送数据到后台
-                        checkPackage(PACKAGE_TYPE.auto).then((res) => {
-                            if (res) {
-                                postData(2, params);
-                            }
-                        });
+                        postData(2, params);
                     },
                     onCancel() {
                         console.log('Cancel');
