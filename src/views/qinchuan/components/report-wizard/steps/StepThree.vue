@@ -35,10 +35,12 @@ import {
   getThreeStepDynamicParam,
 } from '@/api/modules/project'
 import { PACKAGE_TYPE } from '../../../js/Reportwizardmockdata'
+import { getThreeStepDynamicParam as getTJThreeStepDynamicParam, submitThreeStepParam as submitTJThreeStepParam } from '@/api/modules/wind/threeStep'
 
 const props = defineProps({
   project: { type: Object, default: () => null },
   createProjectMode: { type: Number, default: PACKAGE_TYPE.default },
+  reportType: { type: String, default: '' },
 })
 const emit = defineEmits(['save-draft', 'submit'])
 
@@ -168,7 +170,7 @@ function getProjectId() {
 // 用后端接口覆盖默认值、范围（与原组件 onInitParam 一致）
 async function initParam() {
   try {
-    const res = await getThreeStepDynamicParam(projectMode, getProjectId())
+    const res = props.reportType === 'PROJECT_PROPOSAL' ? await getTJThreeStepDynamicParam(projectMode, getProjectId()) : await getThreeStepDynamicParam(projectMode, getProjectId())
     if (res && res.code == 200) {
       const detail = res.data?.projectDetailRespDTO || {}
       const dynamicList = res.data?.projectCostRespDTOList || []
@@ -241,7 +243,7 @@ async function submitStep(isDraft) {
 
   try {
     // type：草稿 0，提交 1
-    const response = await submitThreeStepParam(isDraft ? 0 : 1, params)
+    const response = props.reportType === 'PROJECT_PROPOSAL' ? await submitTJThreeStepParam(isDraft ? 0 : 1, params) : await submitThreeStepParam(isDraft ? 0 : 1, params)
     if (response?.code !== undefined && response.code !== 200) {
       throw new Error(response.msg || '项目保存失败')
     }

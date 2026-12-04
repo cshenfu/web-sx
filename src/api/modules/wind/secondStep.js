@@ -1,7 +1,7 @@
-import { publicService3 } from '@/api/base';
+import { publicService } from '@/api/base';
 // 校验测风塔文件数据
 export async function checkWindTowerFileData(data) {
-    return await publicService3.post('/web/project/checkWindFileData', data,{__isModifyHeader:true});
+    return await publicService.post('/web/project/checkWindFileData', data,{__isModifyHeader:true});
 }
 // 校验测风塔csv文件格式数据
 export async function checkWindTowerFileCsvData(data) {

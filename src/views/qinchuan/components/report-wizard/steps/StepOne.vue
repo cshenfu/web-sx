@@ -238,6 +238,7 @@ import { formatKMLFileEvent } from '@/utils/formatKMLFile'
 import { useOssUpload } from '@/components/ossClient/index'
 import { PACKAGE_TYPE } from '@/views/qinchuan/js/Reportwizardmockdata'
 import * as newApi from '@/api/modules/project'
+import { saveFormData as saveProposalStepOne, uniqueIdentification as createProposalUniqueIdentification } from '@/api/modules/wind/proposalStep'
 import { getPageList } from '@/api/modules/project'
 import { pageReport } from '@/api/modules/aiProject'
 import { createZNPSReport } from '@/api/modules/report'
@@ -247,9 +248,11 @@ const props = defineProps({
   createProjectMode: { type: Number, default: PACKAGE_TYPE.default },
   initialProjectName: { type: String, default: '' },
   project: { type: Object, default: () => null },
+  reportType: { type: String, default: '' },
 })
 
 const uniqueIdentification = computed(() => props.project?.uniqueIdentification || 'report-step-one-' + (props.project?.id || 'new'))
+const proposalUniqueIdentification = createProposalUniqueIdentification()
 const emit = defineEmits(['save-draft', 'next', 'project-selected', 'map-data-updated', 'report-data-loaded'])
 
 // ================= 💡 选择项目与报告逻辑 =================
@@ -1085,6 +1088,44 @@ function buildPayload(isDraft) {
   return { editProjectWindReqDTO: removeUndefined(editProjectWindReqDTO), sxProjectId: toProjectId(project.sxProjectId ?? project.id) }
 }
 
+let proposalObsPath = ''
+function ensureProposalObsPath() {
+  if (proposalObsPath) return proposalObsPath
+  const userName = sessionStorage.getItem('userName') || 'sx-user'
+  const random = Math.floor(Math.random() * 900000) + 100000
+  proposalObsPath = `${userName}/zdbj/pro-${random}/${Date.now()}${Math.floor(Math.random() * 900000) + 100000}/od/`
+  sessionStorage.setItem('obsFilePath', proposalObsPath)
+  return proposalObsPath
+}
+
+function buildProposalPayload(isDraft) {
+  const field = getSelectedData('field')
+  const projectName = String(form.projectName || props.initialProjectName || '').trim()
+  const normalizedName = projectName && !/(项目|工程)$/.test(projectName) ? projectName + '工程' : projectName
+  return {
+    proposalStep: 1,
+    step: 1,
+    projectAdjustOneStepFlag: true,
+    projectAdjustFlag: false,
+    uniqueIdentification: proposalUniqueIdentification,
+    projectName: normalizedName,
+    totalProjectCapacity: Number(form.totalProjectCapacity || form.currentProjectCapacity) || 0,
+    currentProjectCapacity: Number(form.currentProjectCapacity) || 0,
+    energyStorage: Number(form.energyStorage),
+    rentalUnitPrice: Number(form.energyStorage) === 2 ? Number(form.rentalUnitPrice) || 0 : 0,
+    rentalPayType: Number(form.energyStorage) === 2 ? Number(form.rentalPayType) : undefined,
+    capacityProportion: Number(form.energyStorage) !== 3 ? Number(form.capacityProportion) || 0 : 0,
+    storageHours: Number(form.energyStorage) !== 3 ? Number(form.storageHours) || 0 : 0,
+    coordinate: serialize(field.points || []),
+    regionFilePath: serialize(field.files || []),
+    preferDeviceCodes: buildPreferDeviceCodes(),
+    preferHubHeight: Number(form.preferHubHeight) || undefined,
+    hubType: Number(form.hubType) || 0,
+    obsPath: ensureProposalObsPath(),
+    isDraft: Boolean(isDraft),
+  }
+}
+
 function removeUndefined(object) { return Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined)) }
 function extractSavedProjectId(response) {
   const candidates = [response?.data?.id, response?.data?.projectId, response?.data?.editProjectWindReqDTO?.id, response?.result?.id, response?.id, response?.data]
@@ -1104,11 +1145,12 @@ async function submitStep(isDraft) {
   submitting.value = true
   submitMode.value = isDraft ? 'draft' : 'next'
   submitError.value = ''
-  const payload = buildPayload(isDraft)
+  const isProposalMode = props.reportType === 'PROJECT_PROPOSAL'
+  const payload = isProposalMode ? buildProposalPayload(isDraft) : buildPayload(isDraft)
   console.log(payload,"ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd")
 
   try {
-    const response = await newApi.saveUpdateProject(payload)
+    const response = isProposalMode ? await saveProposalStepOne(payload) : await newApi.saveUpdateProject(payload)
     if (response?.code !== undefined && response.code !== 200) { throw new Error(response.msg || '项目保存失败') }
     const savedProjectId = extractSavedProjectId(response)
 
