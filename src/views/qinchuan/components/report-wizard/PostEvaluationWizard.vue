@@ -258,7 +258,7 @@
         :is-dashboard="false"
         :fly-to-on-load="false"
         :view-controls="true"
-        view-controls-position="bottom-left"
+        view-controls-position="top-left"
         :style="satelliteStyle"
         @ready="onMapReady"
       />
