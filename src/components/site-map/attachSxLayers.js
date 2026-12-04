@@ -121,6 +121,10 @@ function applySourcePatches(config) {
 // 内部工具
 // ============================================================
 
+function showWhlnLcUi() {
+  document.getElementById(HIDE_STYLE_ID)?.remove()
+}
+
 function hideWhlnLcUi() {
   if (document.getElementById(HIDE_STYLE_ID)) return
   const style = document.createElement('style')
