@@ -2915,6 +2915,15 @@ function handleReportConfirm(payload) {
     return
   }
 
+  if (option?.key === 'auto') {
+    reportPanels.openWizard('AUTO_WIND_RESOURCE', project, {
+      packageType: PACKAGE_TYPE.auto,
+      title: 'AI 找风资源',
+      maxStep: 0,
+    })
+    return
+  }
+
   if (option?.key === 'postEval') {
     reportPanels.openWizard('POST_EVALUATION', project, {
       title: '一键生成后评价报告',
@@ -2973,6 +2982,18 @@ async function handleWizardSubmit(payload) {
 
   if (subTab === 'POST_EVALUATION') {
     ElMessage.info('后评价报告生成接口尚未接入，表单数据已提交到前端')
+    return
+  }
+
+  if (subTab === 'AUTO_WIND_RESOURCE') {
+    const response = payload?.data?.[0]?.response
+    if (response?.code !== undefined && response.code !== 200) {
+      ElMessage.error(response.msg || '风资源创建失败')
+      return
+    }
+    ElMessage.success('风资源项目创建成功')
+    reportPanels.closeWizard()
+    detailRefreshKey.value++
     return
   }
 

@@ -23,3 +23,10 @@ export async function selectProjectInfoById(data) {
 export async function getSimpleCapacityList() {
   return publicService.get('/web/device/simple-capacity-list');
 }
+
+export async function checkPackageEffective(data) {
+  return publicService.post('/web/package/checkPackageEffectiveByUserId', data);
+}
+export async function checkAdjustProjectIsDeductTimesByAuto(data) {
+  return publicService.post('/web/project/auto/checkTriggerDeductionAutoProject', data);
+}

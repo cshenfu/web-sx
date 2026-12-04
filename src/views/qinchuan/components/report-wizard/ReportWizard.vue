@@ -29,8 +29,14 @@
       <div class="panel-body" v-show="!isCollapsed">
         <el-scrollbar>
           <div class="form-wrapper">
+            <AutoStep
+              v-if="activeStep?.key === 'basic' && reportType === 'AUTO_WIND_RESOURCE'"
+              :project="workingProject"
+              @save-draft="handleAutoSaveDraft"
+              @submit="handleAutoSubmit"
+            />
             <StepOne
-              v-if="activeStep?.key === 'basic'"
+              v-else-if="activeStep?.key === 'basic'"
               :create-project-mode="createProjectMode"
               :initial-project-name="resolvedProjectName"
               :project="workingProject"
@@ -98,6 +104,7 @@ import { Back, ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import StepOne from './steps/StepOne.vue'
 import StepTwo from './steps/StepTwo.vue'
 import StepThree from './steps/StepThree.vue'
+import AutoStep from '@/components/steps/wind/autoStep/AutoStep.vue'
 import { PACKAGE_TYPE } from '../../js/Reportwizardmockdata'
 
 import MapGL from '@/components/MapGL.vue'
@@ -130,7 +137,7 @@ const steps = [
 // 不同报告走各自的业务步骤：项目建议书 = 基本信息 + 投资设置；可研报告 = 仅基本信息。
 const visibleSteps = computed(() => {
   if (props.reportType === 'PROJECT_PROPOSAL') return [steps[0], steps[2]]
-  if (props.reportType === 'FEASIBILITY_STUDY') return [steps[0]]
+  if (props.reportType === 'FEASIBILITY_STUDY' || props.reportType === 'AUTO_WIND_RESOURCE') return [steps[0]]
   return steps.slice(0, Math.min(props.maxStep, steps.length - 1) + 1)
 })
 const currentStep = ref(0)
@@ -179,6 +186,7 @@ const modeLabel = computed(() => {
 
 const titleText = computed(() => {
   if (props.title) return props.title
+  if (props.reportType === 'AUTO_WIND_RESOURCE') return 'AI 找风资源'
   return `一键生成风电场可行性研究报告（${modeLabel.value}）`
 })
 
@@ -440,6 +448,15 @@ function handleSubmit(data) {
   collectedData.value[currentStep.value] = data
   updateWorkingProject(data)
   emit('submit', { data: { ...collectedData.value }, project: workingProject.value })
+}
+
+function handleAutoSaveDraft(data) {
+  emit('save-draft', { step: 0, data: { autoWindResource: data }, project: workingProject.value })
+}
+
+function handleAutoSubmit(data) {
+  workingProject.value = { ...workingProject.value, autoProjectId: data?.savedProjectId || '' }
+  emit('submit', { data: [data], project: workingProject.value })
 }
 
 function updateWorkingProject(data) {

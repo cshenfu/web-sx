@@ -1,0 +1,372 @@
+$primary-color: var(--theme);
+$primary-light-color: var(--theme-light);
+$illustrate-color: #7C8294;
+
+.frist-step-form {
+    width: 820px;
+    margin: 0 auto;
+
+    :deep(.ant-form-item .ant-form-item-label >label::after) {
+        display: none;
+    }
+
+    :deep(.self-input-width .ant-form-item-control-input) {
+        width: 100% !important;
+    }
+
+    :deep(.ant-form-item .ant-form-item-control-input) {
+        width: 340px;
+    }
+
+    :deep(.ant-input-number-input) {
+        font-size: 14px;
+    }
+
+    :deep(.ant-select-selection-item) {
+        font-size: 14px;
+    }
+
+    .flex-horizontal {
+        display: flex;
+        align-items: center;
+
+        >div {
+            height: 20px;
+            display: flex;
+            align-items: center;
+            margin: 0 20px 0 0;
+
+            a {
+                color: $primary-color;
+            }
+
+            .upload-file {
+                cursor: pointer;
+
+                span {
+                    display: flex;
+                    align-items: center;
+                    color: $primary-color;
+                }
+            }
+        }
+    }
+
+    .left-indent {
+        margin-bottom: 20px;
+        margin-top: -10px;
+        overflow: hidden;
+
+        label {
+            white-space: nowrap;
+            margin-right: 16px;
+
+            &.required-icon {
+                position: relative;
+
+                &::after {
+                    margin-inline-end: 4px;
+                    color: #ff4d4f;
+                    font-size: 14px;
+                    line-height: 26px;
+                    content: "*";
+                    float: left;
+                }
+            }
+        }
+
+        p {
+            &.form-item-p {
+                margin-top: 20px;
+                display: flex;
+                align-items: center;
+            }
+        }
+
+        .auto-form-item {
+            :deep(.ant-form-item-label) {
+                width: auto !important;
+            }
+        }
+    }
+
+    .left-deep-indent {
+        padding-left: 100px;
+    }
+
+    .line-download {
+        margin: 0;
+
+        a {
+            color: $primary-color;
+            margin-left: 5px;
+        }
+
+    }
+
+    // 其他类型输入框样式
+    .special-input {
+        width: 260px;
+    }
+
+    .special-select {
+        width: 190px;
+    }
+
+    .line-break {
+        height: 1px;
+        background: #E8EBF6;
+        margin-bottom: 32px;
+    }
+
+    .illustrate {
+        color: $illustrate-color;
+        font-size: 12px;
+    }
+
+    .form-item-illustrate {
+        color: $illustrate-color;
+        font-size: 12px;
+        padding-top: 10px;
+        display: flex;
+
+        >span {
+            flex: 1;
+
+            &:first-child {
+                flex: none;
+                width: 40px;
+            }
+        }
+    }
+
+    .show-more {
+        width: 240px;
+        height: 30px;
+        margin: 0 auto 40px auto;
+        border-radius: 15px;
+        border: 1px solid $primary-color;
+        color: $primary-color;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        cursor: pointer;
+
+        span {
+            margin-right: 4px;
+        }
+
+        .show-more-illustrate {
+            position: absolute;
+            width: 172px;
+            height: 84px;
+            display: flex;
+            background: url(@/assets/img/step/first-step/show-more-illustrate.png) no-repeat;
+            background-size: 172px 84px;
+            background-position: left top;
+            align-items: flex-start;
+            right: -170px;
+            top: -40px;
+            color: #363B4D;
+            font-size: 12px;
+            padding: 22px 20px 22px 28px;
+
+            i {
+                flex: none;
+                width: 14px;
+                height: 14px;
+                border-radius: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: $primary-color;
+                color: #ffffff;
+                font-style: normal;
+                margin-right: 5px;
+                margin-top: 3px;
+                font-size: 10px;
+            }
+        }
+    }
+
+    .retract-more {
+        width: 240px;
+        height: 30px;
+        margin: 0 auto 40px auto;
+        border-radius: 15px;
+        background: #F5F6F9;
+        color: #363B4D;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        cursor: pointer;
+        transition: all linear 0.2s;
+
+        &:hover {
+            background: #E5F0EF;
+        }
+
+        span {
+            margin-right: 4px;
+        }
+
+    }
+
+    .retract-icon {
+        color: #363B4D;
+        transform: rotate(180deg);
+    }
+
+    .handle-submit-group {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding-bottom: 97px;
+
+        button {
+            width: 200px;
+            height: 44px;
+            border-radius: 4px;
+            border: 2px solid #036b64;
+            background: #ffffff;
+            color: #036b64;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+
+            &.step-next {
+                box-shadow: 0px 5px 18px 0px #9ac4c1;
+                background: linear-gradient(90deg, #3fafa8 0%, #036b64 100%);
+                border: none;
+                color: #ffffff;
+                margin-left: 24px;
+            }
+        }
+    }
+
+    .booster-list {
+        .booster-list-item {
+            width: 50%;
+            flex: 1;
+
+            // margin-right: 20px;
+            :deep(.ant-input-number-affix-wrapper) {
+                width: 100% !important;
+            }
+
+            :deep(.ant-form-item-control-input) {
+                width: 100% !important;
+            }
+
+            &:last-child {
+                margin-left: 20px;
+            }
+        }
+    }
+
+    .handle-point-content {
+        margin-bottom: 20px;
+    }
+
+    .position-margin {
+        margin-top: 5px;
+    }
+
+    .error-info-title {
+        font-size: 12px;
+        color: #7C8294;
+        padding: 16px 0 12px 0;
+    }
+
+    .error-info-list {
+        li {
+            font-size: 12px;
+            color: #363B4D;
+            border: 1px solid #E4E6EE;
+            border-bottom: none;
+            padding: 10px 12px;
+
+            &:last-child {
+                border-bottom: 1px solid #E4E6EE;
+            }
+        }
+    }
+}
+
+.handle-point-control-other {
+    background-color: $primary-light-color;
+    border-radius: 20px;
+    margin-right: 5px;
+
+    i {
+        cursor: pointer;
+        display: inline-block;
+        text-align: center;
+        font-style: normal;
+        line-height: 20px;
+        font-size: 12px;
+        width: 20px;
+        height: 20px;
+        margin-right: 5px;
+        border-radius: 100%;
+
+        &.active {
+            background: #036b64;
+            color: #ffffff;
+        }
+
+        &:last-child {
+            margin-right: 0;
+        }
+    }
+}
+
+.handle-point-component {
+    margin-top: 12px;
+
+    :deep(.ant-form-item) {
+        .ant-input-number-affix-wrapper {
+            border-radius: 4px 0 0 4px;
+        }
+
+        &:nth-child(2n) {
+            .ant-input-number-affix-wrapper {
+                border-radius: 0 4px 4px 0;
+                border-left: none;
+            }
+        }
+    }
+}
+.custom-btn {
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 8px;
+    &:first-child {
+        margin-right: 10px;
+    }
+    span {
+        // margin-left: 6px;
+        color: $primary-color;
+        line-height: 20px;
+    }
+    a {
+        color: #363b4d;
+    }
+}
+.custom-bable {
+    display: flex;
+    >span {
+        margin-right: 8px;
+    }
+}
+:deep(.mesocale-file-label .ant-form-show-help) {
+    margin-top: -12px;
+}

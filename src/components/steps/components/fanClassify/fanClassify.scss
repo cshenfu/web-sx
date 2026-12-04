@@ -1,0 +1,83 @@
+$primary-color: #036B64;
+
+:deep(.ant-select-selector) {
+    box-shadow: none !important;
+}
+:deep(.ant-input-number-input) {
+    font-size: 14px;
+}
+#custom-validation_fanClassify{
+    font-size: 15px;
+}
+
+.fan-classify-components {
+    width: 400px;
+    padding-top: 5px;
+    :deep(.ant-form-item-control-input) {
+        // width: 400px !important;
+    }
+    
+}
+.handleComponent{
+    .handle-item {
+        margin-top: 10px;
+        width: 400px;
+    }
+}
+.flex-horizontal {
+    display: flex;
+    align-items: center;
+    // margin-bottom: 16px;
+    position: relative;
+    .data-source-type {
+        margin-right: 20px;
+    }
+    .cursor-point-components{
+        position: absolute;
+        right: -240px;
+        width: 100px;
+        .cursor-point {
+            cursor: pointer;
+            margin-left: 12px;
+            display: inline-block;
+            padding-top: 4px;
+        }
+    }
+    >span {
+        display: flex;
+        align-items: center;
+
+        &.float-left {
+            margin-left: 20px;
+        }
+
+        label {
+            white-space: nowrap;
+            margin-right: 15px;
+        }
+    }
+}
+
+.item-illustrate {
+    color: #7C8294;
+    font-size: 12px;
+    text-align: right;
+    margin-top: 5px;
+    margin-bottom: 10px;
+
+    span {
+        color: $primary-color;
+        cursor: pointer;
+
+        &.disable {
+            color: #7C8294;
+            cursor: not-allowed;
+        }
+    }
+}
+.fan-classify-tips{
+    width: 380px;
+    font-size: 12px;
+    color: #7C8294;
+    margin: 8px 0;
+}
