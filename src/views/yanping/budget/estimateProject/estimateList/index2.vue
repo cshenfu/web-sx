@@ -203,8 +203,13 @@
                             <div class="bi-date-compound">
                                 <a-date-picker
                                     v-model:value="basicInfoForm.compilationDate"
+                                    :locale="zhCN"
+                                    format="YYYY年MM月DD日"
                                     placeholder="请选择年/月/日"
+                                    :get-popup-container="(trigger) => trigger.ownerDocument.body"
+                                    :popup-style="{ zIndex: 3000 }"
                                     style="flex: 1; min-width: 0"
+                                    @change="handleCompilationDateChange"
                                 />
                                 <span class="bi-date-sep">建设期</span>
                                 <a-input
@@ -850,6 +855,7 @@
     import addPriceVue from './addPrice.vue';
     import replacePrice from './replacePrice.vue';
     import dayjs from 'dayjs';
+    import zhCN from 'ant-design-vue/es/date-picker/locale/zh_CN';
     import {
         getConstructionServiceTree,
         saveConstructionServiceTree,
@@ -1381,6 +1387,11 @@ const hideIfZero = (text) => (text === 0 || text === '0') ? '' : text;
         overallManualCoeff:   '1.0',
         overallMachineCoeff:  '1.0',
     });
+
+    // 日期选择结果显式写回表单，避免部署环境下仅关闭面板却未更新表单值
+    const handleCompilationDateChange = (date) => {
+        basicInfoForm.compilationDate = date || null;
+    };
 
     // 必填字段定义
     const BASIC_INFO_REQUIRED = [
