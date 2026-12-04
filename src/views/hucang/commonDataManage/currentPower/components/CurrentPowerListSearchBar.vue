@@ -140,7 +140,7 @@ const resetSearch = async () => {
     searchKey.rangeType = 0;
     searchKey.source = source;
     searchKey.status = null;
-    searchKey.areaCode = ['610000'];
+    searchKey.areaCode = [areaCodeData.value[0]?.regionCode || '610000'];
     areaCodeOptions.value = filterAreaInfo(0, areaCodeData.value);
     mitt.emit('resetSearch', searchKey);
 };
@@ -169,7 +169,7 @@ onMounted(async () => {
         if (res.code === 200) {
             areaCodeData.value = (res.data?.subList || []).filter((item) => String(item.regionCode) === '610000');
             areaCodeOptions.value = filterAreaInfo(0, areaCodeData.value);
-            searchKey.areaCode = ['610000'];
+            searchKey.areaCode = [areaCodeData.value[0]?.regionCode || '610000'];
         }
     } catch (e) {
         console.log(e);
