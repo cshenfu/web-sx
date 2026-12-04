@@ -376,11 +376,17 @@
                 getProjectRandom() +
                 '/od/';
             sessionStorage.setItem('obsFilePath', obsFilePath.value);
-            // 新增情况下，直接生成一个新的唯一标识
+            // 新建风资源任务时清空上一次组件残留的点位状态。
+            fieldFanDataStore.pointData = [];
+            fieldFanDataStore.pointFile = [];
+            fieldFanDataStore.fanFile = [];
+            fieldFanDataStore.boosterFile = [];
             fieldFanDataStore.uniqueIdentificationUUID = uniqueIdentification();
             if (props.project) {
                 formState.value.projectName = props.project.projectName || props.project.name || '';
                 formState.value.currentProjectCapacity = props.project.currentProjectCapacity || props.project.totalProjectCapacity || '';
+                formState.value.preferHubHeight = props.project.preferHubHeight || props.project.hubHeight || null;
+                formState.value.spareDeviceNum = props.project.spareDeviceNum ?? null;
                 const rawCoordinate = props.project.coordinate || props.project.rawProject?.coordinate;
                 if (rawCoordinate) {
                     try {
