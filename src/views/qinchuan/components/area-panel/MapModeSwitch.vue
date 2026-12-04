@@ -17,7 +17,7 @@
       @click="$emit('update:modelValue', 'list')"
     >
       <svg viewBox="0 0 16 16" class="mode-icon"><path d="M3 4.5h10M3 8h10M3 11.5h10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-      项目列表
+      {{ listLabel }}
     </button>
   </div>
 </template>
@@ -25,6 +25,7 @@
 <script setup>
 defineProps({
   modelValue: { type: String, default: 'map' }, // 'map' | 'list'
+  listLabel: { type: String, default: '项目列表' },
 })
 
 defineEmits(['update:modelValue'])
