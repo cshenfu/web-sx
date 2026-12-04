@@ -201,7 +201,7 @@ const getTableData = async (val) => {
 };
 
 const getRowData = (row) => {
-    router.push({ path: '/currentPower/detail', query: { id: row.id } });
+    router.push({ path: '/hucang/currentPower/detail', query: { id: row.id } });
 };
 
 const changePage = (val) => {
@@ -214,7 +214,7 @@ const openTipsPowerModal = ref(false);
 const tipTitle = ref('');
 
 const editFile = (val) => {
-    router.push({ path: '/currentPower/add', query: { id: val.id } });
+    router.push({ path: '/hucang/currentPower/add', query: { id: val.id } });
 };
 const deleteFile = (val) => {
     chooseFileDetail.value = val;
