@@ -60,7 +60,8 @@ const SOURCE_PATCH_OVERRIDE = {
  * @returns {object} 插件句柄
  */
 export function attachSxLayers(map, options = {}) {
-  hideWhlnLcUi()
+  if (options.hideUi === false) showWhlnLcUi()
+  else hideWhlnLcUi()
 
   // 1. 生成配置（含占位符替换 + 电网处理）
   const config = createSxLayerConfig({ powerInfraUrl: options.powerInfraUrl })
@@ -76,12 +77,12 @@ export function attachSxLayers(map, options = {}) {
   // 4. 挂载
   const plugin = attachLayerControl(map, {
     beforeId: SX_OVERLAY_ANCHOR_ID,
-    placement: 'control',
-    position: 'bottom-left',
-    showLayerDetail: false,
+    placement: options.placement || 'control',
+    position: options.position || 'bottom-left',
+    showLayerDetail: options.showLayerDetail ?? false,
     config,
     endpoints: { tiandituKey: TIANDITU_KEY },
-    initialVisibleIds,
+    ...(Array.isArray(options.initialVisibleIds) ? { initialVisibleIds } : {}),
   })
 
   // 5. 接管 setVisibleIds
@@ -120,6 +121,10 @@ function applySourcePatches(config) {
 // ============================================================
 // 内部工具
 // ============================================================
+
+function showWhlnLcUi() {
+  document.getElementById(HIDE_STYLE_ID)?.remove()
+}
 
 function hideWhlnLcUi() {
   if (document.getElementById(HIDE_STYLE_ID)) return
