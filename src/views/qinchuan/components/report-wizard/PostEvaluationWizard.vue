@@ -106,22 +106,33 @@
             <div class="form-row fan-model-row">
               <label class="upload-label required">风机型号</label>
               <div class="paired-fields model-fields">
-              <el-select v-model="form.turbineModelType" class="model-type-select">
-                <el-option label="平台机型库" value="platform" />
-                <el-option label="自定义型号" value="custom" />
-              </el-select>
               <el-select
-                v-if="form.turbineModelType === 'platform'"
-                v-model="form.turbineModel"
-                filterable
-                allow-create
-                default-first-option
-                placeholder="请选择"
+                v-model="form.deviceCode"
                 class="model-value-select"
+                popper-class="post-evaluation-fan-select-popper"
+                filterable
+                remote
+                clearable
+                reserve-keyword
+                :remote-method="searchFanDevices"
+                :loading="loadingFanDevices"
+                placeholder="请输入或选择风机型号"
+                no-match-text="没有找到匹配的风机设备"
+                no-data-text="暂无风机设备"
+                @change="handleFanDeviceChange"
+                @focus="handleFanSelectFocus"
+                @visible-change="handleFanSelectVisible"
               >
-                <el-option v-for="item in turbineModelOptions" :key="item.value" :label="item.label" :value="item.value" />
+                <el-option
+                  v-for="item in fanDeviceList"
+                  :key="item.id || item.deviceCode"
+                  :label="`${item.deviceModel}（${item.ratedPower}kW）${item.manufacturer ? ' - ' + item.manufacturer : ''}`"
+                  :value="item.deviceCode"
+                />
+                <div v-if="fanDeviceList.length && fanDeviceHasMore" class="fan-device-load-more">
+                  {{ loadingFanDevices ? '正在加载…' : '滚动到底部加载更多' }}
+                </div>
               </el-select>
-              <el-input v-else v-model="form.turbineModel" placeholder="请输入风机型号" class="model-value-select" />
               </div>
             </div>
             <div class="form-row capacity-row">
@@ -264,7 +275,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, onBeforeUnmount, nextTick, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft, ArrowRight, Back, Document, FolderOpened, InfoFilled, Location } from '@element-plus/icons-vue'
 import PostEvaluationUpload from './PostEvaluationUpload.vue'
@@ -273,11 +284,11 @@ import fengjiIcon from '@/assets/img/mapIcon/fengji.png'
 import { ICON_SIZE_WIND } from '@/components/site-map/iconSize.js'
 import { satelliteStyle } from '../../js/mapConfig'
 import { getPageList } from '@/api/modules/project'
+import { getwindPowerList } from '@/api/modules/windPower.js'
 import { useOssUpload } from '@/components/ossClient/index'
 import { validatePostEvaluationFile, validateScadaFolder, readExcel } from './postEvaluationValidator'
 import {
   POST_EVALUATION_UPLOAD_KEYS,
-  POST_EVALUATION_TURBINE_MODELS,
   POST_EVALUATION_SCADA_EXAMPLE_FILES,
   POST_EVALUATION_TEMPLATE_FILES,
 } from './postEvaluationConfig'
@@ -302,8 +313,17 @@ const showScadaExample = ref(false)
 const fileValidation = reactive({})
 const intervalMonths = ref([])
 const scadaExampleFiles = POST_EVALUATION_SCADA_EXAMPLE_FILES
-const turbineModelOptions = POST_EVALUATION_TURBINE_MODELS
-const form = reactive({ turbineModelType: 'platform', turbineModel: '', kOperator: '>', kValue: '98' })
+const fanDeviceList = ref([])
+const loadingFanDevices = ref(false)
+const fanDeviceHasMore = ref(true)
+const fanDevicePage = ref(1)
+const fanDevicePageSize = 20
+const fanDeviceTotal = ref(0)
+const fanDeviceKeyword = ref('')
+const form = reactive({ turbineModel: '', deviceCode: '', deviceCapacity: 0, kOperator: '>', kValue: '98' })
+let fanSearchTimer = null
+let fanRequestSequence = 0
+let fanDropdownScrollElement = null
 
 const uploadKeys = POST_EVALUATION_UPLOAD_KEYS
 const uploads = reactive(Object.fromEntries(uploadKeys.map(key => [key, null])))
@@ -318,9 +338,8 @@ const hasMapGeometry = computed(() => {
 const buildCapacity = computed(() => {
   const project = selectedProject.value || {}
   const fans = project.windTurbinePoints || project.rawProject?.windTurbinePoints || []
-  const model = turbineModelOptions.find(item => item.value === form.turbineModel)
-  if (!fans.length || !model) return ''
-  const value = fans.length * model.capacity
+  if (!fans.length || !Number(form.deviceCapacity)) return ''
+  const value = fans.length * Number(form.deviceCapacity)
   return Number.isInteger(value) ? String(value) : value.toFixed(2)
 })
 const folderSummary = computed(() => {
@@ -339,7 +358,11 @@ watch(() => props.project, value => {
   }
 }, { immediate: true, deep: true })
 
-onMounted(() => searchProjects(''))
+onMounted(() => {
+  searchProjects('')
+  // 进入页面后预加载第一页机型，首次点击下拉框即可看到默认数据
+  ensureFanDevicesLoaded()
+})
 
 async function searchProjects(keyword = '') {
   loadingProjects.value = true
@@ -362,6 +385,105 @@ async function searchProjects(keyword = '') {
 function handleProjectChange(id) {
   selectedProject.value = projectOptions.value.find(item => String(item.id) === String(id)) || null
   renderProjectOnMap()
+}
+
+function handleFanDeviceChange(deviceCode) {
+  const device = fanDeviceList.value.find(item => String(item.deviceCode) === String(deviceCode))
+  form.deviceCode = device?.deviceCode || ''
+  form.turbineModel = device?.deviceModel || ''
+  form.deviceCapacity = Number(device?.deviceCapacity ?? 0)
+}
+
+async function fetchFanDevices({ reset = false } = {}) {
+  if (loadingFanDevices.value && !reset) return
+  if (!reset && !fanDeviceHasMore.value) return
+  const requestId = ++fanRequestSequence
+  const pageNo = reset ? 1 : fanDevicePage.value
+  if (reset) {
+    fanDeviceList.value = []
+    fanDevicePage.value = 1
+    fanDeviceHasMore.value = true
+    fanDeviceTotal.value = 0
+  }
+  loadingFanDevices.value = true
+  try {
+    const res = await getwindPowerList({
+      source: 1,
+      pageNo,
+      pageSize: fanDevicePageSize,
+      deviceModel: fanDeviceKeyword.value.trim(),
+    })
+    if (requestId !== fanRequestSequence) return
+    if (res?.code !== 200) throw new Error(res?.msg || '获取风机库数据失败')
+    const data = res.data || {}
+    const list = (data.list || []).filter(item => item?.deviceModel && item?.deviceCode)
+    const merged = reset ? list : [...fanDeviceList.value, ...list]
+    const unique = new Map()
+    merged.forEach(item => unique.set(String(item.deviceCode), item))
+    fanDeviceList.value = [...unique.values()]
+    fanDeviceTotal.value = Number(data.total) || 0
+    fanDevicePage.value = pageNo + 1
+    fanDeviceHasMore.value = list.length >= fanDevicePageSize &&
+      (fanDeviceTotal.value ? fanDeviceList.value.length < fanDeviceTotal.value : true)
+    if (form.deviceCode && !fanDeviceList.value.some(item => String(item.deviceCode) === String(form.deviceCode))) {
+      // 编辑回显时保留已选值，后续搜索仍可重新加载其详情
+    }
+  } catch (error) {
+    if (requestId !== fanRequestSequence) return
+    console.error('[后评价] 加载风机库失败:', error)
+    ElMessage.error(error?.message || '风机型号加载失败')
+  } finally {
+    if (requestId === fanRequestSequence) loadingFanDevices.value = false
+  }
+}
+
+function searchFanDevices(keyword = '') {
+  if (fanSearchTimer) clearTimeout(fanSearchTimer)
+  fanSearchTimer = setTimeout(() => {
+    const normalized = String(keyword || '').trim()
+    if (normalized === fanDeviceKeyword.value) return
+    fanDeviceKeyword.value = normalized
+    void fetchFanDevices({ reset: true })
+  }, 250)
+}
+
+function ensureFanDevicesLoaded() {
+  if (!fanDeviceList.value.length && !loadingFanDevices.value) {
+    fanDeviceKeyword.value = ''
+    void fetchFanDevices({ reset: true })
+  }
+}
+
+function handleFanSelectFocus() {
+  ensureFanDevicesLoaded()
+}
+
+async function handleFanSelectVisible(visible) {
+  if (!visible) {
+    detachFanDropdownScroll()
+    return
+  }
+  ensureFanDevicesLoaded()
+  await nextTick()
+  const dropdown = document.querySelector('.post-evaluation-fan-select-popper .el-select-dropdown__wrap')
+  if (dropdown && dropdown !== fanDropdownScrollElement) {
+    detachFanDropdownScroll()
+    fanDropdownScrollElement = dropdown
+    fanDropdownScrollElement.addEventListener('scroll', handleFanDropdownScroll, { passive: true })
+  }
+}
+
+function handleFanDropdownScroll(event) {
+  const target = event.target
+  if (!target || loadingFanDevices.value || !fanDeviceHasMore.value) return
+  if (target.scrollTop + target.clientHeight >= target.scrollHeight - 40) void fetchFanDevices()
+}
+
+function detachFanDropdownScroll() {
+  if (fanDropdownScrollElement) {
+    fanDropdownScrollElement.removeEventListener('scroll', handleFanDropdownScroll)
+    fanDropdownScrollElement = null
+  }
 }
 
 function onMapReady() {
@@ -560,6 +682,11 @@ function handleStart() {
     scadaFolderFiles: folderFiles.value.map(({ file, ...item }) => item),
   })
 }
+
+onBeforeUnmount(() => {
+  if (fanSearchTimer) clearTimeout(fanSearchTimer)
+  detachFanDropdownScroll()
+})
 
 const uploadLabels = {
   completionSettlement: '竣工结算报告',
