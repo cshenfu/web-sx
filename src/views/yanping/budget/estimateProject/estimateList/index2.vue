@@ -201,16 +201,20 @@
                         <div class="bi-form-item bi-date-item">
                             <label class="bi-label">编制日期</label>
                             <div class="bi-date-compound">
-                                <a-date-picker
-                                    v-model:value="basicInfoForm.compilationDate"
-                                    :locale="zhCN"
-                                    format="YYYY年MM月DD日"
-                                    placeholder="请选择年/月/日"
-                                    :get-popup-container="(trigger) => trigger.ownerDocument.body"
-                                    :popup-style="{ zIndex: 3000 }"
-                                    style="flex: 1; min-width: 0"
-                                    @change="handleCompilationDateChange"
-                                />
+                                <el-config-provider :locale="elementZhCn">
+                                    <el-date-picker
+                                        v-model="basicInfoForm.compilationDate"
+                                        type="date"
+                                        format="YYYY年MM月DD日"
+                                        value-format="YYYY-MM-DD"
+                                        placeholder="请选择年/月/日"
+                                        clearable
+                                        :teleported="true"
+                                        :popper-style="{ zIndex: 3000 }"
+                                        style="width: 100%; min-width: 0"
+                                        @change="handleCompilationDateChange"
+                                    />
+                                </el-config-provider>
                                 <span class="bi-date-sep">建设期</span>
                                 <a-input
                                     v-model:value="basicInfoForm.constructionPeriod"
@@ -855,7 +859,7 @@
     import addPriceVue from './addPrice.vue';
     import replacePrice from './replacePrice.vue';
     import dayjs from 'dayjs';
-    import zhCN from 'ant-design-vue/es/date-picker/locale/zh_CN';
+    import elementZhCn from 'element-plus/es/locale/lang/zh-cn';
     import {
         getConstructionServiceTree,
         saveConstructionServiceTree,
@@ -1377,7 +1381,7 @@ const hideIfZero = (text) => (text === 0 || text === '0') ? '' : text;
         hubHeight:            '',
         cableLayingMethod:    undefined,
         voltageLevel:         undefined,
-        compilationDate:      null,
+        compilationDate:      '',
         constructionPeriod:   '1',
         capitalRatio:         '',
         loanRate:             '',
@@ -1388,9 +1392,9 @@ const hideIfZero = (text) => (text === 0 || text === '0') ? '' : text;
         overallMachineCoeff:  '1.0',
     });
 
-    // 日期选择结果显式写回表单，避免部署环境下仅关闭面板却未更新表单值
+    // Element Plus 日期选择器使用 YYYY-MM-DD 字符串，避免不同环境下日期对象类型不一致
     const handleCompilationDateChange = (date) => {
-        basicInfoForm.compilationDate = date || null;
+        basicInfoForm.compilationDate = date || '';
     };
 
     // 必填字段定义
@@ -2412,9 +2416,7 @@ const hideIfZero = (text) => (text === 0 || text === '0') ? '' : text;
                     quarter: Number(quarterStr),
                     manualAllFactor:              Number(basicInfoForm.overallManualCoeff),
                     machineryAllFactor:           Number(basicInfoForm.overallMachineCoeff),
-                    preparedDate:                 basicInfoForm.compilationDate
-                                                    ? basicInfoForm.compilationDate.format('YYYY-MM-DD')
-                                                    : undefined,
+                    preparedDate:                 basicInfoForm.compilationDate || undefined,
                     altitudeAdjustmentLabor:      basicInfoForm.altitudeCoeffManual !== ''
                                                     ? Number(basicInfoForm.altitudeCoeffManual)
                                                     : undefined,
@@ -2850,7 +2852,7 @@ const patchTableRow = (rowData) => {
         if (data.year != null && data.quarter != null) {
             basicInfoForm.priceLibrary = `${data.year}-${data.quarter}`;
         }
-        basicInfoForm.compilationDate = data.preparedDate ? dayjs(data.preparedDate) : null;
+        basicInfoForm.compilationDate = data.preparedDate ? dayjs(data.preparedDate).format('YYYY-MM-DD') : '';
         const regionCodes = [data.provinceCode, data.cityCode, data.districtCode].filter(Boolean);
         basicInfoForm.region = regionCodes;
     };
