@@ -34,6 +34,7 @@
               :project="workingProject"
               @save-draft="handleAutoSaveDraft"
               @submit="handleAutoSubmit"
+              @map-data-updated="renderMapLayers"
             />
             <StepOne
               v-else-if="activeStep?.key === 'basic'"

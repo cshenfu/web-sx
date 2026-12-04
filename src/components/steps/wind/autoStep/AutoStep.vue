@@ -385,7 +385,24 @@
                 if (rawCoordinate) {
                     try {
                         const points = Array.isArray(rawCoordinate) ? rawCoordinate : JSON.parse(rawCoordinate);
-                        if (Array.isArray(points) && points.length) fieldFanDataStore.pointData = points;
+                        if (Array.isArray(points) && points.length) {
+                            fieldFanDataStore.pointData = points;
+                            formState.value.pointType = 0;
+                            nextTick(() => {
+                                if (fieldPointRef.value) {
+                                    fieldPointRef.value.pointFileData = points;
+                                    fieldPointRef.value.pointFileList = [{ filePath: '', suffix: '', fileName: '' }];
+                                }
+                                const pointGroups = {};
+                                points.forEach((point) => {
+                                    const regionCode = point.regionCode || 1;
+                                    if (!pointGroups[regionCode]) pointGroups[regionCode] = [];
+                                    pointGroups[regionCode].push([point.latitude, point.longitude]);
+                                });
+                                eventBus.emit('uploadPoint', Object.values(pointGroups));
+                                emit('map-data-updated', { field: points });
+                            });
+                        }
                     } catch (error) { console.warn('[AutoStep] 场区坐标回显失败:', error); }
                 }
             }
