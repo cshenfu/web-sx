@@ -169,6 +169,11 @@ function getProjectId() {
 
 // 用后端接口覆盖默认值、范围（与原组件 onInitParam 一致）
 async function initParam() {
+  if (props.reportType === 'PROJECT_PROPOSAL' && !getProposalProjectId()) {
+    submitError.value = '请先保存项目建议书第一步，再加载第二步参数'
+    buildColumns()
+    return
+  }
   try {
     const res = props.reportType === 'PROJECT_PROPOSAL' ? await getTJThreeStepDynamicParam(projectMode, getProjectId()) : await getThreeStepDynamicParam(projectMode, getProjectId())
     if (res && res.code == 200) {
@@ -215,6 +220,7 @@ function extractSavedProjectId(response) {
 function buildParams(isDraft) {
   const isProposal = props.reportType === 'PROJECT_PROPOSAL'
   const projectId = getProjectId()
+  if (isProposal && !projectId) throw new Error('未获取到项目建议书第一步保存后的项目ID')
   const params = isProposal
     ? { projectId, id: projectId }
     : { itemType: projectMode, projectId }
