@@ -2976,7 +2976,7 @@ async function handleWizardSubmit(payload) {
 
   if (subTab === 'FEASIBILITY_STUDY') {
     const project = wizardProject.value || payload?.project || activeProjectDetail.value
-    const aiProjectId = project?.id
+    const aiProjectId = project?.aiProjectId ?? project?.id
     // 第三步接口返回结构：{ code: 200, data: "报告ID", msg: "" }
     // ReportWizard 将第三步结果保存在 payload.data[2]，真正的报告 ID 位于 response.data。
     const thirdStepResponse = payload?.data?.[2]?.response
@@ -3019,11 +3019,21 @@ async function handleWizardSubmit(payload) {
     }
   }
 
-  ElMessage.success(`${label}提交成功（演示流程，接口待接）`)
-  wizardVisible.value = false
-  wizardTitleLabel.value = ''
-  wizardMaxStep.value = 2
-  wizardReportSubTab.value = ''
+  if (subTab === 'PROJECT_PROPOSAL') {
+    const savedProject = payload?.project || wizardProject.value || activeProjectDetail.value
+    if (!savedProject?.id) {
+      ElMessage.error('项目基础信息未保存成功，暂不能继续创建项目建议书')
+      return
+    }
+
+    // 当前 SX 仓库尚无项目建议书专用的报告生成接口，不能把项目保存成功误报为报告生成成功。
+    ElMessage.warning('项目基础信息已保存；项目建议书报告生成接口尚未接入，本次未创建报告记录')
+    reportPanels.closeWizard()
+    detailRefreshKey.value++
+    return
+  }
+
+  ElMessage.warning(`${label}的报告提交接口尚未接入，本次未创建报告记录`)
 }
 const SHAANXI_BOUNDS = [[105.4, 31.6], [111.3, 39.6]]
 

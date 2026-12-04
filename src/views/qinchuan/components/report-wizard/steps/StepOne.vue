@@ -299,7 +299,8 @@ const handleConfirmSelect = async () => {
   // 💡 明确把 sxProjectId 交给父组件
   emit('project-selected', {
     ...selectedProjectInfo.value,
-    sxProjectId: selectedProjectInfo.value?.id,
+    aiProjectId: selectedProjectInfo.value?.aiProjectId ?? selectedProjectInfo.value?.id,
+    sxProjectId: selectedProjectInfo.value?.sxProjectId ?? selectedProjectInfo.value?.id,
   })
   hasSelectedProject.value = true
 
@@ -1117,7 +1118,16 @@ async function submitStep(isDraft) {
       if (znpsRes?.code !== undefined && znpsRes.code !== 200) throw new Error(znpsRes.msg || '生成智能评审报告失败')
     }
 
-    const result = { form: { ...form, fanTypeRows: fanTypeRows.map((row) => ({ ...row })) }, request: payload, response, savedProjectId, project: savedProjectId ? { ...(props.project || {}), id: savedProjectId } : props.project }
+    const result = {
+      form: { ...form, fanTypeRows: fanTypeRows.map((row) => ({ ...row })) },
+      request: payload,
+      response,
+      savedProjectId,
+      selectedReport: selectedReportInfo.value || null,
+      project: savedProjectId
+        ? { ...(props.project || {}), id: savedProjectId, aiProjectId: props.project?.aiProjectId ?? selectedProjectId.value ?? props.project?.id }
+        : props.project,
+    }
     if (isDraft) emit('save-draft', result)
     else emit('next', result)
   } catch (error) {

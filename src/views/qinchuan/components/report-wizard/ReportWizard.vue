@@ -35,6 +35,8 @@
               :initial-project-name="resolvedProjectName"
               :project="workingProject"
               @map-data-updated="renderMapLayers"
+              @project-selected="handleProjectSelected"
+              @report-data-loaded="handleReportDataLoaded"
               @save-draft="(payload) => handleSaveDraft(0, payload)"
               @next="(payload) => handleNext(0, payload)"
             />
@@ -139,6 +141,7 @@ const ENTRY_SX_PROJECT_ID = resolveSxProjectId(props.project)
 const workingProject = ref({
   ...(props.project || {}),
   id: props.project?.id ? String(props.project.id) : undefined,
+  aiProjectId: props.project?.aiProjectId ?? props.project?.id ?? undefined,
   sxProjectId: ENTRY_SX_PROJECT_ID,
 })
 
@@ -385,6 +388,27 @@ onUnmounted(() => {
 })
 
 // ================== 原有向导逻辑 ==================
+function handleProjectSelected(project) {
+  if (!project) return
+  const aiProjectId = project.aiProjectId ?? project.id
+  const sxProjectId = project.sxProjectId ?? project.id
+  workingProject.value = {
+    ...workingProject.value,
+    ...project,
+    id: project.id == null ? workingProject.value.id : String(project.id),
+    aiProjectId: aiProjectId == null ? workingProject.value.aiProjectId : String(aiProjectId),
+    sxProjectId: sxProjectId == null ? workingProject.value.sxProjectId : String(sxProjectId),
+  }
+}
+
+function handleReportDataLoaded(data) {
+  if (!data || typeof data !== 'object') return
+  workingProject.value = {
+    ...workingProject.value,
+    aiProjectData: data,
+  }
+}
+
 function handleSaveDraft(stepIndex, data) {
   collectedData.value[stepIndex] = data
   updateWorkingProject(data)
@@ -413,11 +437,13 @@ function updateWorkingProject(data) {
   if (!data) return
   const { savedProjectId, form } = data
   const preservedSxProjectId = workingProject.value.sxProjectId
+  const preservedAiProjectId = workingProject.value.aiProjectId ?? workingProject.value.id
 
   workingProject.value = {
     ...workingProject.value,
     ...(form && typeof form === 'object' ? form : {}),
     ...(savedProjectId ? { id: savedProjectId } : {}),
+    aiProjectId: preservedAiProjectId,
     sxProjectId: preservedSxProjectId,
   }
 }
