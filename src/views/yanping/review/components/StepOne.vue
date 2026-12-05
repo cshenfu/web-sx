@@ -371,7 +371,7 @@ const handleProjectChange = async (projectId) => {
     const res = await pageReport({
       aiProjectId: projectId, pageNo: 1, pageSize: 50, status: "COMPLETED", reportType: "FEASIBILITY_STUDY", fileName: ""
     })
-    if (res.code === 200) reportList.value = res.data.list || []
+    if (res.code === 200 || res.code === 0) reportList.value = res.data?.list || []
   } catch (e) { console.error(e) } finally { loadingReport.value = false }
 }
 
