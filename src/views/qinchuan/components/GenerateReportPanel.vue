@@ -629,17 +629,169 @@ async function fetchScoreTable() {
 }
 
 // ================= 通用渲染与上传逻辑 =================
+function parseWordTableRows(value, fallbackRows) {
+  if (Array.isArray(value)) return value.map(row => Array.isArray(row) ? [...row] : [row])
+  if (typeof value === 'string' && value.trim()) {
+    try {
+      const parsed = JSON.parse(value)
+      if (Array.isArray(parsed)) return parsed.map(row => Array.isArray(row) ? [...row] : [row])
+    } catch (error) {
+      console.warn('[竞配表格] 表格数据不是有效 JSON，使用空表格结构', error)
+    }
+  }
+  return fallbackRows.map(row => [...row])
+}
+
+function cleanPerformanceDescription(value) {
+  if (typeof value !== 'string') return value == null ? '' : String(value)
+  const source = value.trim()
+  if (!source.startsWith('[')) return source
+  let depth = 0
+  let inString = false
+  let escaped = false
+  let endIndex = -1
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i]
+    if (inString) {
+      if (escaped) escaped = false
+      else if (char === '\\') escaped = true
+      else if (char === '"') inString = false
+      continue
+    }
+    if (char === '"') inString = true
+    else if (char === '[') depth++
+    else if (char === ']') {
+      depth--
+      if (depth === 0) { endIndex = i; break }
+    }
+  }
+  if (endIndex < 0) return source
+  return source.slice(endIndex + 1).replace(/^[\s;；、]+/, '').trim()
+}
+
+function wordXmlEscape(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+}
+
+function wordCellText(value) {
+  const text = value == null || value === 'null' || value === 'undefined' ? '' : String(value)
+  return text.split(/\r?\n/).map((line, index) => {
+    const breakXml = index ? '<w:br/>' : ''
+    return breakXml + '<w:r><w:t xml:space="preserve">' + wordXmlEscape(line) + '</w:t></w:r>'
+  }).join('') || '<w:r><w:t></w:t></w:r>'
+}
+
+function buildWordTableXml(sourceRows, options = {}) {
+  const columnCount = options.columnCount
+  const rows = (sourceRows && sourceRows.length ? sourceRows : options.fallbackRows || []).map(row => {
+    const values = Array.isArray(row) ? row : [row]
+    return Array.from({ length: columnCount }, (_, index) => values[index] == null ? '' : values[index])
+  })
+  const widths = options.widths || Array(columnCount).fill(Math.floor(9000 / columnCount))
+  const totalWidth = widths.reduce((sum, width) => sum + width, 0)
+  const borders = '<w:tblBorders><w:top w:val="single" w:sz="6" w:color="7F8C9A"/><w:left w:val="single" w:sz="6" w:color="7F8C9A"/><w:bottom w:val="single" w:sz="6" w:color="7F8C9A"/><w:right w:val="single" w:sz="6" w:color="7F8C9A"/><w:insideH w:val="single" w:sz="4" w:color="B8C2CC"/><w:insideV w:val="single" w:sz="4" w:color="B8C2CC"/></w:tblBorders>'
+  const grid = widths.map(width => '<w:gridCol w:w="' + width + '"/>').join('')
+  const titleRowIndex = options.hasTitleRow ? 0 : -1
+  const headerRowIndex = options.headerRowIndex == null ? (options.hasTitleRow ? 1 : 0) : options.headerRowIndex
+  const mergeStates = rows.map(() => ({}))
+
+  ;(options.mergeColumns || []).forEach(colIndex => {
+    let index = headerRowIndex + 1
+    while (index < rows.length) {
+      if (!String(rows[index][colIndex] == null ? '' : rows[index][colIndex]).trim()) { index++; continue }
+      const first = index
+      index++
+      while (index < rows.length && !String(rows[index][colIndex] == null ? '' : rows[index][colIndex]).trim()) index++
+      if (index > first + 1) {
+        mergeStates[first][colIndex] = 'restart'
+        for (let rowIndex = first + 1; rowIndex < index; rowIndex++) mergeStates[rowIndex][colIndex] = 'continue'
+      }
+    }
+  })
+
+  const tableRows = rows.map((row, rowIndex) => {
+    const cells = row.map((value, colIndex) => {
+      if (rowIndex === titleRowIndex) {
+        if (colIndex > 0) return ''
+        return '<w:tc><w:tcPr><w:tcW w:w="' + totalWidth + '" w:type="dxa"/><w:gridSpan w:val="' + columnCount + '"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="22"/></w:rPr><w:t>' + wordXmlEscape(value) + '</w:t></w:r></w:p></w:tc>'
+      }
+      const isHeader = rowIndex === headerRowIndex
+      const shading = isHeader ? '<w:shd w:fill="EAF1F7"/>' : ''
+      const bold = isHeader ? '<w:b/>' : ''
+      const merge = mergeStates[rowIndex][colIndex]
+      const mergeXml = merge ? '<w:vMerge w:val="' + merge + '"/>' : ''
+      const width = widths[colIndex] || 900
+      const tcPr = '<w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + shading + mergeXml + '</w:tcPr>'
+      const align = isHeader || (options.centerColumns || []).includes(colIndex) ? 'center' : 'left'
+      const paragraph = '<w:p><w:pPr><w:jc w:val="' + align + '"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:rPr>' + bold + '<w:sz w:val="18"/></w:rPr>' + wordCellText(value) + '</w:r></w:p>'
+      return '<w:tc>' + tcPr + paragraph + '</w:tc>'
+    }).join('')
+    const headerFlag = rowIndex === headerRowIndex ? '<w:trPr><w:tblHeader/></w:trPr>' : ''
+    return '<w:tr>' + headerFlag + cells + '</w:tr>'
+  }).join('')
+
+  const tablePr = '<w:tblPr><w:tblW w:w="' + totalWidth + '" w:type="dxa"/><w:tblLayout w:type="fixed"/>' + borders + '<w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr>'
+  return '<w:tbl>' + tablePr + '<w:tblGrid>' + grid + '</w:tblGrid>' + tableRows + '</w:tbl>'
+}
+
+function injectWordTable(documentXml, marker, tableXml) {
+  const escapedMarker = marker.replace(/[.*+?\\x24{}()|[\\]\\\\]/g, '\\\\$&')
+  const paragraphPattern = new RegExp('<w:p(?:\\\\s[^>]*)?>[\\\\s\\\\S]*?' + escapedMarker + '[\\\\s\\\\S]*?</w:p>')
+  if (!paragraphPattern.test(documentXml)) throw new Error('Word 模板中未找到表格占位符：' + marker)
+  return documentXml.replace(paragraphPattern, tableXml)
+}
+
 async function renderTemplateToBlob(data) {
   const res = await fetch(templatePath.value)
-  if (!res.ok) throw new Error(`模板加载失败`)
+  if (!res.ok) throw new Error('模板加载失败')
   const buf = await res.arrayBuffer()
   const zip = new PizZip(buf)
   const doc = new Docxtemplater(zip, {
-    paragraphLoop: true, linebreaks: true,
-    delimiters: { start: '${', end: '}' }, nullGetter: () => '',
+    paragraphLoop: true,
+    linebreaks: true,
+    delimiters: { start: '$' + '{', end: '}' },
+    nullGetter: () => '',
   })
-  doc.render(JSON.parse(JSON.stringify(data)))
-  return doc.getZip().generate({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
+
+  const renderData = JSON.parse(JSON.stringify(data || {}))
+  const domesticFallback = [
+    ['国内装机情况(部分)', '', '', '', '', '', ''],
+    ['序号', '项目名称', '类型', '装机容量(万KW)', '电力业务许可证编号', '并网协议编号', '购售电合同编号'],
+  ]
+  const provinceFallback = [
+    ['省内装机情况(部分)', '', '', '', '', '', ''],
+    ['序号', '项目名称', '类型', '装机容量(万KW)', '电力业务许可证编号', '并网协议编号', '购售电合同编号'],
+  ]
+  const scoreRows = parseWordTableRows(renderData.selfScoreTable, [['序号', '项目', '子项', '内容描述', '得分']])
+  scoreRows.slice(1).forEach(row => { if (row.length > 3) row[3] = cleanPerformanceDescription(row[3]) })
+
+  const tables = [
+    { key: 'selfScoreTable', marker: 'CHATGPT_WORD_TABLE_SELF_SCORE_2026', rows: scoreRows,
+      options: { columnCount: 5, widths: [700, 2100, 1700, 5800, 900], mergeColumns: [0, 1], centerColumns: [0, 1, 2, 4], headerRowIndex: 0 } },
+    { key: 'domPerfTbl', marker: 'CHATGPT_WORD_TABLE_DOM_PERF_2026',
+      rows: parseWordTableRows(renderData.domPerfTbl, domesticFallback),
+      options: { columnCount: 7, widths: [700, 1900, 1100, 1500, 1900, 1900, 2200], hasTitleRow: true, headerRowIndex: 1, centerColumns: [0, 2, 3] } },
+    { key: 'provPerfTbl', marker: 'CHATGPT_WORD_TABLE_PROV_PERF_2026',
+      rows: parseWordTableRows(renderData.provPerfTbl, provinceFallback),
+      options: { columnCount: 7, widths: [700, 1900, 1100, 1500, 1900, 1900, 2200], hasTitleRow: true, headerRowIndex: 1, centerColumns: [0, 2, 3] } },
+  ]
+
+  tables.forEach(table => { renderData[table.key] = table.marker })
+  renderData.performanceDesc = cleanPerformanceDescription(renderData.performanceDesc)
+  doc.render(renderData)
+
+  let documentXml = doc.getZip().file('word/document.xml')?.asText()
+  if (!documentXml) throw new Error('Word 模板缺少 document.xml')
+  tables.forEach(table => {
+    documentXml = injectWordTable(documentXml, table.marker, buildWordTableXml(table.rows, table.options))
+  })
+  doc.getZip().file('word/document.xml', documentXml)
+  return doc.getZip().generate({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  })
 }
 
 function mergeFillData(params, aiDetail) {
