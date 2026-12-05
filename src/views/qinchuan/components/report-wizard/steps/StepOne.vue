@@ -420,6 +420,15 @@ const uploadState = reactive({
   terrain: { files: [], points: [], polygons: [] },
 })
 const fanTypeRows = reactive([{ id: 1, model: '', power: '', source: '1' }])
+const savedFanRows = String(props.project?.preferDeviceCodes || '').split(';').filter(Boolean).map((entry, index) => {
+  const [model = '', power = '', source = '1'] = entry.split(',')
+  return { id: index + 1, model, power, source: String(Number(source) === 2 ? 2 : 1) }
+})
+if (savedFanRows.length) {
+  fanTypeRows.splice(0, fanTypeRows.length, ...savedFanRows)
+  form.fanTypeMode = 'prefer'
+}
+let nextFanTypeId = Math.max(2, ...fanTypeRows.map((row) => Number(row.id) + 1))
 const userDeviceList = ref([])
 const simpleCapacityList = ref([])
 const fanDeviceLoading = ref(false)
@@ -1540,7 +1549,11 @@ async function submitStep(isDraft) {
 }
 
 onMounted(() => {
-  loadFanDeviceSettings()
+  const selectedUserFanNames = fanTypeRows
+    .filter((row) => String(row.source) === '2' && String(row.model || '').trim())
+    .map((row) => String(row.model).trim())
+  loadFanDeviceSettings(selectedUserFanNames.join(','))
+  if (form.fanTypeMode === 'prefer') loadSimpleCapacityList()
   if (isProposalMode.value) {
     ensureProposalObsPath()
     loadProposalCompanyProfile()
