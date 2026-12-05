@@ -1,0 +1,145 @@
+$primary-color: var(--theme);
+$primary-light-color: var(--themeLight);
+$primary-gradation-color: var(--themeGradation);
+$illustrate-color: #7C8294;
+.second-step {
+    width: 560px;
+    margin: 0 auto;
+    .tip {
+        font-size: 12px;
+        font-family:
+            PingFangSC,
+            PingFang SC;
+        color: #7c8294;
+        line-height: 20px;
+    }
+    .special-select {
+      width: 274px;
+    }
+    .custom-content {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-items: center;
+        margin-top: 20px;
+        .custom-btn {
+            // margin-top: 20px;
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            cursor: pointer;
+            &:first-child {
+                margin-right: 10px;
+            }
+            span {
+                color: $primary-color;
+                line-height: 20px;
+            }
+            a {
+                color: #363b4d;
+            }
+        }
+    }
+    .custom-bable {
+        display: flex;
+        align-items: flex-start;
+        // line-height: 32px;
+        span {
+            line-height: 14px;
+            margin-right: 5px;
+        }
+        .tip-data {
+            color: #7c8294;
+            &:hover {
+                color: $primary-color;
+                cursor: pointer;
+            }
+        }
+    }
+    .weather-content {
+        display: flex;
+        .img-list {
+            display: flex;
+            li {
+                position: relative;
+                margin-right: 12px;
+                cursor: pointer;
+                .upload-img-shanchu {
+                    display: none;
+                    position: absolute;
+                    top: -10px;
+                    right: -10px;
+                }
+                &:hover {
+                    .upload-img-shanchu {
+                        display: block;
+                    }
+                }
+            }
+            img {
+                width: 52px;
+                height: 52px;
+                border-radius: 4px;
+                border: 1px solid $primary-color;
+            }
+        }
+    }
+    .weather-file-content {
+        // margin-left: 65px;
+    }
+    .weather-tip {
+        margin-top: 12px;
+    }
+}
+.form-btn-footer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.save-btn {
+    width: 200px;
+    height: 44px;
+    background: #ffffff;
+    border-radius: 4px;
+    border: 2px solid $primary-color;
+    color:  $primary-color;
+    font-size: 16px;
+}
+.next-step {
+    width: 200px;
+    height: 44px;
+    background: $primary-gradation-color;
+    box-shadow: 0px 5px 18px 0px #9ab3c4;
+    border-radius: 4px;
+    margin-left: 24px;
+    border: none;
+    font-size: 16px;
+    margin-top: 128px;
+}
+.position-margin {
+    margin-top: 5px;
+}
+.position-margin-bottom {
+    margin-bottom: 20px;
+}
+.input-margin {
+    margin-bottom: 0;
+}
+.input-margin-top {
+    margin-top: 0;
+}
+.upload-tower-content {
+    display: flex;
+    flex-direction: column;
+}
+// 表单之间的间距
+:deep(.form-item-margin) {
+    margin-bottom: 20px !important;
+}
+// 表单之间的间距
+:deep(.form-item-margin-zero) {
+    margin-bottom: 0px !important;
+}
+:deep(.mesocale-file-label .ant-form-show-help) {
+    margin-top: 4px;
+}
