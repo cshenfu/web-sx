@@ -737,10 +737,21 @@ function buildWordTableXml(sourceRows, options = {}) {
 }
 
 function injectWordTable(documentXml, marker, tableXml) {
-  const escapedMarker = marker.replace(/[.*+?\x24{}()|[\]\\]/g, '\\$&')
-  const paragraphPattern = new RegExp('<w:p(?:\\s[^>]*)?>[\\s\\S]*?' + escapedMarker + '[\\s\\S]*?</w:p>')
-  if (!paragraphPattern.test(documentXml)) throw new Error('Word 模板中未找到表格占位符：' + marker)
-  return documentXml.replace(paragraphPattern, tableXml)
+  const markerIndex = documentXml.indexOf(marker)
+  if (markerIndex < 0) {
+    throw new Error('Word 模板中未找到表格占位符：' + marker)
+  }
+
+  // 只替换 marker 所在的 w:p，不能使用跨段落的非贪婪正则，
+  // 否则正则可能从文档开头一直匹配到 marker，破坏前面的 Word XML。
+  const paragraphStart = documentXml.lastIndexOf('<w:p', markerIndex)
+  const paragraphEnd = documentXml.indexOf('</w:p>', markerIndex)
+  if (paragraphStart < 0 || paragraphEnd < 0) {
+    throw new Error('Word 表格占位符所在段落结构不完整：' + marker)
+  }
+
+  const paragraphCloseEnd = paragraphEnd + '</w:p>'.length
+  return documentXml.slice(0, paragraphStart) + tableXml + documentXml.slice(paragraphCloseEnd)
 }
 
 async function renderTemplateToBlob(data) {
