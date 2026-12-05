@@ -282,14 +282,8 @@ async function loadMeeting() {
       subList = [{ subCode: '', subDesc: 'to新能源公司' }]
     }
 
-    const projectStage = await fileApi.getProjectStageCode(props.stageCode)
-    if (!projectStage) {
-      steps.value = []
-      return
-    }
     const fileRes = await fileApi.getFileListByProjectid({
       aiProjectId: props.project.id,
-      projectStage,
       firstBusinessTitle: props.fileCode,
     })
     const fileList = normalizeFileList(fileRes?.data)
@@ -375,12 +369,9 @@ async function handleRemoveFile(group, step) {
   } catch { return }
 
   try {
-    const projectStage = await fileApi.getProjectStageCode(props.stageCode)
-    if (!projectStage) throw new Error('当前项目阶段暂未接入支持性文件接口')
     await fileApi.updateFile({
       id: record.id,
       aiProjectId: record.aiProjectId ?? props.project?.id,
-      projectStage,
       firstBusinessTitle: record.firstBusinessTitle || props.fileCode,
       secondaryBusinessTitle: record.secondaryBusinessTitle || '',
       fileTypeTag: record.fileTypeTag,
