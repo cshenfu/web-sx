@@ -35,7 +35,7 @@ import {
   getThreeStepDynamicParam,
 } from '@/api/modules/project'
 import { PACKAGE_TYPE } from '../../../js/Reportwizardmockdata'
-import { getStepParam as getTJProposalStepParam, updateFormData as updateTJProposalStep } from '@/api/modules/light/proposalStep'
+import { getStepParam as getTJProposalStepParam, addOrAdjustSX } from '@/api/modules/light/proposalStep'
 
 const props = defineProps({
   project: { type: Object, default: () => null },
@@ -228,15 +228,24 @@ function buildParams(isDraft) {
   const isProposal = props.reportType === 'PROJECT_PROPOSAL'
   const projectId = isProposal ? getProposalProjectId() : getProjectId()
   if (isProposal && !projectId) throw new Error('未获取到项目建议书第一步保存后的项目ID')
-  const proposalDetail = {}
-  const params = isProposal
+  const projectDetail = {}
+  const projectProposalReqDTO = isProposal
     ? {
         id: projectId,
+        itemType: 3,
         step: 2,
         uniqueIdentification: props.project?.proposalUniqueIdentification || sessionStorage.getItem('proposalUniqueIdentification'),
         projectAdjustOneStepFlag: false,
         projectAdjustFlag: false,
-        pvProjectProposalDetail: proposalDetail,
+        isDraft: Boolean(isDraft),
+        obsPath: sessionStorage.getItem('proposalObsPath') || sessionStorage.getItem('obsFilePath'),
+      }
+    : null
+  const params = isProposal
+    ? {
+        projectProposalReqDTO,
+        projectDetail,
+        sxProjectId: props.project?.sxProjectId ?? props.project?.id ?? undefined,
       }
     : { itemType: projectMode, projectId }
 
@@ -249,12 +258,12 @@ function buildParams(isDraft) {
       : typeof ele.default == 'string'
         ? null
         : ele.default * 1
-    if (isProposal) proposalDetail[ele.dataIndex] = value
+    if (isProposal) projectDetail[ele.dataIndex] = value
     else params[ele.dataIndex] = value
   })
 
-  if (isDraft) params.isDraft = true
-  params.obsPath = isProposal ? (sessionStorage.getItem('proposalObsPath') || sessionStorage.getItem('obsFilePath')) : sessionStorage.getItem('obsFilePath')
+  if (isDraft && !isProposal) params.isDraft = true
+  if (!isProposal) params.obsPath = sessionStorage.getItem('obsFilePath')
   return params
 }
 
@@ -268,7 +277,7 @@ async function submitStep(isDraft) {
   try {
     // type：草稿 0，提交 1
     const response = props.reportType === 'PROJECT_PROPOSAL'
-      ? await updateTJProposalStep(params)
+      ? await addOrAdjustSX(params)
       : await submitThreeStepParam(isDraft ? 0 : 1, params)
     if (response?.code !== undefined && response.code !== 200) {
       throw new Error(response.msg || '项目保存失败')
