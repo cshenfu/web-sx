@@ -107,6 +107,7 @@
         :record="uploadRecord"
         :project="project"
         :file-code="activeTabConfig.fileCode"
+        :project-stage="uploadProjectStage"
         @close="showUploadDialog = false"
         @saved="handleUploadSaved"
       />
@@ -117,6 +118,7 @@
         :project="project"
         :file-code="activeTabConfig.fileCode"
         :secondary-business-title="meetingUploadConfig.subCode"
+        :stage-code="activeTabConfig.stageCode || stage"
         :record="meetingUploadConfig.record"
         @close="showMeetingUpload = false"
         @saved="handleMeetingUploadSaved"
@@ -162,6 +164,7 @@ const materialTabRef = ref(null)
 const showUploadDialog = ref(false)
 const uploadTagName = ref('')
 const uploadRecord = ref(null)
+const uploadProjectStage = ref('')
 
 const meetingTabRef = ref(null)
 const showMeetingUpload = ref(false)
@@ -223,8 +226,14 @@ async function loadNecessaryFiles() {
     return
   }
   try {
+    const projectStage = await fileApi.getProjectStageCode(props.stage)
+    if (!projectStage) {
+      necessaryFilesDone.value = false
+      return
+    }
     const res = await fileApi.getFileListByProjectid({
       aiProjectId: props.project.id,
+      projectStage,
       firstBusinessTitle: advanceConfig.value.fileCode || 'PROJECT_INITIATION_MATERIALS',
     })
     const list = (res?.data || []).map(normalizeRecord)
@@ -341,7 +350,13 @@ function handleSettingSave(data) {
   showSettingPanel.value = false
 }
 
-function handleUpload(item) {
+async function handleUpload(item) {
+  const stage = activeTabConfig.value.stageCode || props.stage
+  uploadProjectStage.value = await fileApi.getProjectStageCode(stage)
+  if (!uploadProjectStage.value) {
+    ElMessage.warning('当前项目阶段暂未接入支持性文件接口')
+    return
+  }
   uploadRecord.value = item?.record || null
   uploadTagName.value = item?.label || ''
   showUploadDialog.value = true
