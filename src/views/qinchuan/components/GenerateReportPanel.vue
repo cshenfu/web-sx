@@ -111,9 +111,8 @@
             <div class="form-row">
               <span class="form-label required" style="color:#e6a23c;">申报企业</span>
               <div class="form-control flex-between">
-                <el-select v-model="compForm.companyId" placeholder="请选择企业" class="flex-1" @change="checkAndFetchScore">
-                  <el-option label="陕西华电新能源发电有限公司" value="1" />
-                  <el-option label="陕西华电永寿新能源有限公司" value="2" />
+                <el-select v-model="compForm.companyId" placeholder="请选择企业" class="flex-1" :loading="companyOptionsLoading" @change="checkAndFetchScore">
+                  <el-option v-for="item in companyOptions" :key="item.id" :label="item.name" :value="String(item.id)" />
                 </el-select>
                 <span class="link-text" @click="handleOpenCompanyInfo">企业信息</span>
               </div>
@@ -199,14 +198,14 @@
             
             <div class="form-row">
               <span class="form-label required">{{ companyLabel1 }}</span>
-              <el-select v-model="form.applyCompany" placeholder="请选择" class="form-control" value-key="id">
+              <el-select v-model="form.applyCompany" placeholder="请选择" class="form-control" value-key="id" :loading="companyOptionsLoading">
                 <el-option v-for="item in companyOptions" :key="item.id" :label="item.name" :value="item" />
               </el-select>
             </div>
 
             <div class="form-row">
               <span class="form-label required">{{ companyLabel2 }}</span>
-              <el-select v-model="form.requestCompany" placeholder="请选择" class="form-control" value-key="id">
+              <el-select v-model="form.requestCompany" placeholder="请选择" class="form-control" value-key="id" :loading="companyOptionsLoading">
                 <el-option v-for="item in companyOptions" :key="item.id" :label="item.name" :value="item" />
               </el-select>
             </div>
@@ -289,6 +288,7 @@ import PizZip from 'pizzip'
 import { useOssUpload } from '@/components/ossClient/index'
 import { pageReport, createReport, uploadReport } from '@/api/modules/aiProject'
 import * as fileApi from '@/api/modules/projectFile'
+import { pageCompanyBasicInfo } from '@/api/modules/company'
 import { createLXReport, createCNSReport, createTZJCReport, createTSHReport, createJPReport } from '@/api/modules/report'
 // 引入刚刚写的企业弹窗组件
 import CompanyInfoModal from '@/components/companyDialog/index.vue'
@@ -406,11 +406,8 @@ const compReportLoading = ref(false)
 const resourceReportOptions = ref([])
 const resourceReportLoading = ref(false)
 
-const companyOptions = ref([
-  { id: 2001, name: '陕西华电永寿新能源有限公司' },
-  { id: 2002, name: '华电陕西能源有限公司' },
-  { id: 2003, name: '陕西华电新能源发电有限公司' },
-])
+const companyOptions = ref([])
+const companyOptionsLoading = ref(false)
 
 const generating = ref(false)
 const generated = ref(false)
@@ -427,8 +424,12 @@ watch(() => props.visible, (val) => {
     // 重置数据
     selectedReportId.value = ''
     reportOptions.value = []
-    form.applyCompany = companyOptions.value[0] || null
-    form.requestCompany = companyOptions.value[1] || null
+    form.applyCompany = null
+    form.requestCompany = null
+    void fetchCompanyOptions().then(() => {
+      form.applyCompany = companyOptions.value[0] || null
+      form.requestCompany = companyOptions.value[1] || companyOptions.value[0] || null
+    })
     
     compForm.competitiveFileId = ''
     compForm.reportId = ''
@@ -460,6 +461,35 @@ function checkAndFetchScore() {
       fetchScoreTable()
     }
   }, 50)
+}
+
+// 从企业基本信息接口加载真实企业，不再使用前端伪造的 2001/2002 等企业 ID。
+async function fetchCompanyOptions() {
+  if (companyOptionsLoading.value) return
+  companyOptionsLoading.value = true
+  try {
+    const response = await pageCompanyBasicInfo({ pageNo: 1, pageSize: 100 })
+    const payload = response?.data?.code != null
+      ? response.data
+      : response?.code != null
+        ? response
+        : response?.data ?? response
+    if (payload?.code != null && Number(payload.code) !== 200) {
+      throw new Error(payload.msg || '获取企业列表失败')
+    }
+    const data = payload?.data ?? payload
+    const list = Array.isArray(data) ? data : data?.list || data?.records || data?.rows || []
+    companyOptions.value = list.map(item => ({
+      id: item.companyId ?? item.id,
+      name: item.enterpriseName || item.companyName || item.name || '',
+    })).filter(item => item.id != null && item.name)
+    if (!companyOptions.value.length) throw new Error('企业列表为空，请先维护企业基本信息')
+  } catch (error) {
+    companyOptions.value = []
+    ElMessage.error(error?.message || '获取企业列表失败')
+  } finally {
+    companyOptionsLoading.value = false
+  }
 }
 
 // ================= 接口请求 =================
@@ -588,10 +618,10 @@ function handleOpenCompanyInfo() {
   if (!compForm.companyId) {
     return ElMessage.warning('请先选择申报企业')
   }
-  currentCompanyId.value = compForm.companyId
-  currentCompanyName.value = compForm.companyId === '1' 
-    ? '陕西华电新能源发电有限公司' 
-    : '陕西华电永寿新能源有限公司'
+  const selectedCompany = companyOptions.value.find(item => String(item.id) === String(compForm.companyId))
+  if (!selectedCompany) return ElMessage.warning('未找到对应企业信息')
+  currentCompanyId.value = selectedCompany.id
+  currentCompanyName.value = selectedCompany.name
   
   showCompanyModal.value = true
 }
@@ -603,16 +633,16 @@ async function fetchScoreTable() {
   fetchingScore.value = true
   console.log('【开始请求评分表格】数据已准备齐全')
   try {
-    const enterpriseName = compForm.companyId === '1' 
-      ? '陕西华电新能源发电有限公司' 
-      : '陕西华电永寿新能源有限公司'
+    const selectedEnterprise = companyOptions.value.find(item => String(item.id) === String(compForm.companyId))
+    const enterpriseName = selectedEnterprise?.name || ''
+    if (!enterpriseName) throw new Error('未找到申报企业信息，请重新选择企业')
 
     const selectedResource = resourceReportOptions.value.find(item => String(item.reportProjectId || item.id) === String(compForm.resourceId)) || {}
     const payload = {
       aiProjectId: aiProjectId.value,
       // 强制转 String 防精度丢失
       fsProjectId: compForm.reportId,
-      enterpriseId: Number(compForm.companyId),
+      enterpriseId: String(compForm.companyId),
       enterpriseName: enterpriseName,
       resourceReportId: compForm.resourceId,
       resourceReportName: selectedResource.reportProjectName || selectedResource.fileName || '',
