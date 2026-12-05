@@ -3074,8 +3074,11 @@ console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data
     }
 
     try {
+      const projectStage = await fileApi.getProjectStageCode('FEASIBILITY_REVIEW')
+      if (!projectStage) throw new Error('可研审查阶段暂未接入支持性文件接口')
       const saveResult = await fileApi.addFileType({
         aiProjectId,
+        projectStage,
         firstBusinessTitle: 'PROJECT_FEASIBILITY_MATERIALS',
         secondaryBusinessTitle: '',
         fileTypeTag: '可研报告',
