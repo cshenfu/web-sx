@@ -393,7 +393,8 @@
     <ReportGenerateModal
       :visible="showGenerateModal"
       :project="selectedProject"
-      @close="showGenerateModal = false"
+      :initial-mode="reportModalInitialMode"
+      @close="showGenerateModal = false; reportModalInitialMode = ''"
       @add-report="showGenerateModal = false"
       @confirm="handleReportConfirm"
       @generate-competitive="handleOpenCompetitivePanel"
@@ -588,6 +589,7 @@ const SMART_SITE_STAGES = ['PRELIMINARY_SELECTION']
 
 // 报告与面板状态
 const showGenerateModal = ref(false)
+const reportModalInitialMode = ref('')
 const reportKeyToWizardMode = {
   'feasibility-centralized': PACKAGE_TYPE.default,
   'feasibility-distributed': PACKAGE_TYPE.distributedDefault,
@@ -669,6 +671,7 @@ const {
 
 function handleOpenAddReport() {
   showGenerateModal.value = false
+  reportModalInitialMode.value = ''
   showProjectDrawer.value = false
   showDetailPanel.value = false
   reportPanels.openAddReport()
@@ -698,6 +701,7 @@ function handleOpenConfirm(id) { reportPanels.openConfirm(id) }
 // 报告/函件生成 —— header 按钮 emit 过来
 function handleGenerateReportFromHeader(proj) {
   if (proj) selectedProject.value = proj
+  reportModalInitialMode.value = ''
   showGenerateModal.value = true
 }
 function handleConfirmSuccess() {
@@ -1165,6 +1169,12 @@ function onDetailPanelAction(payload) {
 // 打开 GeneratePanel（用于 report-tab 的各种 subTab）
 function handleCreateReportFromDetail(payload) {
   return reportPanels.dispatchCreateReport(payload, selectedProject.value, (target) => {
+    if (target === 'request') {
+      // 与 Overview 保持一致：空的请示文件分类直接进入请示文件专属类型选择页。
+      reportModalInitialMode.value = 'request'
+      showGenerateModal.value = true
+      return
+    }
     if (target === 'generate' || target === 'wizard') showDetailPanel.value = false
   })
 }
