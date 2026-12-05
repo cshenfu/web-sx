@@ -70,7 +70,7 @@
       <h1>请示文件生成</h1>
       <div class="request-header-actions">
         <button type="button" disabled>打印</button>
-        <button type="button" @click="downloadRequestTemplate">下载请示文件</button>
+        <button type="button" :disabled="!generatedDocs.length || templateLoading" @click="downloadGeneratedRequests">下载请示文件</button>
       </div>
     </header>
 
@@ -526,21 +526,50 @@ async function renderGeneratedDocument(index) {
   }
 }
 
-async function downloadRequestTemplate() {
+async function downloadGeneratedRequests() {
+  if (!generatedDocs.value.length) {
+    ElMessage.warning('请先生成请示文件')
+    return
+  }
+
   try {
-    const response = await fetch(REQUEST_TEMPLATE_URL)
-    if (!response.ok) throw new Error(`模板下载失败（${response.status}）`)
-    const blobUrl = URL.createObjectURL(await response.blob())
+    const zip = new PizZip()
+    const usedNames = new Set()
+
+    for (let index = 0; index < generatedDocs.value.length; index++) {
+      const doc = generatedDocs.value[index]
+      const baseName = String(doc.reportType || `请示文件${index + 1}`)
+        .replace(/[\\\\/:*?"<>|]/g, '_')
+        .trim() || `请示文件${index + 1}`
+      let fileName = baseName.toLowerCase().endsWith('.docx') ? baseName : `${baseName}.docx`
+      if (usedNames.has(fileName.toLowerCase())) {
+        const nameWithoutSuffix = fileName.replace(/\.docx$/i, '')
+        fileName = `${nameWithoutSuffix}_${index + 1}.docx`
+      }
+      usedNames.add(fileName.toLowerCase())
+
+      const fileData = new Uint8Array(await doc.blob.arrayBuffer())
+      zip.file(fileName, fileData)
+    }
+
+    const zipBlob = await zip.generateAsync({
+      type: 'blob',
+      mimeType: 'application/zip',
+    })
+    const blobUrl = URL.createObjectURL(zipBlob)
     const link = document.createElement('a')
+    const projectLabel = String(projectName.value || '项目')
+      .replace(/[\\\\/:*?"<>|]/g, '_')
+      .trim() || '项目'
     link.href = blobUrl
-    link.download = '请示文件模板.docx'
+    link.download = `${projectLabel}-请示文件.zip`
     document.body.appendChild(link)
     link.click()
     link.remove()
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 1500)
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500)
   } catch (error) {
-    console.error('[ReportGenerateModal] 请示模板下载失败:', error)
-    ElMessage.error(error?.message || '模板下载失败')
+    console.error('[ReportGenerateModal] 请示文件打包下载失败:', error)
+    ElMessage.error(error?.message || '请示文件下载失败')
   }
 }
 
