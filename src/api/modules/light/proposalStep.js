@@ -15,12 +15,18 @@ export async function checkPointInArea(data) {
   return publicService3.post('/web/project/importDevicePointsExcel', data, { __isModifyHeader: true });
 }
 
+// 项目建议书第一步、第二步统一使用 SX 专用新增/调整接口。
+export async function addOrAdjustSX(data) {
+  return publicService3.post('/web/project/proposal/addOrAdjustSX', data);
+}
+
+// 兼容现有调用方，新增与调整统一走同一接口。
 export async function saveFormData(data) {
-  return publicService3.post('/web/pv/project/proposal/saveProjectProposal', data);
+  return addOrAdjustSX(data);
 }
 
 export async function updateFormData(data) {
-  return publicService3.post('/web/pv/project/proposal/updateProposalProject', data);
+  return addOrAdjustSX(data);
 }
 
 export async function selectProjectInfoById(projectId) {
