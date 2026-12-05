@@ -818,6 +818,7 @@ const popoverAltCount = computed(() => {
 
 function handleOpenAddReport(payload = {}) {
   reportModalVisible.value = false
+  reportModalInitialMode.value = ''
   addReportType.value = ''
   if (payload.project) activeProjectDetail.value = { ...(activeProjectDetail.value || {}), ...payload.project }
   generatedReportSubTab.value = payload.subTab || 'FEASIBILITY_STUDY'
@@ -2930,6 +2931,7 @@ function handleReportConfirm(payload) {
   const project = payload?.project || activeProjectDetail.value
   if (project) activeProjectDetail.value = { ...activeProjectDetail.value, ...project }
   reportModalVisible.value = false
+  reportModalInitialMode.value = ''
 
   // 每次从报告类型弹窗进入时显式设置模式和标题，避免沿用上一次向导状态。
   if (option?.key === 'proposal') {
