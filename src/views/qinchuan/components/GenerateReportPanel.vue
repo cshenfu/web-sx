@@ -288,7 +288,6 @@ import PizZip from 'pizzip'
 import { useOssUpload } from '@/components/ossClient/index'
 import { pageReport, createReport, uploadReport } from '@/api/modules/aiProject'
 import * as fileApi from '@/api/modules/projectFile'
-import { pageCompanyBasicInfo } from '@/api/modules/company'
 import { createLXReport, createCNSReport, createTZJCReport, createTSHReport, createJPReport } from '@/api/modules/report'
 // 引入刚刚写的企业弹窗组件
 import CompanyInfoModal from '@/components/companyDialog/index.vue'
@@ -465,30 +464,17 @@ function checkAndFetchScore() {
   }, 50)
 }
 
-// 从企业基本信息接口加载真实企业，不再使用前端伪造的 2001/2002 等企业 ID。
+// 企业列表接口暂时无可用数据，先使用历史竞配流程中的模拟企业数据。
+const MOCK_COMPANY_OPTIONS = [
+  { id: 2001, name: '陕西华电永寿新能源有限公司' },
+  { id: 2002, name: '华电陕西能源有限公司' },
+  { id: 2003, name: '陕西华电新能源发电有限公司' },
+]
+
 async function fetchCompanyOptions() {
-  if (companyOptionsLoading.value) return
   companyOptionsLoading.value = true
   try {
-    const response = await pageCompanyBasicInfo({ pageNo: 1, pageSize: 100 })
-    const payload = response?.data?.code != null
-      ? response.data
-      : response?.code != null
-        ? response
-        : response?.data ?? response
-    if (payload?.code != null && Number(payload.code) !== 200) {
-      throw new Error(payload.msg || '获取企业列表失败')
-    }
-    const data = payload?.data ?? payload
-    const list = Array.isArray(data) ? data : data?.list || data?.records || data?.rows || []
-    companyOptions.value = list.map(item => ({
-      id: item.companyId ?? item.id,
-      name: item.enterpriseName || item.companyName || item.name || '',
-    })).filter(item => item.id != null && item.name)
-    if (!companyOptions.value.length) throw new Error('企业列表为空，请先维护企业基本信息')
-  } catch (error) {
-    companyOptions.value = []
-    ElMessage.error(error?.message || '获取企业列表失败')
+    companyOptions.value = MOCK_COMPANY_OPTIONS.map(item => ({ ...item }))
   } finally {
     companyOptionsLoading.value = false
   }
