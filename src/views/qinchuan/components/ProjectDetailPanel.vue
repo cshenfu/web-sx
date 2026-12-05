@@ -64,11 +64,6 @@
             :data="mainInfoData"
           />
           
-          <SupportDocsTab
-            v-else-if="activeTab === 'support'"
-            :data="supportDocsData"
-            readonly
-          />
 
           <DetailMaterialTab
             v-else-if="activeTab === 'material' || activeTab === 'invest-material'"
@@ -136,7 +131,6 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
 
 import MainInfoTab from './area-panel/tabs/MainInfoTab.vue'
-import SupportDocsTab from './area-panel/tabs/SupportDocsTab.vue'
 import { useProjectMainInfo } from '../js/useProjectMainInfo'
 import ProjectReportTab from './area-panel/tabs/ProjectReportTab.vue'
 import DetailMaterialTab from './DetailMaterialTab.vue'
@@ -146,7 +140,6 @@ import FileUploadDialog from './FileUploadDialog.vue'
 import MeetingMinutesUploadDialog from './MeetingMinutesUploadDialog.vue'
 import * as api from '@/api/modules/project'
 import * as fileApi from '@/api/modules/projectFile'
-import { buildSupportDocsData } from '../js/supportDocsAdapter'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -275,7 +268,6 @@ async function handleHeaderAction() {
 const STAGE_TABS_CONFIG = {
   PRELIMINARY_SELECTION: [
     { key: 'main', label: '主要信息' },
-    { key: 'support', label: '支持性文件' },
   ],
   PROJECT_RESERVE: [
     { key: 'main', label: '主要信息' },
@@ -311,8 +303,6 @@ const STAGE_TABS_CONFIG = {
 
 const tabs = computed(() => STAGE_TABS_CONFIG[props.stage] || STAGE_TABS_CONFIG.PROJECT_RESERVE)
 const activeTabConfig = computed(() => tabs.value.find(t => t.key === activeTab.value) || {})
-
-const supportDocsData = computed(() => buildSupportDocsData(props.project || {}))
 
 watch(
   () => [props.visible, props.project?.id, props.initialTab],
