@@ -419,6 +419,7 @@
       :create-project-mode="wizardMode"
       :title="wizardTitleLabel"
       :max-step="wizardMaxStep"
+      :report-type="wizardReportSubTab"
       :project-name="(wizardProject || selectedProject)?.name || (wizardProject || selectedProject)?.projectName || ''"
       :project="wizardProject || selectedProject"
       @close="closeWizard"
@@ -2266,22 +2267,39 @@ function handleReportConfirm(payload) {
 
   // 与项目报告列表为空时的“创建项目建议书”使用完全相同的向导入口。
   if (option?.key === 'proposal') {
-    reportPanels.openWizard('PROJECT_PROPOSAL', project)
-    showDetailPanel.value = false
+    reportPanels.openWizard('PROJECT_PROPOSAL', project, {
+      packageType: PACKAGE_TYPE.proposal,
+      title: '一键生成项目建议书',
+      maxStep: 1,
+    })
     return
   }
 
-  // 后评价报告从通用面板 / 阶段面板的“生成报告/函件”弹窗进入专属组件。
+  if (option?.key === 'auto') {
+    reportPanels.openWizard('AUTO_WIND_RESOURCE', project, {
+      packageType: PACKAGE_TYPE.auto,
+      title: 'AI 找风资源',
+      maxStep: 0,
+    })
+    return
+  }
+
+  // 后评价报告使用独立组件，并保留从阶段面板进入时的返回位置。
   if (option?.key === 'postEval') {
     wizardReturnToSiteMapPanel.value = showSiteMapDetailPanel.value && !showDetailPanel.value
-    reportPanels.openWizard('POST_EVALUATION', project)
+    reportPanels.openWizard('POST_EVALUATION', project, {
+      title: '一键生成后评价报告',
+      maxStep: 1,
+    })
     return
   }
 
   if (reportKeyToWizardMode[option?.key] !== undefined) {
-    wizardMode.value = reportKeyToWizardMode[option.key]
-    wizardVisible.value = true
-    showDetailPanel.value = false
+    reportPanels.openWizard('FEASIBILITY_STUDY', project, {
+      packageType: reportKeyToWizardMode[option.key],
+      title: '',
+      maxStep: 2,
+    })
   }
 }
 
@@ -2305,9 +2323,33 @@ async function handleWizardSubmit(payload) {
   const label = wizardTitleLabel.value || '报告'
   console.log(`[site-map][wizard] submit subTab=${subTab}`, payload)
 
+  if (subTab === 'POST_EVALUATION') {
+    const response = payload?.response
+    if (response?.code !== undefined && Number(response.code) !== 200) {
+      ElMessage.error(response.msg || '后评价报告创建失败')
+      return
+    }
+    ElMessage.success('后评价报告任务创建成功')
+    reportPanels.closeWizard()
+    detailRefreshKey.value++
+    return
+  }
+
+  if (subTab === 'AUTO_WIND_RESOURCE') {
+    const response = payload?.data?.[0]?.response
+    if (response?.code !== undefined && Number(response.code) !== 200) {
+      ElMessage.error(response.msg || '风资源创建失败')
+      return
+    }
+    ElMessage.success('风资源项目创建成功')
+    reportPanels.closeWizard()
+    detailRefreshKey.value++
+    return
+  }
+
   if (subTab === 'FEASIBILITY_STUDY') {
-    const project = wizardProject.value || payload?.project || selectedProject.value
-    const aiProjectId = project?.id
+    const project = payload?.project || wizardProject.value || selectedProject.value
+    const aiProjectId = project?.aiProjectId ?? project?.id
     // 第三步接口返回结构：{ code: 200, data: "报告ID", msg: "" }
     const thirdStepResponse = payload?.data?.[2]?.response
     const reportIdValue = thirdStepResponse?.data
@@ -2354,12 +2396,32 @@ async function handleWizardSubmit(payload) {
     }
   }
 
+  if (subTab === 'PROJECT_PROPOSAL') {
+    const project = payload?.project || wizardProject.value || selectedProject.value
+    if (!project?.id) {
+      ElMessage.error('项目基础信息未保存成功，暂不能继续创建项目建议书')
+      return
+    }
+    const proposalSubmitResponse = payload?.data?.[1]?.response
+    if (proposalSubmitResponse?.code !== undefined && Number(proposalSubmitResponse.code) !== 200) {
+      ElMessage.error(proposalSubmitResponse.msg || '项目建议书生成失败')
+      return
+    }
+    ElMessage.success('项目建议书生成成功')
+    generatedReportSubTab.value = 'PROJECT_PROPOSAL'
+    detailPanelTab.value = 'report'
+    reportPanels.closeWizard()
+    detailRefreshKey.value++
+    return
+  }
+
   ElMessage.success(`${label}提交成功（演示流程，接口待接）`)
   reportPanels.closeWizard()
 }
 
+// 请示文件生成后保留弹窗中的多文件预览，不要立即关闭整个生成页面。
 function handleGenerateRequest(payload) {
-  showGenerateModal.value = false
+  console.log('[site-map] 请示文件生成完成:', payload)
 }
 </script>
 
