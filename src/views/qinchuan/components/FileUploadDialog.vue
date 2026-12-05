@@ -498,10 +498,6 @@ async function handleSave() {
     ElMessage.warning('文件还在上传中，请稍候')
     return
   }
-  if (!props.projectStage) {
-    ElMessage.warning('当前项目阶段暂未接入支持性文件接口')
-    return
-  }
   if (!validate()) return
 
   const fileName = selectedFile.value.name
@@ -525,8 +521,7 @@ async function handleSave() {
       const payload = {
         id: props.record.id,
         aiProjectId: props.project?.id,
-        projectStage: props.projectStage,
-        firstBusinessTitle: props.record.firstBusinessTitle || props.fileCode,
+        ...(props.projectStage ? { projectStage: props.projectStage } : {}),        firstBusinessTitle: props.record.firstBusinessTitle || props.fileCode,
         secondaryBusinessTitle: props.secondaryBusinessTitle || props.record.secondaryBusinessTitle || '',
         fileTypeTag: props.record.fileTypeTag || props.tagName,
         isRequiredUpload: normalizeBool(props.record.isRequiredUpload),
