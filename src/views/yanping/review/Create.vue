@@ -5,7 +5,7 @@
       <div class="panel-header">
         <div class="title-area" v-show="!isCollapsed">
           <el-icon class="back-btn" @click="handleClose"><Back /></el-icon>
-          <span class="title">{{ draftId ? '编辑智能评审草稿' : '一键生成风电场可行性研究报告（' + modeLabel + '）' }}</span>
+          <span class="title">{{ draftId ? '编辑智能评审草稿' : (isFeasibilityReviewEntry ? '智能评审创建' : '一键生成风电场可行性研究报告（' + modeLabel + '）') }}</span>
         </div>
       </div>
 
@@ -235,8 +235,8 @@ const handleReportDataLoaded = (data) => {
 }
 const resolvedProjectName = computed(() => props.projectName || routeSourceProject?.projectName || props.project?.name || props.project?.projectName || '')
 const modeLabel = computed(() => {
-  if (props.createProjectMode === PACKAGE_TYPE.distributedDefault) return '分散式'
-  if (props.createProjectMode === PACKAGE_TYPE.baseDefault) return '基地项目'
+  if (resolvedCreateProjectMode.value === PACKAGE_TYPE.distributedDefault) return '分散式'
+  if (resolvedCreateProjectMode.value === PACKAGE_TYPE.baseDefault) return '基地项目'
   return '集中式'
 })
 
