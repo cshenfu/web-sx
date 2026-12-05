@@ -135,7 +135,7 @@ const steps = [
   { key: 'invest', label: '项目投资设置' },
 ]
 
-// 不同报告走各自的业务步骤：项目建议书 = 基本信息 + 投资设置；可研报告 = 仅基本信息。
+// 不同业务流程：可研 = 基本信息 + 建设条件 + 投资设置；项目建议书 = 基本信息 + 投资设置；找风资源为独立一步式流程。
 const visibleSteps = computed(() => {
   if (props.reportType === 'PROJECT_PROPOSAL') return [steps[0], steps[2]]
   if (props.reportType === 'AUTO_WIND_RESOURCE') return [steps[0]]
