@@ -20,7 +20,7 @@
         >
             <div
                 class="handle-icon-template"
-                @click="(isFull = !isFull), (isMouseOver = false), maplibreMapRef.resizeMapView()"
+                @click="(isFull = !isFull), (isMouseOver = false), maplibreMapRef?.resizeMapView()"
                 @mouseenter="isMouseOver = true"
                 @mouseleave="isMouseOver = false"
             >
@@ -53,10 +53,10 @@
                 <span @click="maplibreMapRef.zoomMap(1)">
                     <iconpark-icon size="14" name="jia"></iconpark-icon>
                 </span>
-                <span @click="tdMapNewRef.zoomMap(-1)">
+                <span @click="maplibreMapRef?.zoomMap(-1)">
                     <iconpark-icon size="14" name="jian"></iconpark-icon>
                 </span>
-                <span @click="tdMapNewRef.zoomMap()">
+                <span @click="maplibreMapRef?.zoomMap()">
                     <iconpark-icon size="14" name="huidaoyuandian"></iconpark-icon>
                 </span>
             </div>
@@ -73,7 +73,7 @@
     import createProjectForm from '@/components/anemometerAnalysis/createProjectForm.vue';
     import { PACKAGE_TYPE } from '@/assets/js/static.js';
     const publicDataStore = usePublicDataStore();
-    const tdMapNewRef = ref(null);
+    const maplibreMapRef = ref(null);
     const isFull = ref(false);
     const isMouseOver = ref(false);
     const userStore = useUserStore();
