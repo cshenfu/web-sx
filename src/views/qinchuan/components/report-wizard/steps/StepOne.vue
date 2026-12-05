@@ -93,6 +93,11 @@
         <p v-if="errors.storage" class="field-error">{{ errors.storage }}</p>
       </div>
 
+      <div v-if="isProposalMode" class="form-item">
+        <label class="form-label required">地区地形</label>
+        <RadioOptionGroup v-model="form.terrainType" :options="terrainTypeOptions" name="terrainType" />
+      </div>
+
       <div class="form-item">
         <label class="form-label required">场区坐标</label>
         <RadioOptionGroup v-model="form.fieldAreaSource" :options="fieldAreaOptions" name="fieldAreaSource" />
@@ -123,7 +128,7 @@
 
       <div class="divider" />
 
-      <div v-show="showAdvanced" class="advanced-block">
+      <div v-show="showAdvanced || isProposalMode" class="advanced-block">
         <div class="form-item">
           <label class="form-label">倾向风机类型</label>
           <RadioOptionGroup v-model="form.fanTypeMode" :options="fanTypeModeOptions" name="fanTypeMode" />
@@ -153,7 +158,23 @@
           </select>
         </div>
 
-        <div class="form-item">
+        <div v-if="isProposalMode" class="form-item mesoscale-form-item">
+          <label class="form-label required">中尺度数据</label>
+          <RadioOptionGroup v-model="form.isMesoscaleFile" :options="mesoscaleOptions" name="isMesoscaleFile" @change="handleMesoscaleModeChange" />
+          <div v-if="form.isMesoscaleFile === 1" class="mesoscale-upload-panel">
+            <MesoscaleTip />
+            <MesoscalePoint ref="mesoscalePointRef" @upMesoscaleFiles="handleMesoscaleFiles" />
+          </div>
+          <p v-if="errors.mesoscale" class="field-error">{{ errors.mesoscale }}</p>
+        </div>
+
+        <div v-if="isProposalMode" class="form-item">
+          <label class="form-label">企业简介</label>
+          <textarea v-model="companyProfile" class="text-input company-profile" rows="4" disabled placeholder="企业简介" />
+          <p class="form-tip">如需更改企业介绍，可联系平台客服</p>
+        </div>
+
+        <div v-if="!isProposalMode" class="form-item">
           <label class="form-label required">风机点位</label>
           <RadioOptionGroup v-model="form.fanLocationSource" :options="fanLocationOptions" name="fanLocationSource" />
           <div v-if="form.fanLocationSource === 'reference'" class="reference-wrap">
@@ -170,7 +191,7 @@
           <div v-else class="auto-tip">系统将根据场区范围和建设条件自动布置风机</div>
         </div>
 
-        <div v-if="!isDistributedMode" class="form-item">
+        <div v-if="!isProposalMode && !isDistributedMode" class="form-item">
           <label class="form-label required">升压站点位</label>
           <RadioOptionGroup v-model="form.boosterLocationSource" :options="boosterLocationOptions" name="boosterLocationSource" />
           <div v-if="form.boosterLocationSource === 'reference'" class="reference-wrap">
@@ -202,13 +223,13 @@
           <div v-else class="auto-tip">系统将根据场区范围和风机点位自动选择升压站位置</div>
         </div>
 
-        <div class="form-item">
+        <div v-if="!isProposalMode" class="form-item">
           <label class="form-label">地形现场照片</label>
           <UploadBox accept=".jpg,.jpeg,.png" tip="非必填，支持 JPG、PNG 格式" @upload="handleTerrainFileUpload" @remove="clearTerrainFile" />
         </div>
       </div>
 
-      <div class="show-more-row">
+      <div v-if="!isProposalMode" class="show-more-row">
         <button type="button" class="show-more-btn" @click="showAdvanced = !showAdvanced">
           {{ showAdvanced ? '收起' : '高级参数设置' }}
           <svg viewBox="0 0 16 16" class="chevron" :class="{ up: showAdvanced }"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
@@ -248,6 +269,10 @@ import { getPageList } from '@/api/modules/project'
 import { pageReport } from '@/api/modules/aiProject'
 import { createZNPSReport } from '@/api/modules/report'
 import { getAiProjectData } from '@/api/modules/project'
+import MesoscalePoint from '@/components/steps/components/mesoscalePoint/mesoscalePoint.vue'
+import MesoscaleTip from '@/components/steps/components/MesoscaleTip.vue'
+import { generateWindProfile } from '@/utils/generateWind.js'
+import { getCustomer } from '@/api/modules/base.js'
 
 const props = defineProps({
   createProjectMode: { type: Number, default: PACKAGE_TYPE.default },
@@ -257,7 +282,7 @@ const props = defineProps({
 })
 
 const uniqueIdentification = computed(() => props.project?.uniqueIdentification || 'report-step-one-' + (props.project?.id || 'new'))
-const proposalUniqueIdentification = createProposalUniqueIdentification()
+const proposalUniqueIdentification = sessionStorage.getItem('proposalUniqueIdentification') || createProposalUniqueIdentification()
 const proposalProjectId = ref(props.project?.proposalProjectId == null ? '' : String(props.project.proposalProjectId))
 const emit = defineEmits(['save-draft', 'next', 'project-selected', 'map-data-updated', 'report-data-loaded'])
 
@@ -332,6 +357,12 @@ const submitting = ref(false)
 const submitMode = ref('')
 const submitError = ref('')
 const fieldUploadRef = ref(null)
+const mesoscalePointRef = ref(null)
+const companyProfile = ref('')
+const mesoscaleFiles = ref([])
+const mesoscalePoints = ref([])
+const mesoscaleOptions = [{ label: '有', value: 1 }, { label: '暂无', value: 0 }]
+const terrainTypeOptions = [{ label: '山地', value: 1 }, { label: '丘陵', value: 2 }, { label: '平原', value: 3 }]
 const fanUploadRef = ref(null)
 const boosterUploadRef = ref(null)
 const fieldInputMode = ref('upload')
@@ -346,7 +377,7 @@ const processing = reactive({ field: false, fan: false, booster: false, terrain:
 const anyUploadProcessing = computed(() => Object.values(processing).some(Boolean))
 const ossUpload = useOssUpload()
 
-const errors = reactive({ projectName: '', totalProjectCapacity: '', currentProjectCapacity: '', energyStorage: '', rentalUnitPrice: '', storage: '', field: '', fan: '', booster: '' })
+const errors = reactive({ projectName: '', totalProjectCapacity: '', currentProjectCapacity: '', energyStorage: '', rentalUnitPrice: '', storage: '', field: '', fan: '', booster: '', mesoscale: '' })
 
 const form = reactive({
   projectName: props.initialProjectName || getProjectName(props.project),
@@ -363,6 +394,8 @@ const form = reactive({
   boosterLocationSource: 'reference',
   hubType: toNumber(props.project?.hubType, 0),
   preferHubHeight: props.project?.preferHubHeight ?? 140,
+  terrainType: toNumber(props.project?.terrainType, 1),
+  isMesoscaleFile: toNumber(props.project?.isMesoscaleFile, 0),
 })
 
 const uploadState = reactive({
@@ -392,6 +425,7 @@ const fanTypeModeOptions = [{ label: '倾向', value: 'prefer' }, { label: '系�
 const hubTypeOptions = [{ label: '倾向', value: 0 }, { label: '指定', value: 1 }]
 const preferHubHeightOptions = [100, 110, 120, 130, 140, 150, 160].map(v => ({ label: `${v}m`, value: v }))
 
+const isProposalMode = computed(() => props.reportType === 'PROJECT_PROPOSAL')
 const isDistributedMode = computed(() => props.createProjectMode === PACKAGE_TYPE.distributedDefault)
 const isBaseMode = computed(() => props.createProjectMode === PACKAGE_TYPE.baseDefault)
 
@@ -465,6 +499,72 @@ function referenceRows(kind) {
   data.files.forEach((file) => { rows.push({ label: '引用文件', value: fileLabel(file) }) })
   return rows.length ? rows : [{ label: '引用数据', value: '暂无数据' }]
 }
+function handleMesoscaleModeChange(value) {
+  const enabled = Number(value) === 1
+  form.isMesoscaleFile = enabled ? 1 : 0
+  if (!enabled) {
+    mesoscaleFiles.value = []
+    mesoscalePoints.value = []
+    if (mesoscalePointRef.value?.recordData) mesoscalePointRef.value.recordData([])
+    if (mesoscalePointRef.value?.recordPointList) mesoscalePointRef.value.recordPointList([])
+  }
+  errors.mesoscale = ''
+}
+
+function handleMesoscaleFiles(value) {
+  mesoscaleFiles.value = Array.isArray(value?.file) ? value.file : []
+  mesoscalePoints.value = Array.isArray(value?.pointList) ? value.pointList : []
+  errors.mesoscale = ''
+}
+
+async function loadProposalCompanyProfile() {
+  try {
+    const response = await getCustomer()
+    if (Number(response?.code) === 200) {
+      companyProfile.value = response.data?.companyProfile || ''
+      const customerInfo = {
+        name: response.data?.customerManagerName,
+        phone: response.data?.customerManagerPhone,
+        companyProfile: companyProfile.value,
+      }
+      sessionStorage.setItem('customerInfo', JSON.stringify(customerInfo))
+    } else {
+      companyProfile.value = JSON.parse(sessionStorage.getItem('customerInfo') || '{}')?.companyProfile || ''
+    }
+  } catch (error) {
+    companyProfile.value = JSON.parse(sessionStorage.getItem('customerInfo') || '{}')?.companyProfile || ''
+    console.warn('获取企业简介失败:', error)
+  }
+}
+
+async function validateProposalMesoscale() {
+  if (!isProposalMode.value || Number(form.isMesoscaleFile) !== 1) return true
+  const file = mesoscaleFiles.value[0]
+  if (!file) { errors.mesoscale = '请选择并上传中尺度数据文件'; return false }
+  if (file.msg || file.isPassed === 'false') { errors.mesoscale = file.msg || '中尺度文件校验未通过'; return false }
+  if (!file.filePath) { errors.mesoscale = '请等待中尺度文件上传成功'; return false }
+  const heightData = mesoscalePointRef.value?.getData?.()
+  if (!heightData) { errors.mesoscale = '请完善中尺度文件对应的降尺度风速数据'; return false }
+  const point = mesoscalePoints.value[0]
+  if (!point || !Number.isFinite(Number(point.longitude)) || !Number.isFinite(Number(point.latitude))) {
+    errors.mesoscale = '未获取到有效的中尺度数据坐标'; return false
+  }
+  const fieldPoints = getSelectedFieldPoints()
+  if (!fieldPoints.length) { errors.mesoscale = '请先完善场区坐标，再校验中尺度数据'; return false }
+  try {
+    const mesoscalePoint = { ...point, latitude: Number(point.latitude), longitude: Number(point.longitude) }
+    delete mesoscalePoint.alt
+    const response = await newApi.checkMesoscaleAndWindTowerAndRegion({ towerPoints: [], mesoscalePoint, regionPoints: fieldPoints })
+    if (Number(response?.code) !== 200) throw new Error(response?.msg || '中尺度数据与场区范围校验失败')
+    form.eachHeightSpeed = heightData
+    errors.mesoscale = ''
+    return true
+  } catch (error) {
+    errors.mesoscale = error?.message || '中尺度数据校验失败'
+    return false
+  }
+}
+
 function handleEnergyStorageChange() {
   if (form.energyStorage === 3) {
     form.rentalUnitPrice = ''
@@ -1225,11 +1325,17 @@ function buildProposalPayload(isDraft) {
     preferHubHeight: Number(form.preferHubHeight) || undefined,
     hubType: Number(form.hubType) || 0,
     substationRatedVoltage: props.project?.substationRatedVoltage ?? null,
-    terrainType: props.project?.terrainType ?? 0,
-    isMesoscaleFile: 0,
-    mesoscalePoint: JSON.stringify([]),
-    mesoscaleFilePath: '',
-    eachHeightSpeed: null,
+    terrainType: Number(form.terrainType),
+    isMesoscaleFile: Number(form.isMesoscaleFile),
+    mesoscalePoint: Number(form.isMesoscaleFile) === 1 && mesoscalePoints.value[0]
+      ? JSON.stringify({ latitude: Number(mesoscalePoints.value[0].latitude), longitude: Number(mesoscalePoints.value[0].longitude) })
+      : null,
+    mesoscaleFilePath: Number(form.isMesoscaleFile) === 1 && mesoscaleFiles.value[0]
+      ? JSON.stringify({ fileName: mesoscaleFiles.value[0].fileName, filePath: mesoscaleFiles.value[0].filePath, fileSuffix: String(mesoscaleFiles.value[0].fileName || '').split('.').pop() })
+      : '',
+    eachHeightSpeed: Number(form.isMesoscaleFile) === 1 && form.eachHeightSpeed?.length
+      ? JSON.stringify(generateWindProfile(form.eachHeightSpeed).profile)
+      : null,
     obsPath: ensureProposalObsPath(),
     isDraft: Boolean(isDraft),
   }
@@ -1273,6 +1379,7 @@ async function submitStep(isDraft) {
   if (!isDistributedMode.value && form.boosterLocationSource === 'custom' && boosterInputMode.value === 'manual') await syncManualBoosterPoints()
 
   if (!isDraft && !validateForm()) { submitError.value = '请先完善页面中标红的必填项，再进入下一步'; return }
+  if (!isDraft && isProposalMode.value && !(await validateProposalMesoscale())) { submitError.value = errors.mesoscale; return }
   if (isDraft) clearErrors()
 
   submitting.value = true
@@ -1327,6 +1434,10 @@ async function submitStep(isDraft) {
 
 onMounted(() => {
   loadFanDeviceSettings()
+  if (isProposalMode.value) {
+    ensureProposalObsPath()
+    loadProposalCompanyProfile()
+  }
   if (props.project?.id) {
     hasSelectedProject.value = true
     form.projectName = props.project.projectName || ''
