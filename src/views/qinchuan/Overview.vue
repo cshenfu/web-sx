@@ -1174,7 +1174,7 @@ async function onSiteMapDetailAction(payload) {
   }
   if (payload?.type === 'generate-feasibility-report') {
     reportPanels.openWizard('FEASIBILITY_STUDY', payload.project || actionProject.value || activeProjectDetail.value, {
-      packageType: 'default', title: '一键生成集中式可行性研究报告', maxStep: 0,
+      packageType: 'default', title: '一键生成集中式可行性研究报告', maxStep: 2,
     })
     return
   }
@@ -3020,10 +3020,10 @@ async function handleWizardSubmit(payload) {
   if (subTab === 'FEASIBILITY_STUDY') {
     const project = wizardProject.value || payload?.project || activeProjectDetail.value
     const aiProjectId = project?.aiProjectId ?? project?.id
-    // 可研报告只有项目基本信息这一步，不能再从第三步读取报告 ID。
-    // 仅识别接口明确返回的 reportId，避免误把项目 ID 当作报告 ID。
-    const firstStepResponse = payload?.data?.[0]?.response
-    const reportIdValue = findReportIdInResult(firstStepResponse)
+    // 可研报告在第三步投资参数提交后生成，归档 ID 应从第三步响应中读取。
+    // 仅识别接口明确返回的 reportId，避免误把项目 ID 或关联 ID 当作报告 ID。
+    const thirdStepResponse = payload?.data?.[2]?.response
+    const reportIdValue = findReportIdInResult(thirdStepResponse)
       ?? findReportIdInResult(payload?.data?.[0]?.reportRelationResponse)
     const reportId = reportIdValue !== undefined && reportIdValue !== null && reportIdValue !== ''
       ? String(reportIdValue)
@@ -3034,8 +3034,8 @@ async function handleWizardSubmit(payload) {
       return
     }
     if (!reportId) {
-      console.error('[overview][wizard] 一步提交结果中未找到 reportId:', payload)
-      ElMessage.error('项目基本信息已保存，但接口未返回报告 ID，暂未保存材料记录')
+      console.error('[overview][wizard] 第三步提交结果中未找到 reportId:', payload)
+      ElMessage.error('可研项目已提交，但第三步接口未返回报告 ID，暂未保存材料记录')
       return
     }
 
