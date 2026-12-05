@@ -142,7 +142,6 @@
       :project="project"
       :file-code="supportUploadFileCode"
       :secondary-business-title="supportSelectedStageCode"
-      :project-stage="supportUploadProjectStage"
       :record="supportUploadRecord"
       :append-mode="supportUploadAppendMode"
       @close="supportUploadVisible = false"
@@ -312,7 +311,6 @@ async function handleSupportStageChange(stageName) {
       if (!fileCode) return { type, records: [] }
       const res = await fileApi.getFileListByProjectid({
         aiProjectId: props.project.id,
-        projectStage: type._projectStage,
         firstBusinessTitle: fileCode,
         secondaryBusinessTitle: stageCode,
       })
@@ -500,7 +498,6 @@ async function loadReviewInfo() {
       if (!projectStage) return { key: stage.stageCode, stage: stage.label, date: '', items: [] }
       const res = await fileApi.getFileListByProjectid({
         aiProjectId: projectId,
-        projectStage,
         firstBusinessTitle: stage.fileCode,
       })
       const records = Array.isArray(res?.data)
@@ -603,7 +600,6 @@ async function handleSupportFileAction(action, file) {
         await fileApi.updateFile({
           id: record.id,
           aiProjectId: record.aiProjectId ?? props.project?.id,
-          projectStage: file.projectStage || record.projectStage || await fileApi.getProjectStageCode(file.stage),
           firstBusinessTitle: record.firstBusinessTitle || file.fileCode,
           secondaryBusinessTitle: record.secondaryBusinessTitle || '',
           fileTypeTag: record.fileTypeTag,
