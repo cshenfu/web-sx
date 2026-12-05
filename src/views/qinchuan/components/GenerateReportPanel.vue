@@ -1090,33 +1090,46 @@ async function handleGenerate() {
       } else {
         // —— 内联 buildUpdateFilePayload ——
         const recognitionContent = resData?.params ?? {}
-        const updatePayload = {
-          id: newRecordId,
-          aiProjectId: aiProjectId.value,
-          firstBusinessTitle: props.firstBusinessTitle || '',
-          secondaryBusinessTitle: props.secondaryBusinessTitle || props.subCode || '',
-          fileTypeTag: props.fileTypeTag || title.value,
-          isRequiredUpload: false,
-          recognitionContent,
-          fileUrlList: [
-            {
-              fileName,
-              filePath: fileUrl,
-              fileSuffix: 'docx',
-              recognitionContent,
-            },
-          ],
-        }
+        const projectStage = await fileApi.getProjectStageCode(
+          props.project?.projectStage ||
+          props.project?.stage ||
+          props.aiDetail?.projectStage ||
+          props.aiDetail?.stage
+        )
 
-        try {
-          const updateRes = await fileApi.updateFile(updatePayload)
-          if (updateRes?.code !== 200) {
-            console.warn('[updateFile] 返回非 200:', updateRes)
-            ElMessage.warning('报告已生成，但归档信息更新失败：' + (updateRes?.msg || ''))
+        if (!projectStage) {
+          console.warn('[updateFile] 未能解析 projectStage，跳过归档更新')
+          ElMessage.warning('报告已生成，但项目阶段信息缺失，归档信息未更新')
+        } else {
+          const updatePayload = {
+            id: newRecordId,
+            aiProjectId: aiProjectId.value,
+            projectStage,
+            firstBusinessTitle: props.firstBusinessTitle || '',
+            secondaryBusinessTitle: props.secondaryBusinessTitle || props.subCode || '',
+            fileTypeTag: props.fileTypeTag || title.value,
+            isRequiredUpload: false,
+            recognitionContent,
+            fileUrlList: [
+              {
+                fileName,
+                filePath: fileUrl,
+                fileSuffix: 'docx',
+                recognitionContent,
+              },
+            ],
           }
-        } catch (e) {
-          console.warn('[updateFile] 调用失败', e)
-          ElMessage.warning('报告已生成，但归档信息更新失败')
+
+          try {
+            const updateRes = await fileApi.updateFile(updatePayload)
+            if (updateRes?.code !== 200) {
+              console.warn('[updateFile] 返回非 200:', updateRes)
+              ElMessage.warning('报告已生成，但归档信息更新失败：' + (updateRes?.msg || ''))
+            }
+          } catch (e) {
+            console.warn('[updateFile] 调用失败', e)
+            ElMessage.warning('报告已生成，但归档信息更新失败')
+          }
         }
       }
     }
