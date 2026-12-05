@@ -5,7 +5,7 @@
       <div class="panel-header">
         <div class="title-area" v-show="!isCollapsed">
           <el-icon class="back-btn" @click="handleClose"><Back /></el-icon>
-          <span class="title">{{ draftId ? '编辑智能评审草稿' : '一键生成风电场可行性研究报告（' + modeLabel + '）' }}</span>
+          <span class="title">{{ draftId ? '编辑智能评审草稿' : (isFeasibilityReviewEntry ? '智能评审创建' : '一键生成风电场可行性研究报告（' + modeLabel + '）') }}</span>
         </div>
       </div>
 
@@ -32,10 +32,12 @@
             <!-- 在 template 里的 StepOne 加上监听 -->
               <StepOne
                 v-show="currentStep === 0"
-                :create-project-mode="createProjectMode"
+                :create-project-mode="resolvedCreateProjectMode"
                 :initial-project-name="resolvedProjectName"
+                ref="stepOneRef"
                 :project="workingProject"
                 @project-selected="handleProjectSelected"
+                @generate-feasibility-report="handleGenerateFeasibilityReport"
                 @report-data-loaded="handleReportDataLoaded" 
                 @map-data-updated="renderMapLayers"
                 @save-draft="(payload) => handleSaveDraft(0, payload)"
@@ -44,7 +46,7 @@
               
               <StepTwo
                 v-show="currentStep === 1"
-                :create-project-mode="createProjectMode"
+                :create-project-mode="resolvedCreateProjectMode"
                 :project="workingProject"
                 :ai-report-data="aiReportData"  
                 @prev="currentStep = 0"
@@ -53,7 +55,7 @@
               />
             <StepThree
               v-show="currentStep === 2"
-              :create-project-mode="createProjectMode"
+              :create-project-mode="resolvedCreateProjectMode"
               :project="workingProject"
               @prev="currentStep = 1"
               @save-draft="(data) => handleSaveDraft(2, data)"
@@ -105,6 +107,16 @@
       </LayerChipPanel>
     </div>
   </div>
+  <div v-if="showFeasibilityWizard" class="feasibility-wizard-overlay">
+    <ReportWizard
+      :create-project-mode="resolvedCreateProjectMode"
+      :project="workingProject.sourceProjectInfo || workingProject.rawProject"
+      report-type="FEASIBILITY_STUDY"
+      title="生成可研报告"
+      @close="showFeasibilityWizard = false"
+      @submit="handleFeasibilityWizardSubmit"
+    />
+  </div>
 </template>
 
 <script setup>
@@ -129,6 +141,7 @@ import StepTwo from './components/StepTwo.vue'
 import StepThree from './components/StepThree.vue'
 import { PACKAGE_TYPE } from '@/views/qinchuan/js/Reportwizardmockdata'
 import { getZNPSReport } from '@/api/modules/report'
+import ReportWizard from '@/views/qinchuan/components/report-wizard/ReportWizard.vue'
 
 const props = defineProps({
   createProjectMode: { type: Number, default: PACKAGE_TYPE.default },
@@ -167,21 +180,63 @@ const steps = [
 ]
 const visibleSteps = computed(() => steps.slice(0, Math.min(props.maxStep, steps.length - 1) + 1))
 
-const workingProject = ref({
+const isFeasibilityReviewEntry = computed(() => route.query.entry === 'feasibility-review' && Boolean(route.query.sourceProjectId))
+const routeSourceProject = isFeasibilityReviewEntry.value ? {
+  id: String(route.query.sourceProjectId),
+  projectName: String(route.query.sourceProjectName || ''),
+  projectCode: String(route.query.sourceProjectCode || ''),
+  itemType: route.query.sourceItemType ? Number(route.query.sourceItemType) || route.query.sourceItemType : undefined,
+  totalProjectCapacity: route.query.sourceTotalProjectCapacity ?? '',
+  currentProjectCapacity: route.query.sourceCurrentProjectCapacity ?? '',
+} : null
+const workingProject = ref(isFeasibilityReviewEntry.value ? {
+  isReviewEntry: true,
+  aiProjectId: routeSourceProject.id,
+  sourceProjectInfo: routeSourceProject,
+  rawProject: routeSourceProject,
+  itemType: routeSourceProject.itemType,
+  projectName: routeSourceProject.projectName,
+  totalProjectCapacity: routeSourceProject.totalProjectCapacity,
+  currentProjectCapacity: routeSourceProject.currentProjectCapacity,
+  sxProjectId: routeSourceProject.id,
+} : {
   ...(props.project || {}),
   id: props.project?.id ? String(props.project.id) : undefined,
   sxProjectId: props.project?.sxProjectId ?? props.project?.id ?? 0,
 })
+const resolvedCreateProjectMode = computed(() => {
+  const routeType = Number(route.query.sourceItemType)
+  return isFeasibilityReviewEntry.value && Number.isFinite(routeType) && routeType > 0
+    ? routeType
+    : props.createProjectMode
+})
+const stepOneRef = ref(null)
+const showFeasibilityWizard = ref(false)
+
+function handleGenerateFeasibilityReport() {
+  const sourceProject = workingProject.value.sourceProjectInfo || workingProject.value.rawProject ||
+    (workingProject.value.aiProjectId ? { ...workingProject.value, id: workingProject.value.aiProjectId } : workingProject.value)
+  if (!sourceProject?.id) {
+    ElMessage.warning('请先选择项目，再生成可研报告')
+    return
+  }
+  showFeasibilityWizard.value = true
+}
+
+async function handleFeasibilityWizardSubmit() {
+  showFeasibilityWizard.value = false
+  await stepOneRef.value?.refreshFeasibilityReports?.()
+}
 const aiReportData = ref(null) // 💡 新增变量
 
 // 💡 新增方法
 const handleReportDataLoaded = (data) => {
   aiReportData.value = data
 }
-const resolvedProjectName = computed(() => props.projectName || props.project?.name || props.project?.projectName || '')
+const resolvedProjectName = computed(() => props.projectName || routeSourceProject?.projectName || props.project?.name || props.project?.projectName || '')
 const modeLabel = computed(() => {
-  if (props.createProjectMode === PACKAGE_TYPE.distributedDefault) return '分散式'
-  if (props.createProjectMode === PACKAGE_TYPE.baseDefault) return '基地项目'
+  if (resolvedCreateProjectMode.value === PACKAGE_TYPE.distributedDefault) return '分散式'
+  if (resolvedCreateProjectMode.value === PACKAGE_TYPE.baseDefault) return '基地项目'
   return '集中式'
 })
 
@@ -325,6 +380,8 @@ const handleProjectSelected = (project) => {
   workingProject.value = {
     ...workingProject.value,
     ...project,
+    sourceProjectInfo: project,
+    rawProject: project,
     // 💡 关键：把第一步选中的项目 id 同步为 sxProjectId
     aiProjectId: project.id,
     sxProjectId: project.sxProjectId ?? project.id ?? workingProject.value.sxProjectId,
@@ -520,6 +577,8 @@ onUnmounted(() => {
 
 <style scoped>
 /* ================= 页面布局 ================= */
+.feasibility-wizard-overlay { position: fixed; inset: 0; z-index: 3000; width: 100vw; height: 100vh; background: #0c1b33; }
+.feasibility-wizard-overlay :deep(.report-wizard-container) { width: 100%; height: 100%; }
 .create-layout-container { 
   display: flex; 
   width: 100vw; 

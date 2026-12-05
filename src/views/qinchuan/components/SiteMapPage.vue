@@ -442,7 +442,7 @@ import { useProjectContext } from '../js/useProjectContext'
 
 import ProjectWorkflowDialogs from './ProjectWorkflowDialogs.vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, ArrowRight, CircleCheck, Fold, InfoFilled, List, Location, LocationFilled, MapLocation, Plus, Search, Setting } from '@element-plus/icons-vue'
 import MapGL from '@/components/MapGL.vue'
@@ -792,6 +792,7 @@ function syncLowLevelBase() {
 }
 const mapReady = ref(false)
 const route = useRoute()
+const router = useRouter()
 const viewMode = ref(route.query.view === 'list' ? 'list' : 'map')
 const showConfig = ref(false)
 const showProjectDrawer = ref(false)
@@ -1175,6 +1176,31 @@ async function openSiteMapDetailPanel(project, tab = 'main') {
 }
 function onAssignSuccess() { fetchProjectList(); fetchMapProjects() }
 function onDetailPanelAction(payload) {
+  if (payload?.type === 'intelligent-review') {
+    const project = payload.project || selectedProject.value
+    if (!project?.id) {
+      ElMessage.error('缺少项目 ID，无法创建智能评审')
+      return
+    }
+    // 从可研审查入口直接带入当前项目；只自动关联项目，不自动选择可研报告。
+    showSiteMapDetailPanel.value = false
+    showDetailPanel.value = false
+    showProjectDrawer.value = false
+    viewMode.value = 'map'
+    router.push({
+      path: '/yanping/review/create',
+      query: {
+        entry: 'feasibility-review',
+        sourceProjectId: String(project.id),
+        sourceProjectName: project.projectName || project.name || '',
+        sourceProjectCode: project.projectCode || project.code || '',
+        sourceItemType: String(project.itemType ?? ''),
+        sourceTotalProjectCapacity: String(project.totalProjectCapacity ?? project.totalCapacity ?? ''),
+        sourceCurrentProjectCapacity: String(project.currentProjectCapacity ?? project.totalProjectCapacity ?? project.totalCapacity ?? ''),
+      },
+    })
+    return
+  }
   if (payload?.type === 'stage-changed') {
     showDetailPanel.value = false
     fetchMapProjects(); fetchProjectList(); fetchOverviewStats(); fetchCityStats()

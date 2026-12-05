@@ -145,7 +145,7 @@
           <label class="form-label">倾向风机类型</label>
           <RadioOptionGroup v-model="form.fanTypeMode" :options="fanTypeModeOptions" name="fanTypeMode" @update:modelValue="handleFanTypeModeChange" />
           <div v-if="form.fanTypeMode === 'prefer'" class="fan-type-box">
-            <div class="fan-type-head"><span>机型来源</span><span>风机型号</span><span>额定功率</span><button type="button" class="icon-add" @click="addFanTypeRow">+</button></div>
+            <div class="fan-type-head"><span>机型来源</span><span>风机型号</span><span>额定功率</span><button type="button" class="icon-add" :disabled="fanTypeRows.length >= 5" @click="addFanTypeRow">+</button></div>
             <div v-for="(row, index) in fanTypeRows" :key="row.id" class="fan-type-row">
               <select v-model="row.source" class="table-input" @change="handleFanSourceChange(row)"><option value="1">平台机型库</option><option value="2">我的机型库</option></select>
               <input v-if="row.source === '1'" v-model.trim="row.model" class="table-input" placeholder="请输入品牌/型号" />
@@ -420,10 +420,18 @@ const uploadState = reactive({
   terrain: { files: [], points: [], polygons: [] },
 })
 const fanTypeRows = reactive([{ id: 1, model: '', power: '', source: '1' }])
+const savedFanRows = String(props.project?.preferDeviceCodes ?? props.project?.rawProject?.preferDeviceCodes ?? '').split(';').filter(Boolean).map((entry, index) => {
+  const [model = '', power = '', source = '1'] = entry.split(',')
+  return { id: index + 1, model, power, source: String(Number(source) === 2 ? 2 : 1) }
+})
+if (savedFanRows.length) {
+  fanTypeRows.splice(0, fanTypeRows.length, ...savedFanRows)
+  form.fanTypeMode = 'prefer'
+}
+let nextFanTypeId = Math.max(2, ...fanTypeRows.map((row) => Number(row.id) + 1))
 const userDeviceList = ref([])
 const simpleCapacityList = ref([])
 const fanDeviceLoading = ref(false)
-let nextFanTypeId = 2
 
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
 const capacityProportionOptions = [{ label: '10%', value: 10 }, { label: '15%', value: 15 }, { label: '20%', value: 20 }, { label: '30%', value: 30 }]
@@ -680,7 +688,10 @@ function handleUserFanChange(row) {
   row.power = device?.capacity == null ? '' : String(device.capacity)
   refreshSelectedUserFanDevices()
 }
-function addFanTypeRow() { fanTypeRows.push({ id: nextFanTypeId++, model: '', power: '', source: '1' }) }
+function addFanTypeRow() {
+  if (fanTypeRows.length >= 5) return
+  fanTypeRows.push({ id: nextFanTypeId++, model: '', power: '', source: '1' })
+}
 function removeFanTypeRow(index) { if (fanTypeRows.length > 1) fanTypeRows.splice(index, 1) }
 function normalizeNumber(key) {
   if (form[key] === '' || form[key] === null || form[key] === undefined) return
@@ -1476,7 +1487,7 @@ function extractSavedProjectId(response) {
 async function submitStep(isDraft) {
   submitError.value = ''
   if (anyUploadProcessing.value) { submitError.value = '文件仍在解析或上传中，请稍候再提交'; return }
-  if (isProposalMode.value && form.fanTypeMode === 'prefer' && !simpleCapacityList.value.length) await loadSimpleCapacityList()
+  if (form.fanTypeMode === 'prefer' && !simpleCapacityList.value.length) await loadSimpleCapacityList()
   if (form.fieldAreaSource === 'custom' && fieldInputMode.value === 'manual') await syncManualFieldPoints()
   if (!isDistributedMode.value && form.boosterLocationSource === 'custom' && boosterInputMode.value === 'manual') await syncManualBoosterPoints()
 
@@ -1540,7 +1551,11 @@ async function submitStep(isDraft) {
 }
 
 onMounted(() => {
-  loadFanDeviceSettings()
+  const selectedUserFanNames = fanTypeRows
+    .filter((row) => String(row.source) === '2' && String(row.model || '').trim())
+    .map((row) => String(row.model).trim())
+  loadFanDeviceSettings(selectedUserFanNames.join(','))
+  if (form.fanTypeMode === 'prefer') loadSimpleCapacityList()
   if (isProposalMode.value) {
     ensureProposalObsPath()
     loadProposalCompanyProfile()
