@@ -69,6 +69,7 @@
   @row-action="(row) => $emit('report-row-action', row)"
   @open-confirm="(id) => $emit('open-confirm', id)"
   @create="(payload) => $emit('create-report', payload)"
+  @upload-request="(payload) => $emit('upload-request', payload)"
 />
       
       <ReviewInfoTab v-else-if="activeTab === 'review'" :data="reviewData" v-loading="reviewLoading" @file-action="handleReviewFileAction" />
@@ -182,7 +183,7 @@ defineEmits([
   'survey-add-data', 'survey-file-action',
   'support-add-data', 'support-file-action',
   'report-row-action', 'open-confirm',
-  'create-report',
+  'create-report', 'upload-request',
 ])
 
 const router = useRouter()
@@ -987,15 +988,28 @@ watch(() => props.project?.id, (id) => { if (id) refreshSurveyData() })
 /* ================= 主 Tab 栏 ================= */
 .main-tabs {
   display: flex;
-  justify-content: space-between;
+  flex: 0 0 44px;
+  justify-content: flex-start;
+  gap: 4px;
   height: 44px;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
   background: rgba(255, 255, 255, 0.5);
   border-top: 1px solid rgba(255, 255, 255, 0.4);
   border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(37, 99, 235, 0.28) transparent;
 }
+.main-tabs::-webkit-scrollbar { height: 4px; }
+.main-tabs::-webkit-scrollbar-track { background: transparent; }
+.main-tabs::-webkit-scrollbar-thumb { background: rgba(37, 99, 235, 0.28); border-radius: 4px; }
 
 .main-tab {
-  flex: 1;
+  flex: 0 0 auto;
+  min-width: 112px;
+  padding: 0 14px;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   justify-content: center;

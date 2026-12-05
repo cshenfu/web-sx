@@ -284,6 +284,7 @@ import fengjiIcon from '@/assets/img/mapIcon/fengji.png'
 import { ICON_SIZE_WIND } from '@/components/site-map/iconSize.js'
 import { satelliteStyle } from '../../js/mapConfig'
 import { getPageList } from '@/api/modules/project'
+import { createPostReview } from '@/api/modules/report'
 import { getwindPowerList } from '@/api/modules/windPower.js'
 import { useOssUpload } from '@/components/ossClient/index'
 import { validatePostEvaluationFile, validateScadaFolder, readExcel } from './postEvaluationValidator'
@@ -338,8 +339,9 @@ const hasMapGeometry = computed(() => {
 const buildCapacity = computed(() => {
   const project = selectedProject.value || {}
   const fans = project.windTurbinePoints || project.rawProject?.windTurbinePoints || []
-  if (!fans.length || !Number(form.deviceCapacity)) return ''
-  const value = fans.length * Number(form.deviceCapacity)
+  const actualFans = Array.isArray(fans) ? fans.filter(item => Number(item?.isReserve) !== 1) : []
+  if (!actualFans.length || !Number(form.deviceCapacity)) return ''
+  const value = actualFans.length * Number(form.deviceCapacity)
   return Number.isInteger(value) ? String(value) : value.toFixed(2)
 })
 const folderSummary = computed(() => {
@@ -659,14 +661,15 @@ function clearFolder() {
   showFolderDetails.value = false
 }
 
-function handleStart() {
+async function handleStart() {
+  if (submitting.value) return
   const missing = []
   if (!selectedProjectId.value) missing.push('项目可研报告')
   uploadKeys.forEach(key => {
-    if (!uploads[key]) missing.push(uploadLabels[key])
+    if (!uploads[key]?.obsPath) missing.push(uploadLabels[key])
   })
   if (!folderFiles.value.some(item => item.obsPath && item.inspectStatus === 'success')) missing.push('各风机Scada风速和发电量数据（至少需要一个可读取的 Excel / CSV 文件）')
-  if (!form.turbineModel) missing.push('风机型号')
+  if (!form.deviceCode) missing.push('风机型号')
   if (!form.kValue || !Number.isFinite(Number(form.kValue))) missing.push('机组保证K值')
 
   if (missing.length) {
@@ -674,13 +677,78 @@ function handleStart() {
     return
   }
 
-  ElMessage.info('后评价报告生成接口尚未接入，当前已完成表单和材料采集')
-  emit('submit', {
-    project: selectedProject.value,
-    form: { ...form },
-    uploads: Object.fromEntries(uploadKeys.map(key => [key, uploads[key]])),
-    scadaFolderFiles: folderFiles.value.map(({ file, ...item }) => item),
-  })
+  const project = selectedProject.value || {}
+  const rawFans = project.windTurbinePoints || project.rawProject?.windTurbinePoints || []
+  let fans = rawFans
+  if (typeof rawFans === 'string') {
+    try { fans = JSON.parse(rawFans) } catch { fans = [] }
+  }
+  if (!Array.isArray(fans)) fans = []
+
+  const fileTypeMap = {
+    completionSettlement: 1,
+    intervalGeneration: 2,
+    scadaCoordinate: 3,
+    capitalContribution: 5,
+    operationData: 6,
+    costComparison: 7,
+    dailyPowerMarket: 8,
+    financialBasicData: 9,
+    loanInfo: 10,
+    dailyPowerFinance: 11,
+  }
+  const getSuffix = name => {
+    const ext = String(name || '').split('.').pop()?.toLowerCase()
+    return ext ? `.${ext}` : ''
+  }
+  const postFileList = [
+    ...uploadKeys.map(key => {
+      const item = uploads[key]
+      if (!item?.obsPath) return null
+      return {
+        fileName: item.name || item.rawFile?.name || uploadLabels[key],
+        filePath: item.obsPath,
+        fileSuffix: getSuffix(item.name || item.rawFile?.name),
+        fileType: fileTypeMap[key],
+      }
+    }),
+    ...folderFiles.value.filter(item => item.obsPath && item.inspectStatus === 'success').map(item => ({
+      fileName: item.name || item.relativePath,
+      filePath: item.obsPath,
+      fileSuffix: getSuffix(item.name || item.relativePath),
+      fileType: 4,
+    })),
+  ].filter(Boolean)
+
+  const aiProjectId = project.aiProjectId ?? project.id ?? selectedProjectId.value
+  const dto = {
+    actualFanNum: fans.filter(item => Number(item?.isReserve) !== 1).length,
+    aiProjectId: String(aiProjectId),
+    buildCapacity: Number(buildCapacity.value) || 0,
+    deviceCapacity: Number(form.deviceCapacity) || 0,
+    deviceCode: String(form.deviceCode),
+    deviceGroupK: `${form.kOperator}${String(form.kValue).trim()}`,
+    postFileList,
+    saveOrUpdateFlag: 0,
+    status: 1,
+  }
+  const whProjectId = project.whProjectId ?? project.rawProject?.whProjectId
+  if (whProjectId != null && whProjectId !== '') dto.whProjectId = String(whProjectId)
+
+  submitting.value = true
+  try {
+    const response = await createPostReview(dto)
+    const payload = response?.data?.code != null ? response.data : response
+    if (payload?.code != null && Number(payload.code) !== 200) {
+      throw new Error(payload.msg || '后评价报告创建失败')
+    }
+    emit('submit', { response: payload, request: dto, project })
+  } catch (error) {
+    console.error('[后评价] 创建报告失败:', error)
+    ElMessage.error(error?.message || '后评价报告创建失败')
+  } finally {
+    submitting.value = false
+  }
 }
 
 onBeforeUnmount(() => {

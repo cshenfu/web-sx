@@ -290,8 +290,8 @@ const handleProjectChange = async (projectId) => {
 
 const handleConfirmSelect = async () => {
   if (!selectedProjectId.value || !selectedReportId.value) return
-  selectedProjectInfo.value = projectList.value.find(item => item.id === selectedProjectId.value)
-  selectedReportInfo.value = reportList.value.find(item => item.reportProjectId === selectedReportId.value)
+  selectedProjectInfo.value = projectList.value.find(item => String(item.id) === String(selectedProjectId.value)) || selectedProjectInfo.value
+  selectedReportInfo.value = reportList.value.find(item => String(item.reportProjectId) === String(selectedReportId.value))
 
   if (selectedProjectInfo.value) {
     form.projectName = selectedProjectInfo.value.projectName
@@ -959,18 +959,34 @@ const syncMapDataToParent = () => {
 watch(() => [form.fieldAreaSource, form.fanLocationSource, form.boosterLocationSource], () => syncMapDataToParent())
 watch(() => uploadState, () => syncMapDataToParent(), { deep: true })
 
-onMounted(() => {
+onMounted(async () => {
   if (props.reportType === 'PROJECT_PROPOSAL' && !props.project?.proposalProjectId) {
     sessionStorage.removeItem('proposalProjectID')
     sessionStorage.removeItem('proposalUniqueIdentification')
     sessionStorage.removeItem('proposalObsPath')
   }
-  if (props.project?.id) {
-    hasSelectedProject.value = true
-    form.projectName = props.project.projectName || ''
-    form.currentProjectCapacity = props.project.currentProjectCapacity || ''
-    emit('project-selected', props.project)
-    // 延迟触发，确保 props.project 赋值完成
+  if (props.project?.id != null || props.project?.aiProjectId != null) {
+    const aiProjectId = props.project.aiProjectId ?? props.project.id
+    const preselectedProject = {
+      ...props.project,
+      id: aiProjectId,
+      aiProjectId,
+      sxProjectId: props.project.sxProjectId ?? props.project.id,
+      projectName: props.project.projectName || props.project.name || props.initialProjectName || '',
+    }
+    form.projectName = preselectedProject.projectName
+    form.currentProjectCapacity = preselectedProject.currentProjectCapacity || ''
+    form.totalProjectCapacity = preselectedProject.totalProjectCapacity || preselectedProject.currentProjectCapacity || ''
+    if (props.reportType === 'FEASIBILITY_STUDY') {
+      projectList.value = [preselectedProject]
+      selectedProjectId.value = aiProjectId
+      selectedProjectInfo.value = preselectedProject
+      // 可研流程仍需选择并确认引用的已完成可研报告。
+      await handleProjectChange(aiProjectId)
+    } else {
+      hasSelectedProject.value = true
+      emit('project-selected', preselectedProject)
+    }
     setTimeout(() => syncMapDataToParent(), 300)
   } else {
     fetchProjects()
@@ -1187,7 +1203,7 @@ async function submitStep(isDraft) {
     let reportRelationResponse = null
     if (!isDraft && selectedProjectId.value && selectedReportId.value) {
       if (!savedProjectId) throw new Error('未获取到保存后的项目ID')
-      reportRelationResponse = await createZNPSReport({ aiProjectId: Number(selectedProjectId.value), originalProjectId: String(selectedReportInfo.value.reportProjectId), reviewProjectId: String(savedProjectId) })
+      reportRelationResponse = await createZNPSReport({ aiProjectId: String(selectedProjectId.value), originalProjectId: String(selectedReportInfo.value.reportProjectId), reviewProjectId: String(savedProjectId) })
       if (reportRelationResponse?.code !== undefined && reportRelationResponse.code !== 200) throw new Error(reportRelationResponse.msg || '生成智能评审报告失败')
     }
 

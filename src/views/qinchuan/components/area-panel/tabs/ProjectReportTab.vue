@@ -3,16 +3,26 @@
   <div class="project-report-tab">
     <!-- 子 Tab -->
     <div class="sub-tabs" v-if="!hideSubTabs">
+      <div class="sub-tab-list">
+        <button
+          v-for="tab in tabs"
+          :key="tab.key"
+          type="button"
+          class="sub-tab"
+          :class="{ active: activeSubTab === tab.key }"
+          @click="handleTabChange(tab.key)"
+        >
+          {{ tab.label }}
+          <span class="count">({{ tab.count }})</span>
+        </button>
+      </div>
       <button
-        v-for="tab in tabs"
-        :key="tab.key"
+        v-if="activeSubTab === 'PROJECT_INITIATION'"
         type="button"
-        class="sub-tab"
-        :class="{ active: activeSubTab === tab.key }"
-        @click="handleTabChange(tab.key)"
+        class="upload-request-btn"
+        @click="$emit('upload-request', { project })"
       >
-        {{ tab.label }}
-        <span class="count">({{ tab.count }})</span>
+        添加请示文件
       </button>
     </div>
 
@@ -201,7 +211,7 @@ import { renderAsync } from 'docx-preview'
 import { createMsDocViewer } from '@file-viewer/doc'
 import { useRouter, useRoute } from 'vue-router'
 
-const emit = defineEmits(['row-action', 'open-confirm', 'create'])
+const emit = defineEmits(['row-action', 'open-confirm', 'create', 'upload-request'])
 const router = useRouter()
 const route = useRoute()
 
@@ -800,7 +810,10 @@ onUnmounted(() => {
 
 <style scoped>
 .project-report-tab { display: flex; flex-direction: column; height: 100%; padding: 16px 24px; overflow: hidden; background: transparent; }
-.sub-tabs { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.sub-tabs { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.sub-tab-list { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.upload-request-btn { flex: 0 0 auto; height: 32px; padding: 0 14px; border: 1px solid #2563eb; border-radius: 4px; color: #fff; background: #2563eb; font-size: 13px; cursor: pointer; transition: background .2s, border-color .2s; }
+.upload-request-btn:hover { border-color: #1d4ed8; background: #1d4ed8; }
 .sub-tab { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border-radius: 4px; font-family: 'PingFang SC', sans-serif; font-size: 14px; cursor: pointer; transition: all 0.2s; background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(255, 255, 255, 0.4); color: #000000; }
 .sub-tab:hover { background: rgba(255, 255, 255, 0.8); }
 .sub-tab .count { margin-left: 4px; color: #6E8ADC; font-size: 12px; }

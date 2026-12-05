@@ -24,7 +24,7 @@ export async function updateFormData(data) {
 }
 
 export async function selectProjectInfoById(projectId) {
-  return publicService3.post('/web/pv/project/proposal/selectSunProjectById?projectId=' + projectId);
+  return publicService3.post('/web/pv/project/selectSunProjectById?projectId=' + projectId);
 }
 
 export async function getStepParam(projectId) {

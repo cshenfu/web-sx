@@ -72,12 +72,26 @@
               </div>
             </div>
 
-            <!-- 资源报告 (假数据) -->
+            <!-- 资源报告：引用当前 AI 项目已生成的风资源评估报告 -->
             <div class="form-row">
-              <span class="form-label">资源报告</span>
+              <span class="form-label required">资源报告</span>
               <div class="form-control">
-                <el-select v-model="compForm.resourceId" placeholder="请选择资源报告" class="flex-1" disabled>
-                  <el-option label="陕西华电白水20万千瓦风力发电项目风资源评估报告" value="mock-resource" />
+                <el-select
+                  v-model="compForm.resourceId"
+                  filterable remote
+                  :remote-method="fetchResourceReportList"
+                  :loading="resourceReportLoading"
+                  placeholder="请选择风资源评估报告"
+                  class="flex-1"
+                  @visible-change="(v) => handleDropdownVisibleChange(v, 'resource')"
+                  @change="checkAndFetchScore"
+                >
+                  <el-option
+                    v-for="item in resourceReportOptions"
+                    :key="item.id"
+                    :label="item.reportProjectName || item.fileName"
+                    :value="item.reportProjectId || item.id"
+                  />
                 </el-select>
               </div>
             </div>
@@ -97,9 +111,8 @@
             <div class="form-row">
               <span class="form-label required" style="color:#e6a23c;">申报企业</span>
               <div class="form-control flex-between">
-                <el-select v-model="compForm.companyId" placeholder="请选择企业" class="flex-1" @change="checkAndFetchScore">
-                  <el-option label="陕西华电新能源发电有限公司" value="1" />
-                  <el-option label="陕西华电永寿新能源有限公司" value="2" />
+                <el-select v-model="compForm.companyId" placeholder="请选择企业" class="flex-1" :loading="companyOptionsLoading" @change="checkAndFetchScore">
+                  <el-option v-for="item in companyOptions" :key="item.id" :label="item.name" :value="String(item.id)" />
                 </el-select>
                 <span class="link-text" @click="handleOpenCompanyInfo">企业信息</span>
               </div>
@@ -185,14 +198,14 @@
             
             <div class="form-row">
               <span class="form-label required">{{ companyLabel1 }}</span>
-              <el-select v-model="form.applyCompany" placeholder="请选择" class="form-control" value-key="id">
+              <el-select v-model="form.applyCompany" placeholder="请选择" class="form-control" value-key="id" :loading="companyOptionsLoading">
                 <el-option v-for="item in companyOptions" :key="item.id" :label="item.name" :value="item" />
               </el-select>
             </div>
 
             <div class="form-row">
               <span class="form-label required">{{ companyLabel2 }}</span>
-              <el-select v-model="form.requestCompany" placeholder="请选择" class="form-control" value-key="id">
+              <el-select v-model="form.requestCompany" placeholder="请选择" class="form-control" value-key="id" :loading="companyOptionsLoading">
                 <el-option v-for="item in companyOptions" :key="item.id" :label="item.name" :value="item" />
               </el-select>
             </div>
@@ -275,7 +288,8 @@ import PizZip from 'pizzip'
 import { useOssUpload } from '@/components/ossClient/index'
 import { pageReport, createReport, uploadReport } from '@/api/modules/aiProject'
 import * as fileApi from '@/api/modules/projectFile'
-import { createLXReport, createCNSReport, createTZJCReport, createJPReport } from '@/api/modules/report'
+import { pageCompanyBasicInfo } from '@/api/modules/company'
+import { createLXReport, createCNSReport, createTZJCReport, createTSHReport, createJPReport } from '@/api/modules/report'
 // 引入刚刚写的企业弹窗组件
 import CompanyInfoModal from '@/components/companyDialog/index.vue'
 
@@ -344,7 +358,7 @@ const REPORT_TYPE_MAP = {
 
 const title = computed(() => REPORT_TITLE_MAP[props.actionKey] || '报告生成')
 const aiProjectId = computed(
-  () => props.project?.aiProjectId ?? props.aiDetail?.rawAiData?.aiProjectId ?? props.project?.id ?? 1001
+  () => props.project?.aiProjectId ?? props.aiDetail?.rawAiData?.aiProjectId ?? props.project?.id ?? null
 )
 const templatePath = computed(() => TEMPLATE_MAP[props.actionKey] || '/templates/wind-proposal.docx')
 
@@ -356,22 +370,22 @@ const companyLabel2 = computed(() => (props.actionKey === 'gen-invest-commitment
 const selectedReportId = ref('')
 const form = reactive({
   reportType: 'FEASIBILITY_STUDY',
-  applyCompany: { id: 2001, name: '陕西华电永寿新能源有限公司' },
-  requestCompany: { id: 2002, name: '华电陕西能源有限公司' },
+  applyCompany: null,
+  requestCompany: null,
   approvalDate: '',
   reviewDate: '',
   decisionDate: '',
   applyFee: '',
   estimateFee: '',
-  contactName: '张三',
-  contactPhone: '18900009876',
+  contactName: '',
+  contactPhone: '',
 })
 
 // 2. 竞配表单
 const compForm = reactive({
   competitiveFileId: '',
   reportId: '',
-  resourceId: 'mock-resource',
+  resourceId: '',
   hasContract: '0',
   companyId: '',
 })
@@ -389,12 +403,11 @@ const reportOptions = ref([])
 const reportLoading = ref(false)
 const compReportOptions = ref([])
 const compReportLoading = ref(false)
+const resourceReportOptions = ref([])
+const resourceReportLoading = ref(false)
 
-const companyOptions = ref([
-  { id: 2001, name: '陕西华电永寿新能源有限公司' },
-  { id: 2002, name: '华电陕西能源有限公司' },
-  { id: 2003, name: '陕西华电新能源发电有限公司' },
-])
+const companyOptions = ref([])
+const companyOptionsLoading = ref(false)
 
 const generating = ref(false)
 const generated = ref(false)
@@ -411,13 +424,21 @@ watch(() => props.visible, (val) => {
     // 重置数据
     selectedReportId.value = ''
     reportOptions.value = []
-    form.applyCompany = companyOptions.value[0] || null
-    form.requestCompany = companyOptions.value[1] || null
+    form.applyCompany = null
+    form.requestCompany = null
+    form.contactName = ''
+    form.contactPhone = ''
+    void fetchCompanyOptions().then(() => {
+      form.applyCompany = companyOptions.value[0] || null
+      form.requestCompany = companyOptions.value[1] || companyOptions.value[0] || null
+    })
     
     compForm.competitiveFileId = ''
     compForm.reportId = ''
     compForm.companyId = ''
+    compForm.resourceId = ''
     compReportOptions.value = []
+    resourceReportOptions.value = []
     scoreTableData.value = []
     totalScore.value = '0'
     compResParams.value = null
@@ -426,9 +447,9 @@ watch(() => props.visible, (val) => {
 
 // 双重保险：1. 使用 watch 深度监听
 watch(
-  () => [compForm.competitiveFileId, compForm.reportId, compForm.companyId],
-  ([fileId, reportId, companyId]) => {
-    if (fileId && reportId && companyId) {
+  () => [compForm.competitiveFileId, compForm.reportId, compForm.resourceId, compForm.companyId],
+  ([fileId, reportId, resourceId, companyId]) => {
+    if (fileId && reportId && resourceId && companyId) {
       fetchScoreTable()
     }
   }
@@ -437,11 +458,40 @@ watch(
 // 双重保险：2. 在 @change 中直接触发的方法
 function checkAndFetchScore() {
   setTimeout(() => {
-    const { competitiveFileId, reportId, companyId } = compForm
-    if (competitiveFileId && reportId && companyId) {
+    const { competitiveFileId, reportId, resourceId, companyId } = compForm
+    if (competitiveFileId && reportId && resourceId && companyId) {
       fetchScoreTable()
     }
   }, 50)
+}
+
+// 从企业基本信息接口加载真实企业，不再使用前端伪造的 2001/2002 等企业 ID。
+async function fetchCompanyOptions() {
+  if (companyOptionsLoading.value) return
+  companyOptionsLoading.value = true
+  try {
+    const response = await pageCompanyBasicInfo({ pageNo: 1, pageSize: 100 })
+    const payload = response?.data?.code != null
+      ? response.data
+      : response?.code != null
+        ? response
+        : response?.data ?? response
+    if (payload?.code != null && Number(payload.code) !== 200) {
+      throw new Error(payload.msg || '获取企业列表失败')
+    }
+    const data = payload?.data ?? payload
+    const list = Array.isArray(data) ? data : data?.list || data?.records || data?.rows || []
+    companyOptions.value = list.map(item => ({
+      id: item.companyId ?? item.id,
+      name: item.enterpriseName || item.companyName || item.name || '',
+    })).filter(item => item.id != null && item.name)
+    if (!companyOptions.value.length) throw new Error('企业列表为空，请先维护企业基本信息')
+  } catch (error) {
+    companyOptions.value = []
+    ElMessage.error(error?.message || '获取企业列表失败')
+  } finally {
+    companyOptionsLoading.value = false
+  }
 }
 
 // ================= 接口请求 =================
@@ -458,6 +508,22 @@ async function fetchReportList(keyword = '') {
     ElMessage.error('获取可研报告列表失败')
   } finally {
     reportLoading.value = false
+  }
+}
+
+async function fetchResourceReportList(keyword = '') {
+  if (!aiProjectId.value) return
+  resourceReportLoading.value = true
+  try {
+    const res = await pageReport({
+      aiProjectId: aiProjectId.value, pageNo: 1, pageSize: 20,
+      status: 'COMPLETED', reportType: 'WIND_RESOURCE_ASSESSMENT', fileName: keyword,
+    })
+    resourceReportOptions.value = res.data?.list || res.list || []
+  } catch (error) {
+    ElMessage.error('获取风资源评估报告列表失败')
+  } finally {
+    resourceReportLoading.value = false
   }
 }
 
@@ -484,6 +550,9 @@ function handleDropdownVisibleChange(visible, type) {
   }
   if (type === 'comp' && compReportOptions.value.length === 0) {
     fetchCompReportList()
+  }
+  if (type === 'resource' && resourceReportOptions.value.length === 0) {
+    fetchResourceReportList()
   }
 }
 
@@ -551,10 +620,10 @@ function handleOpenCompanyInfo() {
   if (!compForm.companyId) {
     return ElMessage.warning('请先选择申报企业')
   }
-  currentCompanyId.value = compForm.companyId
-  currentCompanyName.value = compForm.companyId === '1' 
-    ? '陕西华电新能源发电有限公司' 
-    : '陕西华电永寿新能源有限公司'
+  const selectedCompany = companyOptions.value.find(item => String(item.id) === String(compForm.companyId))
+  if (!selectedCompany) return ElMessage.warning('未找到对应企业信息')
+  currentCompanyId.value = selectedCompany.id
+  currentCompanyName.value = selectedCompany.name
   
   showCompanyModal.value = true
 }
@@ -566,18 +635,19 @@ async function fetchScoreTable() {
   fetchingScore.value = true
   console.log('【开始请求评分表格】数据已准备齐全')
   try {
-    const enterpriseName = compForm.companyId === '1' 
-      ? '陕西华电新能源发电有限公司' 
-      : '陕西华电永寿新能源有限公司'
+    const selectedEnterprise = companyOptions.value.find(item => String(item.id) === String(compForm.companyId))
+    const enterpriseName = selectedEnterprise?.name || ''
+    if (!enterpriseName) throw new Error('未找到申报企业信息，请重新选择企业')
 
+    const selectedResource = resourceReportOptions.value.find(item => String(item.reportProjectId || item.id) === String(compForm.resourceId)) || {}
     const payload = {
       aiProjectId: aiProjectId.value,
       // 强制转 String 防精度丢失
       fsProjectId: compForm.reportId,
-      enterpriseId: Number(compForm.companyId),
+      enterpriseId: String(compForm.companyId),
       enterpriseName: enterpriseName,
       resourceReportId: compForm.resourceId,
-      resourceReportName: '陕西华电白水20万千瓦风力发电项目风资源评估报告',
+      resourceReportName: selectedResource.reportProjectName || selectedResource.fileName || '',
       contractObj:1,
       declarationLevel: 'province',
     }
@@ -896,13 +966,34 @@ function buildUpdateFilePayload({ id, fileUrl, fileName, resData }) {
   }
 }
 
+function unwrapGeneratedParams(response, reportTitle) {
+  const payload = response?.data?.code != null
+    ? response.data
+    : response?.code != null
+      ? response
+      : response?.data ?? response
+  if (payload?.code != null && Number(payload.code) !== 200) {
+    throw new Error(payload.msg || `${reportTitle}参数计算失败`)
+  }
+  const result = payload?.data ?? payload
+  if (!result?.params || typeof result.params !== 'object') {
+    throw new Error(`${reportTitle}接口未返回有效的 Word 填充参数`)
+  }
+  return result
+}
+
 async function handleGenerate() {
   if (generating.value) return
+  if (!aiProjectId.value) return ElMessage.warning('当前项目缺少 AI 项目 ID，无法生成报告')
+  if (['gen-report', 'gen-audit-topic', 'gen-approval-doc'].includes(props.actionKey)) {
+    return ElMessage.error(`${title.value}对应的参数生成接口尚未接入，已阻止调用其他报告接口`)
+  }
 
   // ========== ① 校验 ==========
   if (isCompetitive.value) {
     if (!compForm.competitiveFileId) return ElMessage.warning('请选择竞配申报文件')
     if (!compForm.reportId) return ElMessage.warning('请选择可研报告')
+    if (!compForm.resourceId) return ElMessage.warning('请选择风资源评估报告')
     if (!compForm.companyId) return ElMessage.warning('请选择申报企业')
     if (!compResParams.value) return ElMessage.warning('请等待评分数据加载完毕再生成')
   } else {
@@ -935,11 +1026,20 @@ async function handleGenerate() {
         planInvestmentDecisionTime: formatToMonth(form.decisionDate),
       }
       const res = await createLXReport(submitData)
-      resData = res.data || res
+      resData = unwrapGeneratedParams(res, title.value)
     } else if (props.actionKey === 'gen-invest-commitment') {
       const submitData = { aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value, constructProjectName: form.applyCompany?.name }
       const res = await createCNSReport(submitData)
-      resData = res.data || res
+      resData = unwrapGeneratedParams(res, title.value)
+    } else if (props.actionKey === 'gen-audit-notice') {
+      const submitData = {
+        aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value,
+        companyName: form.applyCompany?.name, requestCompanyId: String(form.requestCompany?.id),
+        requestCompanyName: form.requestCompany?.name, nickname: form.contactName,
+        mobile: form.contactPhone, toNode: getToNodeLabel(),
+      }
+      const res = await createTSHReport(submitData)
+      resData = unwrapGeneratedParams(res, title.value)
     } else {
       const submitData = {
         aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value,
@@ -948,7 +1048,7 @@ async function handleGenerate() {
         mobile: form.contactPhone, toNode: getToNodeLabel(),
       }
       const res = await createTZJCReport(submitData)
-      resData = res.data || res
+      resData = unwrapGeneratedParams(res, title.value)
     }
 
     // ========== ③ 渲染 Word 并展示 ==========

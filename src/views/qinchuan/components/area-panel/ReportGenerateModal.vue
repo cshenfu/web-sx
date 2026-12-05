@@ -53,9 +53,6 @@
         <button type="button" class="footer-btn" @click="handleAddReport">
           添加项目报告
         </button>
-        <button type="button" class="footer-btn primary" @click="openRequestForm">
-          添加请示文件
-        </button>
       </footer>
     </div>
   </div>
@@ -301,7 +298,7 @@ const props = defineProps({
   project: { type: Object, default: () => null },
 })
 
-const emit = defineEmits(['close', 'add-report', 'confirm', 'generate-request', 'open-add-report'])
+const emit = defineEmits(['close', 'add-report', 'confirm', 'generate-request', 'generate-competitive', 'open-add-report'])
 
 /* ---------------- 报告类型（保持原样） ---------------- */
 const options = reportTypeOptions
@@ -362,7 +359,7 @@ const projectName = computed(() =>
 )
 
 // 获取项目 ID（考虑到你组件可能传入的字段结构，做兼容处理）
-const aiProjectId = computed(() => props.project?.id || props.project?.projectId || 1001)
+const aiProjectId = computed(() => props.project?.aiProjectId ?? props.project?.id ?? props.project?.projectId ?? null)
 
 watch(
   () => props.visible,
@@ -433,8 +430,14 @@ function handleDropdownVisibleChange(visible) {
 
 function handleSelect(option) {
   selectedKey.value = option.key
-  
-  // ★ 如果是竞配申报文件，直接抛出事件，并 return 阻断后续逻辑
+
+  // 请示文件使用当前组件内的独立生成表单，不走报告向导。
+  if (option.key === 'request') {
+    openRequestForm()
+    return
+  }
+
+  // 如果是竞配申报文件，直接抛出事件，并 return 阻断后续逻辑
   if (option.key === 'bidding') {
     emit('generate-competitive', props.project)
     return
@@ -563,6 +566,14 @@ async function handleStartGeneration() {
     ElMessage.warning('请先选择文件类型')
     return
   }
+  if (!aiProjectId.value) {
+    ElMessage.warning('当前项目缺少 AI 项目 ID，无法生成请示文件')
+    return
+  }
+  if (!selectedReportId.value) {
+    ElMessage.warning('请先选择引用的可研报告')
+    return
+  }
 
   const missingUnit = selectedOptions.value.some(
     (option) => !String(requestUnits.value[option.key] || '').trim(),
@@ -572,24 +583,15 @@ async function handleStartGeneration() {
     return
   }
 
-  if (!selectedReportId.value) {
-    ElMessage.warning('请选择引用的项目报告')
-    return
-  }
-
   loading.value = true
 
   try {
-    const firstUnitKey = selectedOptions.value[0]?.key
-    const dockingDepartment = requestUnits.value[firstUnitKey] || ''
-
-    const submitData = {
+    const baseSubmitData = {
       aiProjectId: aiProjectId.value,
-      // ★ 使用下拉框选中的可研报告ID
+      // 使用下拉框选中的已完成可研报告 ID。
       aiProjectReportId: selectedReportId.value,
       contactName: contactName.value,
       contactPhone: contactPhone.value,
-      dockingDepartment: dockingDepartment,
       gridYear: Number(formData.value.gridYear) || undefined,
       investor: formData.value.investor,
       projectCapacity: Number(formData.value.projectCapacity) || undefined,
@@ -597,26 +599,30 @@ async function handleStartGeneration() {
       siteSelectionType: formData.value.siteSelectionType,
       siteSelectionContent: formData.value.siteSelectionContent,
       signDate: formData.value.signDate,
-      requestDocTypes: selectedOptions.value.map(option => ({
-        type: `${option.label}${option.sub || '请示'}`,
-        content: ''
-      }))
     }
-
-    const response = await createQXReport(submitData)
-    // 接口返回的是 [{ reportType, params }]，不是已经生成的 Word 文件。
-    // 兼容 axios 响应和请求拦截器直接返回业务体两种结构。
-    const payload = response?.data?.code != null
-      ? response.data
-      : response?.code != null
-        ? response
-        : response?.data ?? response
-    if (Number(payload?.code) !== 200) {
-      throw new Error(payload?.msg || '请示文件参数生成失败')
-    }
-    const resultList = Array.isArray(payload?.data) ? payload.data : []
-    if (!resultList.length) {
-      throw new Error('接口未返回请示文件生成参数，请检查所选文件类型或接口数据')
+    const resultList = []
+    // 接口的 dockingDepartment 是单个字段；每种请示文件分别请求，
+    // 避免多选时只把第一种文件的请示单位写入所有文档。
+    for (const option of selectedOptions.value) {
+      const response = await createQXReport({
+        ...baseSubmitData,
+        dockingDepartment: requestUnits.value[option.key] || '',
+        requestDocTypes: [{ type: `${option.label}${option.sub || '请示'}`, content: '' }],
+      })
+      // 兼容 axios 响应和拦截器直接返回业务体两种结构。
+      const payload = response?.data?.code != null
+        ? response.data
+        : response?.code != null
+          ? response
+          : response?.data ?? response
+      if (Number(payload?.code) !== 200) {
+        throw new Error(payload?.msg || `“${option.label}”请示文件参数生成失败`)
+      }
+      const items = Array.isArray(payload?.data) ? payload.data : []
+      if (!items.length) {
+        throw new Error(`“${option.label}”未返回请示文件生成参数`)
+      }
+      resultList.push(...items)
     }
 
     templateLoading.value = true
