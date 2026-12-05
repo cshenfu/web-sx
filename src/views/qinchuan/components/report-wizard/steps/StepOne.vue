@@ -178,7 +178,7 @@
           <div v-if="form.isMesoscaleFile === 1" class="mesoscale-upload-panel">
             <MesoscaleTip />
             <p class="form-tip">请按照模板数据格式上传一个 TXT 文件。<a href="javascript:;" @click.prevent="downloadTemplate(templatePath.windMesoscale)">下载数据模板.txt</a></p>
-            <MesoscalePoint ref="mesoscalePointRef" @upMesoscaleFiles="handleMesoscaleFiles" />
+            <MesoscalePoint ref="mesoscalePointRef" @upMesoscaleFiles="handleMesoscaleFiles" @uploading="(value) => { processing.mesoscale = value }" />
           </div>
           <p v-if="errors.mesoscale" class="field-error">{{ errors.mesoscale }}</p>
         </div>
@@ -389,7 +389,7 @@ const boosterGeometryMode = ref('point')
 const boosterPointCount = ref(1)
 const manualBoosterPoints = ref([{ lng: '', lat: '', isBest: 1 }])
 const boosterImportedIsBest = ref(1)
-const processing = reactive({ field: false, fan: false, booster: false, terrain: false })
+const processing = reactive({ field: false, fan: false, booster: false, terrain: false, mesoscale: false })
 const anyUploadProcessing = computed(() => Object.values(processing).some(Boolean))
 const ossUpload = useOssUpload()
 
