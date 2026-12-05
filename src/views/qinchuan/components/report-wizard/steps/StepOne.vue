@@ -958,7 +958,7 @@ async function processFieldFile(file) {
   if (extension === 'xlsx') {
     const formData = new FormData()
     formData.append('file', file)
-    formData.append('uniqueIdentification', uniqueIdentification.value)
+    formData.append('uniqueIdentification', isProposalMode.value ? proposalUniqueIdentification.value : uniqueIdentification.value)
     const response = await checkAreaPointData(formData)
     if (![200, 10030006].includes(Number(response?.code))) throw new Error(response?.msg || '场区 Excel 解析失败')
     points = parseArrayValue(response?.data?.data ?? response?.data?.list ?? response?.data)
