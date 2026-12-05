@@ -673,7 +673,7 @@ async function handleFanTypeModeChange(value) {
 function handleFanSourceChange(row) {
   row.model = ''
   row.power = ''
-  if (String(row.source) === '2') refreshSelectedUserFanDevices()
+  refreshSelectedUserFanDevices()
 }
 function handleUserFanChange(row) {
   const device = userDeviceList.value.find(item => String(item.name) === String(row.model))
@@ -1338,7 +1338,13 @@ const hasFieldData = computed(() => getSelectedFieldPoints().length > 0)
 
 function serialize(value) { return JSON.stringify(Array.isArray(value) ? value : value || []) }
 function normalizeItemType() { const mode = Number(props.createProjectMode); if (Number.isFinite(mode) && mode > 0) return mode; return props.project?.itemType === 'FD' ? 1 : 2 }
-function buildPreferDeviceCodes() { if (form.fanTypeMode === 'auto') return ''; return fanTypeRows.filter((row) => row.model || row.power).map((row) => `${row.model},${row.power},${row.source}`).join(';') }
+function buildPreferDeviceCodes() {
+  if (form.fanTypeMode === 'auto') return ''
+  return fanTypeRows
+    .filter(row => String(row.model || '').trim() && row.power !== '' && row.power !== null && row.power !== undefined)
+    .map(row => `${String(row.model).trim()},${Number(row.power)},${Number(row.source) || 1}`)
+    .join(';')
+}
 function toProjectId(value) { if (value === '' || value === null || value === undefined) return 0; const id = Number(value); return Number.isFinite(id) ? id : 0 }
 
 function buildPayload(isDraft) {
