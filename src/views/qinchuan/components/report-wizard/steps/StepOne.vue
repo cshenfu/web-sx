@@ -650,7 +650,11 @@ async function loadSimpleCapacityList() {
 
 async function handleFanTypeModeChange(value) {
   form.fanTypeMode = value
-  if (value === 'prefer') await loadSimpleCapacityList()
+  if (value === 'prefer') {
+    await loadSimpleCapacityList()
+  } else {
+    fanTypeRows.splice(0, fanTypeRows.length, { id: nextFanTypeId++, model: '', power: '', source: '1' })
+  }
 }
 
 function handleFanSourceChange(row) {
