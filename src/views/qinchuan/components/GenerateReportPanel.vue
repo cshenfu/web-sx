@@ -275,7 +275,7 @@ import PizZip from 'pizzip'
 import { useOssUpload } from '@/components/ossClient/index'
 import { pageReport, createReport, uploadReport } from '@/api/modules/aiProject'
 import * as fileApi from '@/api/modules/projectFile'
-import { createLXReport, createCNSReport, createTZJCReport, createJPReport } from '@/api/modules/report'
+import { createLXReport, createCNSReport, createTZJCReport, createTSHReport, createJPReport } from '@/api/modules/report'
 // 引入刚刚写的企业弹窗组件
 import CompanyInfoModal from '@/components/companyDialog/index.vue'
 
@@ -344,7 +344,7 @@ const REPORT_TYPE_MAP = {
 
 const title = computed(() => REPORT_TITLE_MAP[props.actionKey] || '报告生成')
 const aiProjectId = computed(
-  () => props.project?.aiProjectId ?? props.aiDetail?.rawAiData?.aiProjectId ?? props.project?.id ?? 1001
+  () => props.project?.aiProjectId ?? props.aiDetail?.rawAiData?.aiProjectId ?? props.project?.id ?? null
 )
 const templatePath = computed(() => TEMPLATE_MAP[props.actionKey] || '/templates/wind-proposal.docx')
 
@@ -898,6 +898,10 @@ function buildUpdateFilePayload({ id, fileUrl, fileName, resData }) {
 
 async function handleGenerate() {
   if (generating.value) return
+  if (!aiProjectId.value) return ElMessage.warning('当前项目缺少 AI 项目 ID，无法生成报告')
+  if (['gen-report', 'gen-audit-topic', 'gen-approval-doc'].includes(props.actionKey)) {
+    return ElMessage.error(`${title.value}对应的参数生成接口尚未接入，已阻止调用其他报告接口`)
+  }
 
   // ========== ① 校验 ==========
   if (isCompetitive.value) {
@@ -939,6 +943,15 @@ async function handleGenerate() {
     } else if (props.actionKey === 'gen-invest-commitment') {
       const submitData = { aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value, constructProjectName: form.applyCompany?.name }
       const res = await createCNSReport(submitData)
+      resData = res.data || res
+    } else if (props.actionKey === 'gen-audit-notice') {
+      const submitData = {
+        aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value,
+        companyName: form.applyCompany?.name, requestCompanyId: String(form.requestCompany?.id),
+        requestCompanyName: form.requestCompany?.name, nickname: form.contactName,
+        mobile: form.contactPhone, toNode: getToNodeLabel(),
+      }
+      const res = await createTSHReport(submitData)
       resData = res.data || res
     } else {
       const submitData = {
