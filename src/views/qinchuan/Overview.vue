@@ -1217,7 +1217,7 @@ async function onDetailPanelAction(payload) {
   }
   if (payload.type === 'generate-feasibility-report') {
     reportPanels.openWizard('FEASIBILITY_STUDY', payload.project || activeProjectDetail.value, {
-      packageType: 'default', title: '一键生成集中式可行性研究报告', maxStep: 0,
+      packageType: 'default', title: '一键生成集中式可行性研究报告', maxStep: 2,
     })
     return
   }
