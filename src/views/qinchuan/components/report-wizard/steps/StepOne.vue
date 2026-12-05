@@ -252,7 +252,7 @@ const props = defineProps({
 
 const uniqueIdentification = computed(() => props.project?.uniqueIdentification || 'report-step-one-' + (props.project?.id || 'new'))
 const proposalUniqueIdentification = createProposalUniqueIdentification()
-const proposalProjectId = ref('')
+const proposalProjectId = ref(props.project?.proposalProjectId == null ? '' : String(props.project.proposalProjectId))
 const emit = defineEmits(['save-draft', 'next', 'project-selected', 'map-data-updated', 'report-data-loaded'])
 
 // ================= 💡 选择项目与报告逻辑 =================
@@ -961,9 +961,12 @@ watch(() => uploadState, () => syncMapDataToParent(), { deep: true })
 
 onMounted(async () => {
   if (props.reportType === 'PROJECT_PROPOSAL' && !props.project?.proposalProjectId) {
+    proposalProjectId.value = ''
     sessionStorage.removeItem('proposalProjectID')
     sessionStorage.removeItem('proposalUniqueIdentification')
     sessionStorage.removeItem('proposalObsPath')
+  } else if (props.reportType === 'PROJECT_PROPOSAL' && proposalProjectId.value) {
+    sessionStorage.setItem('proposalProjectID', proposalProjectId.value)
   }
   if (props.project?.id != null || props.project?.aiProjectId != null) {
     const aiProjectId = props.project.aiProjectId ?? props.project.id
