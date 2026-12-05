@@ -829,38 +829,416 @@ async function renderTemplateToBlob(data) {
   })
 
   const renderData = JSON.parse(JSON.stringify(data || {}))
-  const domesticFallback = [
-    ['国内装机情况(部分)', '', '', '', '', '', ''],
-    ['序号', '项目名称', '类型', '装机容量(万KW)', '电力业务许可证编号', '并网协议编号', '购售电合同编号'],
-  ]
-  const provinceFallback = [
-    ['省内装机情况(部分)', '', '', '', '', '', ''],
-    ['序号', '项目名称', '类型', '装机容量(万KW)', '电力业务许可证编号', '并网协议编号', '购售电合同编号'],
-  ]
-  const scoreRows = parseWordTableRows(renderData.selfScoreTable, [['序号', '项目', '子项', '内容描述', '得分']])
-  scoreRows.slice(1).forEach(row => { if (row.length > 3) row[3] = cleanPerformanceDescription(row[3]) })
-
-  const tables = [
-    { key: 'selfScoreTable', marker: 'CHATGPT_WORD_TABLE_SELF_SCORE_2026', rows: scoreRows,
-      options: { columnCount: 5, widths: [700, 2100, 1700, 5800, 900], mergeColumns: [0, 1], centerColumns: [0, 1, 2, 4], headerRowIndex: 0 } },
-    { key: 'domPerfTbl', marker: 'CHATGPT_WORD_TABLE_DOM_PERF_2026',
-      rows: parseWordTableRows(renderData.domPerfTbl, domesticFallback),
-      options: { columnCount: 7, widths: [700, 1900, 1100, 1500, 1900, 1900, 2200], hasTitleRow: true, headerRowIndex: 1, centerColumns: [0, 2, 3] } },
-    { key: 'provPerfTbl', marker: 'CHATGPT_WORD_TABLE_PROV_PERF_2026',
-      rows: parseWordTableRows(renderData.provPerfTbl, provinceFallback),
-      options: { columnCount: 7, widths: [700, 1900, 1100, 1500, 1900, 1900, 2200], hasTitleRow: true, headerRowIndex: 1, centerColumns: [0, 2, 3] } },
-  ]
-
-  tables.forEach(table => { renderData[table.key] = table.marker })
   renderData.performanceDesc = cleanPerformanceDescription(renderData.performanceDesc)
-  doc.render(renderData)
 
-  let documentXml = doc.getZip().file('word/document.xml')?.asText()
-  if (!documentXml) throw new Error('Word 模板缺少 document.xml')
-  tables.forEach(table => {
-    documentXml = injectWordTable(documentXml, table.marker, buildWordTableXml(table.rows, table.options))
+  // 只有竞配申请文件使用动态 Word 表格；其他报告保留表格占位符原文。
+  if (isCompetitive.value) {
+    const domesticFallback = [
+      ['国内装机情况(部分)', '', '', '', '', '', ''],
+      ['序号', '项目名称', '类型', '装机容量(万KW)', '电力业务许可证编号', '并网协议编号', '购售电合同编号'],
+    ]
+    const provinceFallback = [
+      ['省内装机情况(部分)', '', '', '', '', '', ''],
+      ['序号', '项目名称', '类型', '装机容量(万KW)', '电力业务许可证编号', '并网协议编号', '购售电合同编号'],
+    ]
+    const scoreRows = parseWordTableRows(renderData.selfScoreTable, [['序号', '项目', '子项', '内容描述', '得分']])
+    scoreRows.slice(1).forEach(row => { if (row.length > 3) row[3] = cleanPerformanceDescription(row[3]) })
+
+    const tables = [
+      { key: 'selfScoreTable', marker: 'CHATGPT_WORD_TABLE_SELF_SCORE_2026', rows: scoreRows,
+        options: { columnCount: 5, widths: [700, 2100, 1700, 5800, 900], mergeColumns: [0, 1], centerColumns: [0, 1, 2, 4], headerRowIndex: 0 } },
+      { key: 'domPerfTbl', marker: 'CHATGPT_WORD_TABLE_DOM_PERF_2026',
+        rows: parseWordTableRows(renderData.domPerfTbl, domesticFallback),
+        options: { columnCount: 7, widths: [700, 1900, 1100, 1500, 1900, 1900, 2200], hasTitleRow: true, headerRowIndex: 1, centerColumns: [0, 2, 3] } },
+      { key: 'provPerfTbl', marker: 'CHATGPT_WORD_TABLE_PROV_PERF_2026',
+        rows: parseWordTableRows(renderData.provPerfTbl, provinceFallback),
+        options: { columnCount: 7, widths: [700, 1900, 1100, 1500, 1900, 1900, 2200], hasTitleRow: true, headerRowIndex: 1, centerColumns: [0, 2, 3] } },
+    ]
+
+    tables.forEach(table => { renderData[table.key] = table.marker })
+    doc.render(renderData)
+
+    let documentXml = doc.getZip().file('word/document.xml')?.asText()
+    if (!documentXml) throw new Error('Word 模板缺少 document.xml')
+    tables.forEach(table => {
+      documentXml = injectWordTable(documentXml, table.marker, buildWordTableXml(table.rows, table.options))
+    })
+    doc.getZip().file('word/document.xml', documentXml)
+  } else {
+    // Docxtemplater 不会递归解析替换值，因此这些字符串会原样留在普通报告中。
+    ;['selfScoreTable', 'domPerfTbl', 'provPerfTbl'].forEach(key => {
+      renderData[key] = `${'
+  return doc.getZip().generate({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   })
-  doc.getZip().file('word/document.xml', documentXml)
+}
+
+function mergeFillData(params, aiDetail) {
+  const normalized = {}
+  for (const [k, v] of Object.entries(params || {})) {
+    const key = k.replace(/^\$\{/, '').replace(/\}$/, '')
+    normalized[key] = v === null || v === 'null' || v === 'nullnull' ? '' : v
+  }
+  const rawAi = aiDetail?.rawAiData || aiDetail || {}
+  const p = rawAi.reportParamResult || {}
+  
+  return {
+    ...normalized,
+    project_name: normalized.project_name || rawAi.reportProjectName || props.project?.projectName || '',
+    project_construction_site: normalized.project_construction_site || p.projectAddress || '',
+    total_turbine_count: normalized.total_turbine_count || p.turbineCount || '',
+    rated_power: normalized.rated_power || p.ratedPower || '',
+    projectSelectedDeviceInstallCapacity: normalized.projectSelectedDeviceInstallCapacity || p.actualCapacity || '',
+    hub_height: normalized.hub_height || p.hubHeight || '',
+    wheel_diameter: normalized.wheel_diameter || p.rotorDiameter || '',
+  }
+}
+
+async function uploadGeneratedFile(blob, fileName) {
+  try {
+    const file = new File([blob], fileName, { type: blob.type })
+    const obsUpload = useOssUpload()
+    const uploadResult = await obsUpload.uploadFile(file)
+    return uploadResult.obsPath
+  } catch (err) {
+    throw new Error('文件上传至云端失败')
+  }
+}
+
+async function submitReport({ fileUrl, fileName, resData }) {
+  const selectedItem = reportOptions.value.find(r => r.id === selectedReportId.value) || {}
+  
+  const finalReportType = REPORT_TYPE_MAP[props.actionKey]
+  if (!finalReportType) {
+    throw new Error(`当前报告类型未配置归档分类：${props.actionKey || '未知类型'}`)
+  }
+
+  const payload = {
+    aiProjectId: aiProjectId.value,
+    reportType: finalReportType,
+    sourceType: 'SYSTEM_GENERATE',
+    fileUrl: fileUrl,
+    fileName,
+    fileSuffix: 'docx',
+    status: 'COMPLETED',
+    parseStatus: 'NOT_REQUIRED',
+    parseResultJson: resData?.params ? JSON.stringify(resData.params) : null,
+    totalCapacityMw: selectedItem.totalCapacityMw ?? null,
+    currentCapacityMw: selectedItem.currentCapacityMw ?? null,
+    capitalFinancialRate: selectedItem.capitalFinancialRate ?? null,
+    declaringUnit: form.applyCompany?.name || '',
+    remark: `AI项目${aiProjectId.value} / ${props.subCode || 'N/A'} 生成`,
+    paramSourceReportId: isCompetitive.value ? compForm.reportId : selectedReportId.value,
+  }
+  return await createReport(payload)
+}
+
+async function syncToMeetingTab(fileUrl, fileName, fileSuffix) {
+  // 保持你原有的逻辑
+}
+
+// ================= 核心生成逻辑 =================
+
+function buildUpdateFilePayload({ id, fileUrl, fileName, resData }) {
+  const recognitionContent = resData?.params ?? {}
+  return {
+    id,
+    aiProjectId: aiProjectId.value,
+    firstBusinessTitle: props.firstBusinessTitle || '',
+    secondaryBusinessTitle: props.secondaryBusinessTitle || props.subCode || '',
+    fileTypeTag: props.fileTypeTag || title.value,
+    isRequiredUpload: false,
+    recognitionContent,
+    fileUrlList: [{
+      fileName,
+      filePath: fileUrl,
+      fileSuffix: 'docx',
+      recognitionContent,
+    }],
+  }
+}
+
+function unwrapGeneratedParams(response, reportTitle) {
+  const payload = response?.data?.code != null
+    ? response.data
+    : response?.code != null
+      ? response
+      : response?.data ?? response
+  if (payload?.code != null && Number(payload.code) !== 200) {
+    throw new Error(payload.msg || `${reportTitle}参数计算失败`)
+  }
+  const result = payload?.data ?? payload
+  if (!result?.params || typeof result.params !== 'object') {
+    throw new Error(`${reportTitle}接口未返回有效的 Word 填充参数`)
+  }
+  return result
+}
+
+async function handleGenerate() {
+  if (generating.value) return
+  if (!aiProjectId.value) return ElMessage.warning('当前项目缺少 AI 项目 ID，无法生成报告')
+  if (['gen-report', 'gen-audit-topic', 'gen-approval-doc'].includes(props.actionKey)) {
+    return ElMessage.error(`${title.value}对应的参数生成接口尚未接入，已阻止调用其他报告接口`)
+  }
+
+  // ========== ① 校验 ==========
+  if (isCompetitive.value) {
+    if (!compForm.competitiveFileId) return ElMessage.warning('请选择竞配申报文件')
+    if (!compForm.reportId) return ElMessage.warning('请选择可研报告')
+    if (!compForm.resourceId) return ElMessage.warning('请选择风资源评估报告')
+    if (!compForm.companyId) return ElMessage.warning('请选择申报企业')
+    if (!compResParams.value) return ElMessage.warning('请等待评分数据加载完毕再生成')
+  } else {
+    if (!selectedReportId.value) return ElMessage.warning('请选择引用的可研报告')
+    if (!form.applyCompany) return ElMessage.warning(`请选择${companyLabel1.value}`)
+    if (props.actionKey !== 'gen-invest-commitment' && !form.requestCompany) {
+      return ElMessage.warning(`请选择${companyLabel2.value}`)
+    }
+  }
+
+  generating.value = true
+  generated.value = false
+  generatedFilePath.value = ''
+
+  try {
+    // ========== ② 获取 Word 渲染参数 ==========
+    let resData = null
+
+    if (isCompetitive.value) {
+      resData = { params: compResParams.value }
+    } else if (['gen-application', 'gen-letter'].includes(props.actionKey)) {
+      const submitData = {
+        aiProjectId: aiProjectId.value, reportProjectId: selectedReportId.value,
+        toNode: getToNodeLabel(), applyCompanyId: form.applyCompany.id, applyCompanyName: form.applyCompany.name,
+        requestCompanyId: form.requestCompany.id, requestCompanyName: form.requestCompany.name,
+        contactName: form.contactName, contactPhone: form.contactPhone,
+        applyEarlyCost: form.applyFee ? Number(form.applyFee) : undefined,
+        thisYearEarlyCost: form.estimateFee ? Number(form.estimateFee) : undefined,
+        planApprovalTime: formatToMonth(form.approvalDate), planFeasibilityTime: formatToMonth(form.reviewDate),
+        planInvestmentDecisionTime: formatToMonth(form.decisionDate),
+      }
+      const res = await createLXReport(submitData)
+      resData = unwrapGeneratedParams(res, title.value)
+    } else if (props.actionKey === 'gen-invest-commitment') {
+      const submitData = { aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value, constructProjectName: form.applyCompany?.name }
+      const res = await createCNSReport(submitData)
+      resData = unwrapGeneratedParams(res, title.value)
+    } else if (props.actionKey === 'gen-audit-notice') {
+      const submitData = {
+        aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value,
+        companyName: form.applyCompany?.name, requestCompanyId: String(form.requestCompany?.id),
+        requestCompanyName: form.requestCompany?.name, nickname: form.contactName,
+        mobile: form.contactPhone, toNode: getToNodeLabel(),
+      }
+      const res = await createTSHReport(submitData)
+      resData = unwrapGeneratedParams(res, title.value)
+    } else {
+      const submitData = {
+        aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value,
+        companyName: form.applyCompany?.name, requestCompanyId: String(form.requestCompany?.id),
+        requestCompanyName: form.requestCompany?.name, nickname: form.contactName,
+        mobile: form.contactPhone, toNode: getToNodeLabel(),
+      }
+      const res = await createTZJCReport(submitData)
+      resData = unwrapGeneratedParams(res, title.value)
+    }
+
+    // ========== ③ 渲染 Word 并展示 ==========
+    const fillData = mergeFillData(resData.params || {}, props.aiDetail)
+    const blob = await renderTemplateToBlob(fillData)
+
+    generated.value = true
+    await nextTick()
+
+    if (wordContainer.value) {
+      wordContainer.value.innerHTML = ''
+      await renderAsync(blob, wordContainer.value, null, {
+        className: 'docx-preview', inWrapper: true, ignoreWidth: false, breakPages: true,
+      })
+    }
+
+    // ========== ④ 上传 OSS ==========
+    const fileName = `${title.value}_${props.subCode || 'R'}_${Date.now()}.docx`
+    const fileUrl = await uploadGeneratedFile(blob, fileName)
+    generatedFilePath.value = fileUrl
+
+    // ========== ⑤ createReport 落库 ==========
+    const createRes = await submitReport({ fileUrl, fileName, resData })
+    if (Number(createRes?.code) !== 200) {
+      throw new Error(createRes?.msg || '报告记录保存失败，请稍后重试')
+    }
+
+    // ========== ⑥ 仅 sitemap-detail 来源：create 后调 updateFile 补全归档 ==========
+    const needUpdate = ['sitemap-detail', 'report-tab'].includes(props.source)
+    if (needUpdate && createRes?.code === 200) {
+      // —— 内联 extractCreatedId ——
+      const d = createRes?.data
+      const newRecordId =
+        d == null
+          ? null
+          : typeof d === 'number' || typeof d === 'string'
+            ? d
+            : (d.id ?? d.reportId ?? d.recordId ?? null)
+
+      if (!newRecordId) {
+        console.warn('[updateFile] createReport 返回中未获取到记录 ID，跳过归档')
+        ElMessage.warning('报告已生成，但未获取到归档 ID，请检查后端返回结构')
+      } else {
+        // —— 内联 buildUpdateFilePayload ——
+        const recognitionContent = resData?.params ?? {}
+        const updatePayload = {
+          id: newRecordId,
+          aiProjectId: aiProjectId.value,
+          firstBusinessTitle: props.firstBusinessTitle || '',
+          secondaryBusinessTitle: props.secondaryBusinessTitle || props.subCode || '',
+          fileTypeTag: props.fileTypeTag || title.value,
+          isRequiredUpload: false,
+          recognitionContent,
+          fileUrlList: [
+            {
+              fileName,
+              filePath: fileUrl,
+              fileSuffix: 'docx',
+              recognitionContent,
+            },
+          ],
+        }
+
+        try {
+          const updateRes = await fileApi.updateFile(updatePayload)
+          if (updateRes?.code !== 200) {
+            console.warn('[updateFile] 返回非 200:', updateRes)
+            ElMessage.warning('报告已生成，但归档信息更新失败：' + (updateRes?.msg || ''))
+          }
+        } catch (e) {
+          console.warn('[updateFile] 调用失败', e)
+          ElMessage.warning('报告已生成，但归档信息更新失败')
+        }
+      }
+    }
+
+    // ========== ⑦ 同步上会流程（占位） ==========
+    await syncToMeetingTab(fileUrl, fileName, 'docx')
+
+    generating.value = false
+    // 竞配报告采用隐式上传，右侧已展示生成内容，不再弹出成功提示打断当前操作。
+    if (!isCompetitive.value) {
+      ElMessage.success('报告已生成并同步至上会流程')
+    }
+    const createdData = createRes?.data
+    const createdReportId = createdData == null
+      ? null
+      : typeof createdData === 'number' || typeof createdData === 'string'
+        ? createdData
+        : (createdData.id ?? createdData.reportId ?? createdData.recordId ?? null)
+    emit('generated', {
+      actionKey: props.actionKey,
+      subCode: props.subCode,
+      reportType: REPORT_TYPE_MAP[props.actionKey] || '',
+      reportId: createdReportId,
+      project: props.project,
+    })
+  } catch (err) {
+    console.error('[生成失败]', err)
+    ElMessage.error(err.message || '生成报告失败')
+    generating.value = false
+    generated.value = false
+  }
+}
+
+function getToNodeLabel() {
+  const sub = props.subCode
+  if (sub === 'PIM_TO_NEW_ENERGY_COMPANY' || sub === 'IDM_TO_NEW_ENERGY_COMPANY') return 'to新能源公司'
+  if (sub === 'PIM_TO_SHAANXI_COMPANY' || sub === 'IDM_TO_SHAANXI_COMPANY') return 'to陕西公司'
+  if (sub === 'IDM_TO_GROUP') return 'to集团公司'
+  return 'to陕西公司'
+}
+
+function formatToMonth(dateStr) {
+  if (!dateStr) return undefined
+  const date = new Date(dateStr)
+  if (isNaN(date.getTime())) return dateStr
+  return `${date.getFullYear()}年${date.getMonth() + 1}月`
+}
+
+function handlePrint() { window.print() }
+async function handleDownloadAll() {
+  if (!generatedFilePath.value) return ElMessage.warning('暂无可下载的文件')
+  try {
+    const obsUpload = useOssUpload()
+    const url = await obsUpload.getFileUrl(generatedFilePath.value)
+    if (url) window.open(url, '_blank')
+  } catch (error) { ElMessage.error('下载文件失败') }
+}
+function handleClose() {
+  if (generating.value) return ElMessage.warning('正在生成中，请稍候')
+  emit('close')
+}
+</script>
+
+<style scoped>
+/* ===== 原有基础样式 ===== */
+.generate-panel { position: fixed; top: 65px; left: 0; right: 0; bottom: 0; z-index: 300; display: flex; flex-direction: column; background: #fff; }
+.gp-header { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 20px; border-bottom: 1px solid #ebeef5; flex-shrink: 0; }
+.gp-header-left { display: flex; align-items: center; gap: 8px; }
+.gp-back-btn { font-size: 16px; }
+.gp-title { color: #303133; font-size: 15px; font-weight: 600; }
+.gp-header-right { display: flex; gap: 16px; }
+.gp-body { flex: 1; display: flex; min-height: 0; }
+.gp-form-side { width: 50%; min-width: 600px; overflow-y: auto; border-right: 1px solid #ebeef5; background: #fff; }
+.gp-form-inner { padding: 24px 40px; display: flex; flex-direction: column; gap: 16px; }
+.form-row { display: flex; align-items: flex-start; gap: 16px; }
+.form-label { width: 140px; flex-shrink: 0; color: #606266; font-size: 13px; text-align: right; padding-top: 8px; }
+.form-label.required::before { content: '*'; color: #f56c6c; margin-right: 4px; }
+.form-control { flex: 1; }
+.form-control.with-unit { display: flex; align-items: center; gap: 8px; }
+.form-control.with-unit .el-input { flex: 1; }
+.unit { color: #909399; font-size: 13px; }
+.report-ref-row { display: flex; gap: 8px; }
+.report-type-select { width: 120px; flex-shrink: 0; }
+.report-ref-select { flex: 1; }
+.form-section-title { margin-top: 8px; margin-bottom: -4px; color: #303133; font-size: 13px; font-weight: 600; }
+.contact-row { flex: 1; display: flex; gap: 12px; }
+.contact-row .el-input { flex: 1; }
+.gp-form-actions { display: flex; justify-content: center; margin-top: 24px; }
+.generate-btn { width: 200px; height: 40px; border-radius: 4px; font-size: 14px; }
+.gp-preview-side { flex: 1; display: flex; flex-direction: column; background: #f5f7fa; min-width: 0; min-height: 0; }
+.gp-preview-header { height: 40px; padding: 0 20px; display: flex; align-items: center; border-bottom: 1px solid #ebeef5; background: #fff; flex-shrink: 0; }
+.preview-title { color: #303133; font-size: 13px; font-weight: 600; }
+.gp-preview-body { flex: 1; overflow: auto; padding: 20px; min-height: 0; box-sizing: border-box; }
+.preview-empty { height: 100%; display: flex; align-items: center; justify-content: center; color: #909399; font-size: 13px; }
+.preview-loading { background: #fff; padding: 40px; border-radius: 4px; height: 100%; box-sizing: border-box; }
+.loading-tip { margin-top: 24px; text-align: center; color: #909399; font-size: 13px; }
+.preview-content { width: 100%; height: 100%; display: flex; justify-content: center; }
+.preview-word-wrap { width: 100%; height: 100%; display: flex; flex-direction: column; background: #fff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1); }
+.docx-preview-container { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; background: #f5f7fa; overflow-y: auto; }
+:deep(.docx-wrapper) { background: #f5f7fa !important; padding: 20px 0 !important; }
+:deep(.docx-wrapper > section.docx) { box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1); margin-bottom: 20px !important; background: #fff; }
+.slide-up-enter-active, .slide-up-leave-active { transition: transform 0.28s ease, opacity 0.28s ease; }
+.slide-up-enter-from, .slide-up-leave-to { transform: translateY(30px); opacity: 0; }
+
+/* ===== 竞配专属样式 ===== */
+.flex-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.flex-1 { flex: 1; }
+.link-text { color: #3b82f6; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.link-text:hover { text-decoration: underline; }
+.danger-text { color: #f56c6c; font-size: 12px; font-weight: bold; }
+.upload-tip { font-size: 12px; color: #909399; margin-top: 4px; }
+.mt-4 { margin-top: 16px; }
+
+/* 表格区域 */
+.score-table-wrap { width: 100%; padding-left: 156px; padding-right: 16px; }
+.score-table { width: 100%; border-collapse: collapse; font-size: 12px; color: #333; table-layout: fixed; }
+.score-table th, .score-table td { border: 1px solid #e2e8f0; padding: 6px 8px; vertical-align: top; word-break: break-all; }
+.score-table th { background-color: #f8fafc; color: #475569; font-weight: 500; text-align: center; }
+.desc-text { line-height: 1.6; color: #4b5563; }
+.total-row td { background-color: #f9f9f9; font-weight: bold; }
+.empty-tip { color: #909399; padding: 20px 0 !important; }
+</style>}{${key}}`
+    })
+    doc.render(renderData)
+  }
   return doc.getZip().generate({
     type: 'blob',
     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
