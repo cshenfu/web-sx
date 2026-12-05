@@ -49,7 +49,7 @@ export async function getProjectStageCode(stage) {
     const directMatch = stages.find((item) => String(item.stageCode || '').trim() === raw)
     if (directMatch?.stageCode) return directMatch.stageCode
 
-    const normalized = raw.replace(/\\s/g, '')
+    const normalized = raw.replace(/\s/g, '')
     const stageDesc = normalized.includes('立项')
       ? '项目立项'
       : normalized.includes('可研')
@@ -59,7 +59,7 @@ export async function getProjectStageCode(stage) {
           : normalized
 
     const matched = stages.find((item) =>
-      String(item.stageDesc || '').replace(/\\s/g, '') === stageDesc
+      String(item.stageDesc || '').replace(/\s/g, '') === stageDesc
     )
     return matched?.stageCode || ''
   } catch (error) {
