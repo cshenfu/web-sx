@@ -212,6 +212,7 @@ function extractSavedProjectId(response) {
   const candidates = [
     response?.data?.id,
     response?.data?.projectId,
+    response?.data?.projectProposalReqDTO?.id,
     response?.result?.id,
     response?.id,
     response?.data,
@@ -228,7 +229,7 @@ function buildParams(isDraft) {
   const isProposal = props.reportType === 'PROJECT_PROPOSAL'
   const projectId = isProposal ? getProposalProjectId() : getProjectId()
   if (isProposal && !projectId) throw new Error('未获取到项目建议书第一步保存后的项目ID')
-  const projectDetail = {}
+  const projectDetail = isProposal ? { projectId } : {}
   const projectProposalReqDTO = isProposal
     ? {
         id: projectId,
