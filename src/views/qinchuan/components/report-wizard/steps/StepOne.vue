@@ -1203,7 +1203,7 @@ async function submitStep(isDraft) {
     let reportRelationResponse = null
     if (!isDraft && selectedProjectId.value && selectedReportId.value) {
       if (!savedProjectId) throw new Error('未获取到保存后的项目ID')
-      reportRelationResponse = await createZNPSReport({ aiProjectId: Number(selectedProjectId.value), originalProjectId: String(selectedReportInfo.value.reportProjectId), reviewProjectId: String(savedProjectId) })
+      reportRelationResponse = await createZNPSReport({ aiProjectId: String(selectedProjectId.value), originalProjectId: String(selectedReportInfo.value.reportProjectId), reviewProjectId: String(savedProjectId) })
       if (reportRelationResponse?.code !== undefined && reportRelationResponse.code !== 200) throw new Error(reportRelationResponse.msg || '生成智能评审报告失败')
     }
 
