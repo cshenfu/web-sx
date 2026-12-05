@@ -678,7 +678,7 @@ function wordXmlEscape(value) {
 function wordCellText(value) {
   const text = value == null || value === 'null' || value === 'undefined' ? '' : String(value)
   return text.split(/\r?\n/).map((line, index) => {
-    const breakXml = index ? '<w:br/>' : ''
+    const breakXml = index ? '<w:r><w:br/></w:r>' : ''
     return breakXml + '<w:r><w:t xml:space="preserve">' + wordXmlEscape(line) + '</w:t></w:r>'
   }).join('') || '<w:r><w:t></w:t></w:r>'
 }
