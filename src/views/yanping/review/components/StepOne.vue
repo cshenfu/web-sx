@@ -251,7 +251,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { computed, reactive, ref, watch, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import RadioOptionGroup from '@/views/qinchuan/components/shared/RadioOptionGroup.vue'
 import ReferenceBox from '@/views/qinchuan/components/shared/ReferenceBox.vue'
@@ -341,7 +341,7 @@ async function handleFeasibilityReportUpload(event) {
     const fileUrl = uploadResult?.obsPath || uploadResult?.url
     if (!fileUrl) throw new Error(uploadResult?.msg || '文件上传失败，未获取到文件地址')
     const response = await uploadReport({
-      aiProjectId: selectedProjectId.value,
+      aiProjectId: Number(selectedProjectId.value),
       fileName: file.name,
       fileSize: file.size,
       fileSuffix,
@@ -1542,8 +1542,6 @@ async function submitStep(isDraft) {
     submitMode.value = ''
   }
 }
-onBeforeUnmount(() => {})
-
 defineExpose({
   refreshFeasibilityReports: () => handleProjectChange(selectedProjectId.value),
 })
