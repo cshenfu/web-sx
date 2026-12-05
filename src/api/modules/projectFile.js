@@ -24,6 +24,50 @@ export async function getFileType() {
   return await publicService4.get('/ai/api/aiProjectFile/projectStageFileEnum')
 }
 
+// 根据阶段编码或页面阶段名称，解析后端 projectStage 枚举。
+// 只返回接口实际提供的阶段编码；尚未接入的阶段返回空字符串。
+let projectStageEnumPromise = null
+
+export async function getProjectStageCode(stage) {
+  const raw = String(stage || '').trim()
+  if (!raw) return ''
+
+  try {
+    if (!projectStageEnumPromise) {
+      projectStageEnumPromise = getFileType().then((res) => {
+        const list = Array.isArray(res?.data)
+          ? res.data
+          : Array.isArray(res?.data?.list) ? res.data.list : []
+        return list
+      }).catch((error) => {
+        projectStageEnumPromise = null
+        throw error
+      })
+    }
+
+    const stages = await projectStageEnumPromise
+    const directMatch = stages.find((item) => String(item.stageCode || '').trim() === raw)
+    if (directMatch?.stageCode) return directMatch.stageCode
+
+    const normalized = raw.replace(/\\s/g, '')
+    const stageDesc = normalized.includes('立项')
+      ? '项目立项'
+      : normalized.includes('可研')
+        ? '可研审查'
+        : normalized.includes('投资决策') || normalized.includes('投决')
+          ? '投资决策'
+          : normalized
+
+    const matched = stages.find((item) =>
+      String(item.stageDesc || '').replace(/\\s/g, '') === stageDesc
+    )
+    return matched?.stageCode || ''
+  } catch (error) {
+    console.error('[projectFile] 获取项目阶段枚举失败:', error)
+    return ''
+  }
+}
+
 // ========================================================
 // 1. 根据项目ID和阶段查询文件列表
 //    GET /ai/api/aiProjectFile/list-by-project
