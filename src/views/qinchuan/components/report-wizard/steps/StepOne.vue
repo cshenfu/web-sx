@@ -396,6 +396,7 @@ const form = reactive({
   preferHubHeight: props.project?.preferHubHeight ?? 140,
   terrainType: toNumber(props.project?.terrainType, 1),
   isMesoscaleFile: toNumber(props.project?.isMesoscaleFile, 0),
+  eachHeightSpeed: [],
 })
 
 const uploadState = reactive({
@@ -1198,8 +1199,10 @@ function validateForm() {
   }
   if (form.fieldAreaSource === 'custom' && uploadState.field.points.some((point) => !isTjCoordinateValid(point))) fail('field', '场区坐标格式有误，请检查经纬度')
 
-  if (form.fanLocationSource === 'reference' && !hasReferenceData('fan')) fail('fan', '该项目目前没有风机点位数据，请手动上传')
-  if (form.fanLocationSource === 'custom') {
+  if (isProposalMode.value && ![1, 2, 3].includes(Number(form.terrainType))) fail(null, '请选择地区地形')
+
+  if (!isProposalMode.value && form.fanLocationSource === 'reference' && !hasReferenceData('fan')) fail('fan', '该项目目前没有风机点位数据，请手动上传')
+  if (!isProposalMode.value && form.fanLocationSource === 'custom') {
     if (!uploadState.fan.points.length || !uploadState.fan.files.length) fail('fan', '请上传并解析风机点位文件')
     else if (uploadState.fan.points.some((point) => !isTjCoordinateValid(point))) fail('fan', '风机点位坐标格式有误，请检查经纬度')
     else if (uploadState.fan.points.some((point) => !isPointInsideCurrentField(point))) fail('fan', '风机点位不在场区范围内，请检查坐标')
@@ -1213,8 +1216,8 @@ function validateForm() {
     if (new Set(keys).size !== keys.length) fail('fan', '风机类型信息中存在重复项')
   }
 
-  if (!isDistributedMode.value && form.boosterLocationSource === 'reference' && !hasReferenceData('booster')) fail('booster', '该项目目前没有升压站点位数据，请手动上传')
-  if (!isDistributedMode.value && form.boosterLocationSource === 'custom') {
+  if (!isProposalMode.value && !isDistributedMode.value && form.boosterLocationSource === 'reference' && !hasReferenceData('booster')) fail('booster', '该项目目前没有升压站点位数据，请手动上传')
+  if (!isProposalMode.value && !isDistributedMode.value && form.boosterLocationSource === 'custom') {
     if (!uploadState.booster.points.length) fail('booster', boosterInputMode.value === 'manual' ? '请完整录入升压站坐标' : '请上传并解析升压站点位文件')
     else {
       if (uploadState.booster.points.some((point) => !isTjCoordinateValid(point))) fail('booster', '升压站经纬度坐标格式有误')
