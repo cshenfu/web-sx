@@ -142,7 +142,7 @@
       <div v-show="showAdvanced || isProposalMode" class="advanced-block">
         <div class="form-item">
           <label class="form-label">倾向风机类型</label>
-          <RadioOptionGroup v-model="form.fanTypeMode" :options="fanTypeModeOptions" name="fanTypeMode" />
+          <RadioOptionGroup v-model="form.fanTypeMode" :options="fanTypeModeOptions" name="fanTypeMode" @update:modelValue="handleFanTypeModeChange" />
           <div v-if="form.fanTypeMode === 'prefer'" class="fan-type-box">
             <div class="fan-type-head"><span>机型来源</span><span>风机型号</span><span>额定功率</span><button type="button" class="icon-add" @click="addFanTypeRow">+</button></div>
             <div v-for="(row, index) in fanTypeRows" :key="row.id" class="fan-type-row">
@@ -271,7 +271,7 @@ import UploadBox from '@/views/qinchuan/components/shared/UploadBox.vue'
 import Upload from '@/components/steps/components/upload/Upload.vue'
 import JSZip from 'jszip'
 import * as XLSX from 'xlsx'
-import { checkAreaPointData, coverPoints, getDeviceSetting } from '@/api/modules/wind/firstStep'
+import { checkAreaPointData, coverPoints, getDeviceSetting, getSimpleCapacityList } from '@/api/modules/wind/firstStep'
 import { formatKMLFileEvent } from '@/utils/formatKMLFile'
 import { useOssUpload } from '@/components/ossClient/index'
 import { PACKAGE_TYPE } from '@/views/qinchuan/js/Reportwizardmockdata'
@@ -420,6 +420,7 @@ const uploadState = reactive({
 })
 const fanTypeRows = reactive([{ id: 1, model: '', power: '', source: '1' }])
 const userDeviceList = ref([])
+const simpleCapacityList = ref([])
 const fanDeviceLoading = ref(false)
 let nextFanTypeId = 2
 
@@ -638,6 +639,20 @@ async function loadFanDeviceSettings(deviceNames = '') {
     fanDeviceLoading.value = false
   }
 }
+async function loadSimpleCapacityList() {
+  try {
+    const response = await getSimpleCapacityList()
+    if (Number(response?.code) === 200) simpleCapacityList.value = parseArrayValue(response.data).map(Number).filter(Number.isFinite)
+  } catch (error) {
+    console.warn('获取平台支持的风机功率列表失败:', error)
+  }
+}
+
+async function handleFanTypeModeChange(value) {
+  form.fanTypeMode = value
+  if (value === 'prefer') await loadSimpleCapacityList()
+}
+
 function handleFanSourceChange(row) {
   row.model = ''
   row.power = ''
@@ -1267,6 +1282,8 @@ function validateForm() {
     const rows = fanTypeRows.filter((row) => row.model || row.power)
     if (!rows.length) fail('fan', '请至少输入一组有效的风机类型信息')
     if (rows.some((row) => !row.model || !row.power || !Number.isFinite(Number(row.power)) || Number(row.power) <= 0)) fail('fan', '请完善风机类型和单机容量')
+    if (rows.length > 5) fail('fan', '最多只能添加5组倾向风机类型')
+    if (rows.some((row) => Number(row.power) < 5 || !simpleCapacityList.value.includes(Number(row.power)))) fail('fan', '风机额定功率暂未收录，请调整额定功率或联系平台客服处理')
     const keys = rows.map((row) => `${row.model}|${row.power}`)
     if (new Set(keys).size !== keys.length) fail('fan', '风机类型信息中存在重复项')
   }
@@ -1436,6 +1453,7 @@ function extractSavedProjectId(response) {
 async function submitStep(isDraft) {
   submitError.value = ''
   if (anyUploadProcessing.value) { submitError.value = '文件仍在解析或上传中，请稍候再提交'; return }
+  if (isProposalMode.value && form.fanTypeMode === 'prefer' && !simpleCapacityList.value.length) await loadSimpleCapacityList()
   if (form.fieldAreaSource === 'custom' && fieldInputMode.value === 'manual') await syncManualFieldPoints()
   if (!isDistributedMode.value && form.boosterLocationSource === 'custom' && boosterInputMode.value === 'manual') await syncManualBoosterPoints()
 
