@@ -731,6 +731,8 @@ async function handleGenerateReportFromHeader(proj) {
     return
   }
   selectedProject.value = await resolveReportProject(target)
+  // 记录弹窗来源；从简版阶段面板进入向导，完成或关闭后应回到原阶段面板。
+  wizardReturnToSiteMapPanel.value = showSiteMapDetailPanel.value && !showDetailPanel.value
   reportModalInitialMode.value = ''
   showGenerateModal.value = true
 }
