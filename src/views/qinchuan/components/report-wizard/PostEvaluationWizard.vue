@@ -741,7 +741,6 @@ async function handleStart() {
     if (payload?.code != null && Number(payload.code) !== 200) {
       throw new Error(payload.msg || '后评价报告创建失败')
     }
-    ElMessage.success('后评价报告任务创建成功')
     emit('submit', { response: payload, request: dto, project })
   } catch (error) {
     console.error('[后评价] 创建报告失败:', error)
