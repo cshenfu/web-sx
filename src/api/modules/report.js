@@ -2,6 +2,11 @@ import { publicService4,publicService5 } from '@/api/base';
 
 // ==============================layer=====================================
 
+// 后评价报告创建
+export async function createPostReview(data) {
+    return await publicService4.post('/ai/api/post_review/create', data);
+}
+
 // 请示文件
 export async function createQXReport(data) {
     return await publicService4.post('/ai/sx-report/request-document/params',data);
