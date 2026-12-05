@@ -57,7 +57,7 @@
 
       <div class="form-item">
         <label class="form-label required">储能系统</label>
-        <RadioOptionGroup v-model="form.energyStorage" :options="storageOptions" name="energyStorage" @change="handleEnergyStorageChange" />
+        <RadioOptionGroup v-model="form.energyStorage" :options="storageOptions" name="energyStorage" @update:modelValue="handleEnergyStorageChange" />
         <p v-if="errors.energyStorage" class="field-error">{{ errors.energyStorage }}</p>
       </div>
 
@@ -165,7 +165,7 @@
 
         <div class="form-item">
           <label class="form-label required">倾向轮毂高度</label>
-          <RadioOptionGroup v-model="form.hubType" :options="hubTypeOptions" name="hubType" @change="handleHubTypeChange" />
+          <RadioOptionGroup v-model="form.hubType" :options="hubTypeOptions" name="hubType" @update:modelValue="handleHubTypeChange" />
           <select v-model="form.preferHubHeight" class="select-input hub-height-select">
             <option value="">请选择轮毂高度</option>
             <option v-for="option in preferHubHeightOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
