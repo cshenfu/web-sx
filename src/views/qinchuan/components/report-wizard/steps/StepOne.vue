@@ -974,14 +974,19 @@ onMounted(async () => {
       sxProjectId: props.project.sxProjectId ?? props.project.id,
       projectName: props.project.projectName || props.project.name || props.initialProjectName || '',
     }
-    projectList.value = [preselectedProject]
-    selectedProjectId.value = aiProjectId
-    selectedProjectInfo.value = preselectedProject
     form.projectName = preselectedProject.projectName
     form.currentProjectCapacity = preselectedProject.currentProjectCapacity || ''
     form.totalProjectCapacity = preselectedProject.totalProjectCapacity || preselectedProject.currentProjectCapacity || ''
-    // 保留项目已选状态，但不跳过“选择可研报告”及确认步骤。
-    await handleProjectChange(aiProjectId)
+    if (props.reportType === 'FEASIBILITY_STUDY') {
+      projectList.value = [preselectedProject]
+      selectedProjectId.value = aiProjectId
+      selectedProjectInfo.value = preselectedProject
+      // 可研流程仍需选择并确认引用的已完成可研报告。
+      await handleProjectChange(aiProjectId)
+    } else {
+      hasSelectedProject.value = true
+      emit('project-selected', preselectedProject)
+    }
     setTimeout(() => syncMapDataToParent(), 300)
   } else {
     fetchProjects()
