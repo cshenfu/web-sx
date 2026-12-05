@@ -77,6 +77,11 @@ export async function getProposalStep3DefaultParam(projectId) {
     return await publicService3.get('/web/project/detail/step3-default-param_v2/' + projectId + '/3');
 }
 
+// TJ 同源接口：读取项目建议书第三步已保存的用户调整参数。
+export async function getProposalStep3UserParam(projectId) {
+    return await publicService3.get('/web/project/detail/step3-user-param/' + projectId);
+}
+
 export async function saveProposalStep3(data) {
     return await publicService5.post('/web/project/detail/step3/save/1', data);
 }
