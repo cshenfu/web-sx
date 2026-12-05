@@ -619,7 +619,7 @@ const PROJECT_REPORT_TYPE_KEYS = new Set([
   'PROJECT_PROPOSAL',
   'WIND_RESOURCE_ASSESSMENT',
   'FEASIBILITY_STUDY',
-  'PROJECT_INITIATION',
+  'REQUEST_DOCUMENT',
   'COMPETITIVE_ALLOCATION',
   'POST_EVALUATION',
 ])
@@ -833,6 +833,14 @@ function handleOpenAddReport(payload = {}) {
   reportPanels.openAddReport()
 }
 
+function handleGenerateRequest(payload = {}) {
+  // 请示文件生成完成并自动上传后，刷新专属请示文件分类；保留生成预览页面。
+  generatedReportSubTab.value = 'REQUEST_DOCUMENT'
+  detailPanelTab.value = 'report'
+  pendingGeneratedReport.value = null
+  detailRefreshKey.value++
+}
+
 function handleOpenCompetitivePanel(project) {
   reportModalVisible.value = false
   reportPanels.openCompetitivePanel(project, activeProjectDetail.value)
@@ -846,7 +854,7 @@ function handleUploadRequest(payload = {}) {
     selectedProject.value = resolveMapProject(targetProject)
   }
   reportModalVisible.value = false
-  addReportType.value = 'PROJECT_INITIATION'
+  addReportType.value = 'REQUEST_DOCUMENT'
   reportPanels.openAddReport()
 }
 
