@@ -896,6 +896,22 @@ function buildUpdateFilePayload({ id, fileUrl, fileName, resData }) {
   }
 }
 
+function unwrapGeneratedParams(response, reportTitle) {
+  const payload = response?.data?.code != null
+    ? response.data
+    : response?.code != null
+      ? response
+      : response?.data ?? response
+  if (payload?.code != null && Number(payload.code) !== 200) {
+    throw new Error(payload.msg || `${reportTitle}参数计算失败`)
+  }
+  const result = payload?.data ?? payload
+  if (!result?.params || typeof result.params !== 'object') {
+    throw new Error(`${reportTitle}接口未返回有效的 Word 填充参数`)
+  }
+  return result
+}
+
 async function handleGenerate() {
   if (generating.value) return
   if (!aiProjectId.value) return ElMessage.warning('当前项目缺少 AI 项目 ID，无法生成报告')
@@ -939,11 +955,11 @@ async function handleGenerate() {
         planInvestmentDecisionTime: formatToMonth(form.decisionDate),
       }
       const res = await createLXReport(submitData)
-      resData = res.data || res
+      resData = unwrapGeneratedParams(res, title.value)
     } else if (props.actionKey === 'gen-invest-commitment') {
       const submitData = { aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value, constructProjectName: form.applyCompany?.name }
       const res = await createCNSReport(submitData)
-      resData = res.data || res
+      resData = unwrapGeneratedParams(res, title.value)
     } else if (props.actionKey === 'gen-audit-notice') {
       const submitData = {
         aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value,
@@ -952,7 +968,7 @@ async function handleGenerate() {
         mobile: form.contactPhone, toNode: getToNodeLabel(),
       }
       const res = await createTSHReport(submitData)
-      resData = res.data || res
+      resData = unwrapGeneratedParams(res, title.value)
     } else {
       const submitData = {
         aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value,
@@ -961,7 +977,7 @@ async function handleGenerate() {
         mobile: form.contactPhone, toNode: getToNodeLabel(),
       }
       const res = await createTZJCReport(submitData)
-      resData = res.data || res
+      resData = unwrapGeneratedParams(res, title.value)
     }
 
     // ========== ③ 渲染 Word 并展示 ==========
