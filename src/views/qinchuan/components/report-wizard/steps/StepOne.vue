@@ -290,8 +290,8 @@ const handleProjectChange = async (projectId) => {
 
 const handleConfirmSelect = async () => {
   if (!selectedProjectId.value || !selectedReportId.value) return
-  selectedProjectInfo.value = projectList.value.find(item => item.id === selectedProjectId.value)
-  selectedReportInfo.value = reportList.value.find(item => item.reportProjectId === selectedReportId.value)
+  selectedProjectInfo.value = projectList.value.find(item => String(item.id) === String(selectedProjectId.value)) || selectedProjectInfo.value
+  selectedReportInfo.value = reportList.value.find(item => String(item.reportProjectId) === String(selectedReportId.value))
 
   if (selectedProjectInfo.value) {
     form.projectName = selectedProjectInfo.value.projectName
@@ -959,18 +959,29 @@ const syncMapDataToParent = () => {
 watch(() => [form.fieldAreaSource, form.fanLocationSource, form.boosterLocationSource], () => syncMapDataToParent())
 watch(() => uploadState, () => syncMapDataToParent(), { deep: true })
 
-onMounted(() => {
+onMounted(async () => {
   if (props.reportType === 'PROJECT_PROPOSAL' && !props.project?.proposalProjectId) {
     sessionStorage.removeItem('proposalProjectID')
     sessionStorage.removeItem('proposalUniqueIdentification')
     sessionStorage.removeItem('proposalObsPath')
   }
-  if (props.project?.id) {
-    hasSelectedProject.value = true
-    form.projectName = props.project.projectName || ''
-    form.currentProjectCapacity = props.project.currentProjectCapacity || ''
-    emit('project-selected', props.project)
-    // 延迟触发，确保 props.project 赋值完成
+  if (props.project?.id != null || props.project?.aiProjectId != null) {
+    const aiProjectId = props.project.aiProjectId ?? props.project.id
+    const preselectedProject = {
+      ...props.project,
+      id: aiProjectId,
+      aiProjectId,
+      sxProjectId: props.project.sxProjectId ?? props.project.id,
+      projectName: props.project.projectName || props.project.name || props.initialProjectName || '',
+    }
+    projectList.value = [preselectedProject]
+    selectedProjectId.value = aiProjectId
+    selectedProjectInfo.value = preselectedProject
+    form.projectName = preselectedProject.projectName
+    form.currentProjectCapacity = preselectedProject.currentProjectCapacity || ''
+    form.totalProjectCapacity = preselectedProject.totalProjectCapacity || preselectedProject.currentProjectCapacity || ''
+    // 保留项目已选状态，但不跳过“选择可研报告”及确认步骤。
+    await handleProjectChange(aiProjectId)
     setTimeout(() => syncMapDataToParent(), 300)
   } else {
     fetchProjects()
