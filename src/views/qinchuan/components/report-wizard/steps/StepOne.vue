@@ -1123,16 +1123,17 @@ function buildProposalPayload(isDraft) {
   const field = getSelectedData('field')
   const projectName = String(form.projectName || props.initialProjectName || '').trim()
   const normalizedName = projectName && !/(项目|工程)$/.test(projectName) ? projectName + '工程' : projectName
-  const payload = {
-    proposalStep: 1,
+  const projectProposalReqDTO = {
+    itemType: 3,
     step: 1,
     projectAdjustOneStepFlag: true,
-    projectAdjustFlag: false,
+    projectAdjustFlag: Boolean(proposalProjectId.value),
     uniqueIdentification: proposalUniqueIdentification,
     projectName: normalizedName,
     totalProjectCapacity: Number(form.totalProjectCapacity || form.currentProjectCapacity) || 0,
     currentProjectCapacity: Number(form.currentProjectCapacity) || 0,
     energyStorage: Number(form.energyStorage),
+    collocationMethod: Number(form.energyStorage),
     rentalUnitPrice: Number(form.energyStorage) === 2 ? Number(form.rentalUnitPrice) || 0 : 0,
     rentalPayType: Number(form.energyStorage) === 2 ? Number(form.rentalPayType) : undefined,
     capacityProportion: Number(form.energyStorage) !== 3 ? Number(form.capacityProportion) || 0 : 0,
@@ -1151,20 +1152,27 @@ function buildProposalPayload(isDraft) {
     obsPath: ensureProposalObsPath(),
     isDraft: Boolean(isDraft),
   }
-  // 保存草稿后继续下一步时，复用 TJ 第一步返回的项目 ID，避免重复创建。
+  // 第二次保存（包括保存草稿后继续）使用接口约定的项目 id 字段。
   if (proposalProjectId.value) {
-    payload.projectId = proposalProjectId.value
-    payload.id = proposalProjectId.value
-    payload.proposalId = proposalProjectId.value
-    payload.adjustProposalId = proposalProjectId.value
-    payload.projectAdjustId = proposalProjectId.value
+    projectProposalReqDTO.id = proposalProjectId.value
   }
-  return payload
+  return {
+    projectProposalReqDTO: removeUndefined(projectProposalReqDTO),
+    sxProjectId: props.project?.sxProjectId ?? props.project?.id ?? undefined,
+  }
 }
 
 function removeUndefined(object) { return Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined)) }
 function extractSavedProjectId(response) {
-  const candidates = [response?.data?.id, response?.data?.projectId, response?.data?.editProjectWindReqDTO?.id, response?.result?.id, response?.id, response?.data]
+  const candidates = [
+    response?.data?.id,
+    response?.data?.projectId,
+    response?.data?.projectProposalReqDTO?.id,
+    response?.data?.editProjectWindReqDTO?.id,
+    response?.result?.id,
+    response?.id,
+    response?.data,
+  ]
   const id = candidates.find((value) => { if (value === '' || value === null || value === undefined) return false; return /^\d+$/.test(String(value)) })
   return id === undefined ? null : String(id)
 }
@@ -1196,8 +1204,8 @@ async function submitStep(isDraft) {
       sessionStorage.setItem('proposalProjectID', savedProjectId)
     }
     if (isProposalMode) {
-      sessionStorage.setItem('proposalUniqueIdentification', payload.uniqueIdentification)
-      sessionStorage.setItem('proposalObsPath', payload.obsPath)
+      sessionStorage.setItem('proposalUniqueIdentification', payload.projectProposalReqDTO.uniqueIdentification)
+      sessionStorage.setItem('proposalObsPath', payload.projectProposalReqDTO.obsPath)
     }
 
     let reportRelationResponse = null
