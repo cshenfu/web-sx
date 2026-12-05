@@ -255,14 +255,111 @@ function resolveSendOutUnitPrice() {
 }
 
 // ---------------- 校验 ----------------
+function parseFileList(value) {
+  if (Array.isArray(value)) return value
+  if (typeof value !== 'string' || !value.trim()) return []
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function hasUploadedFiles(value) {
+  const files = parseFileList(value)
+  return files.length > 0 && files.every((file) => {
+    if (typeof file === 'string') return Boolean(file.trim())
+    return Boolean(file?.filePath || file?.obsPath || file?.url || file?.path)
+  })
+}
+
+function validateFileChoice(flag, fileValue, label) {
+  if (![0, 1].includes(Number(flag))) return `请选择${label}是否有相关数据`
+  if (Number(flag) === 1 && !hasUploadedFiles(fileValue)) return `已选择有${label}，请确认文件已完整上传`
+  return ''
+}
+
 function validateForm() {
-  errors.substationRatedVoltage = ''
   submitError.value = ''
+  errors.substationRatedVoltage = ''
   if (!form.substationRatedVoltage) {
-    errors.substationRatedVoltage = '请选择拟接入电压等级'
-    submitError.value = '请先完善页面中标红的必填项，再进入下一步'
+    errors.substationRatedVoltage = '请选择拟接入变电站额定电压'
+    submitError.value = errors.substationRatedVoltage
     return false
   }
+
+  const fileChecks = [
+    ['isAnemometerTowerData', 'anemometerTowerFile', '测风塔数据'],
+    ['isGeologicalSurveyReport', 'geologicalReportFile', '地质勘查报告'],
+    ['isTopographicMap', 'topographicMapFile', '地形图'],
+    ['isSystemReport', 'systemReportFile', '接入系统报告'],
+    ['isWeatherStationData', 'weatherStationFile', '气象站数据'],
+    ['isAvoidAreasData', 'avoidAreasDataJson', '避让区域数据'],
+    ['isCanDeployableAreaData', 'canDeployableAreaDataJson', '可布机区域数据'],
+    ['isEiaReport', 'eiaReportFile', '环评报告'],
+    ['isWaterConservationReport', 'waterConservationReportFile', '水保报告'],
+    ['isMesoscaleFile', 'mesoscalePointFile', '中尺度数据'],
+  ]
+  for (const [flagKey, fileKey, label] of fileChecks) {
+    const error = validateFileChoice(form[flagKey], form[fileKey], label)
+    if (error) {
+      submitError.value = error
+      return false
+    }
+  }
+
+  if (Number(form.isGeologicalSurveyReport) === 1 && ![0, 1].includes(Number(form.geologicalReportType))) {
+    submitError.value = '请选择地质勘查报告是否属于本场区'
+    return false
+  }
+
+  // TJ：接入变电站经纬度允许同时为空；只填写其中一个或坐标超出有效范围时拦截。
+  const lng = form.accessSubstationLng ?? form.accessSubstationLongitude
+  const lat = form.accessSubstationLat ?? form.accessSubstationLatitude
+  if ((lng !== '' && lng != null) !== (lat !== '' && lat != null)) {
+    submitError.value = '请同时录入拟接入变电站经度和纬度'
+    return false
+  }
+  if (lng !== '' && lng != null && lat !== '' && lat != null) {
+    const longitude = Number(lng)
+    const latitude = Number(lat)
+    const validLng = Number.isFinite(longitude) &&
+      ((longitude >= 73.33 && longitude <= 135.05) || (longitude >= 20727653.648 && longitude <= 45503314.048))
+    const validLat = Number.isFinite(latitude) &&
+      ((latitude >= 3.51 && latitude <= 53.33) || (latitude >= 453351.689 && latitude <= 5935831.83))
+    if (!validLng || !validLat) {
+      submitError.value = '拟接入变电站经纬度格式错误，请检查坐标'
+      return false
+    }
+  }
+
+  const price = Number(form.sendOutUnitPrice !== '' ? form.sendOutUnitPrice : resolveSendOutUnitPrice())
+  const voltage = Number(form.substationRatedVoltage)
+  const sendOutType = Number(form.sendOutType) || 1
+  const priceRanges = {
+    110: { 1: [80, 130] },
+    220: { 1: [170, 250] },
+    35: { 1: [60, 110], 2: [40, 55] },
+    10: { 1: [13, 18], 2: [30, 45] },
+  }
+  const range = priceRanges[voltage]?.[sendOutType]
+  if (range && (!Number.isFinite(price) || price < range[0] || price > range[1])) {
+    submitError.value = `送出工程单价应在${range[0]}~${range[1]}之间`
+    return false
+  }
+
+  if (Number(form.isMesoscaleFile) === 1) {
+    const speeds = form.eachHeightSpeed
+    const hasSpeedData = Array.isArray(speeds)
+      ? speeds.length > 0
+      : Boolean(speeds && String(speeds).trim() && String(speeds) !== '[]')
+    if (!hasSpeedData || !form.mesoscalePoint) {
+      submitError.value = '中尺度数据不完整，请补充中尺度点位及各高度风速数据'
+      return false
+    }
+  }
+
   return true
 }
 
