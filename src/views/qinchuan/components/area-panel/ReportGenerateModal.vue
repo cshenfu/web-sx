@@ -572,9 +572,13 @@ async function handleStartGeneration() {
     const response = await createQXReport(submitData)
     // 接口返回的是 [{ reportType, params }]，不是已经生成的 Word 文件。
     // 兼容 axios 响应和请求拦截器直接返回业务体两种结构。
-    const payload = response?.data?.data ?? response?.data ?? response
-    if (Number(payload?.code ?? response?.code) !== 200) {
-      throw new Error(payload?.msg || response?.msg || '请示文件参数生成失败')
+    const payload = response?.data?.code != null
+      ? response.data
+      : response?.code != null
+        ? response
+        : response?.data ?? response
+    if (Number(payload?.code) !== 200) {
+      throw new Error(payload?.msg || '请示文件参数生成失败')
     }
     const resultList = Array.isArray(payload?.data) ? payload.data : []
     if (!resultList.length) {
