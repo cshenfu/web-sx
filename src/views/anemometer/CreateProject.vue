@@ -71,7 +71,7 @@
     import tdMapNew from '@/components/polyMap/tdMapNew.vue';
     import usePublicDataStore from '@/pinia/modules/public.js';
     import createProjectForm from '@/components/anemometerAnalysis/createProjectForm.vue';
-    import { PACKAGE_TYPE } from '../../../assets/js/static';
+    import { PACKAGE_TYPE } from '@/assets/js/static.js';
     const publicDataStore = usePublicDataStore();
     const tdMapNewRef = ref(null);
     const isFull = ref(false);
