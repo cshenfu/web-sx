@@ -626,6 +626,11 @@ const PROJECT_REPORT_TYPE_KEYS = new Set([
 
 function onReportGenerated(payload = {}) {
   const reportType = String(payload.reportType || '').trim()
+  if (showSiteMapDetailPanel.value) {
+    pendingGeneratedReport.value = null
+    nextTick(() => { detailRefreshKey.value++ })
+    return
+  }
   if (!PROJECT_REPORT_TYPE_KEYS.has(reportType)) {
     pendingGeneratedReport.value = null
     return
@@ -834,7 +839,13 @@ function handleOpenAddReport(payload = {}) {
 }
 
 function handleGenerateRequest(payload = {}) {
-  // 请示文件生成完成并自动上传后，刷新专属请示文件分类；保留生成预览页面。
+  // 从阶段面板发起时保留当前 Tab，只刷新当前面板数据。
+  if (showSiteMapDetailPanel.value) {
+    pendingGeneratedReport.value = null
+    detailRefreshKey.value++
+    return
+  }
+  // 其他入口仍刷新专属请示文件分类；保留生成预览页面。
   generatedReportSubTab.value = 'REQUEST'
   detailPanelTab.value = 'report'
   pendingGeneratedReport.value = null
@@ -873,6 +884,12 @@ function handleReportPanelSuccess(payload = {}) {
   fetchProjectList()
 
   const reportType = String(payload?.reportType || '').trim()
+  if (showSiteMapDetailPanel.value) {
+    showAddReportPanel.value = false
+    addReportType.value = ''
+    detailRefreshKey.value++
+    return
+  }
   if (PROJECT_REPORT_TYPE_KEYS.has(reportType)) {
     // 阶段面板和通用面板的上传成功后，统一回到通用项目详情的对应报告分类。
     pendingGeneratedReport.value = {
@@ -1184,7 +1201,6 @@ async function onSiteMapDetailAction(payload) {
 
   if (payload?.type === 'create-report') {
     dispatchCreateReport(payload)
-    showSiteMapDetailPanel.value = false
     return
   }
   if (payload?.type === 'generate-feasibility-report') {
@@ -3113,8 +3129,10 @@ console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data
     // 项目建议书按 TJ 的两步流程提交：第一步保存项目，第二步提交项目建议书投资参数。
     // StepThree 已调用 TJ 项目建议书第二步接口，只有接口成功后才会进入这里。
     ElMessage.success('项目建议书生成成功')
-    generatedReportSubTab.value = 'PROJECT_PROPOSAL'
-    detailPanelTab.value = 'report'
+    if (!showSiteMapDetailPanel.value) {
+      generatedReportSubTab.value = 'PROJECT_PROPOSAL'
+      detailPanelTab.value = 'report'
+    }
     reportPanels.closeWizard()
     detailRefreshKey.value++
     return
