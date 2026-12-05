@@ -773,4 +773,4 @@ async function handleStartGeneration() {
 .request-template-docx :deep(.docx-wrapper) { padding: 0; background: transparent; }
 .request-template-docx :deep(.docx-wrapper > section.docx) { margin: 0 auto 16px; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.1); }
 .template-error { color: #dc2626; text-align: center; font-size: 12px; }
-</style> + '{', end: '}' },
+</style>
