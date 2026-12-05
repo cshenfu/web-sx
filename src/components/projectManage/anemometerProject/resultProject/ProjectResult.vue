@@ -1,6 +1,6 @@
 <template>
     <div class="tdmap-result-template">
-        <tdMapNew :showWinInfo="true" ref="tdMapNewRef" class="tdmap-result-map">
+        <maplibreMap ref="tdMapNewRef" class="tdmap-result-map">
             <div class="result-content-header">
                 <header>
                     <span @click="goBack" style="cursor: pointer">
@@ -45,11 +45,11 @@
                     测风塔
                 </span>
             </div>
-        </tdMapNew>
+        </maplibreMap>
     </div>
 </template>
 <script setup>
-    import tdMapNew from '@/components/polyMap/tdMapNew.vue';
+    import maplibreMap from '@/components/polyMap/maplibreMap.vue';
     import masterDataEle from './components/masterData.vue';
     import { ref, nextTick, onBeforeMount } from 'vue';
     import eventBus from '@/utils/eventBus.js';

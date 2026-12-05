@@ -13,6 +13,8 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 
 import 'maplibre-gl/dist/maplibre-gl.css'
 import pointIcon from '@/assets/img/mapIcon/pointIcon.png'
+import towerIcon from '@/assets/img/mapIcon/cefengta.png'
+import eventBus from '@/utils/eventBus.js'
 import { ElMessage } from 'element-plus'
 import isInChina from '@/utils/checkPointInChinaMainland'
 
@@ -48,6 +50,7 @@ let map = null
 let whlnPlugin = null
 let currentMarker = null
 let measurePoints = []
+const towerMarkers = []
 const isDrawing = ref(false)
 
 let provinceBoundaryPromise = null
@@ -595,6 +598,76 @@ function flyToCenter(point) {
   addSurfacePoint(lng, lat)
 }
 
+
+function zoomMap(direction) {
+  if (!map) return
+  if (direction > 0) map.zoomIn()
+  else if (direction < 0) map.zoomOut()
+  else map.easeTo({ zoom: 8 })
+}
+
+function clearTowerMarkers() {
+  while (towerMarkers.length) {
+    towerMarkers.pop()?.remove()
+  }
+}
+
+function renderTowerMarkers(points = []) {
+  if (!map) return
+  clearTowerMarkers()
+  const validPoints = Array.isArray(points) ? points.filter((point) => {
+    const lng = Number(point.longitude ?? point.lng ?? point.lon)
+    const lat = Number(point.latitude ?? point.lat)
+    return Number.isFinite(lng) && Number.isFinite(lat)
+  }) : []
+
+  validPoints.forEach((point) => {
+    const element = document.createElement('div')
+    element.className = 'anemometer-result-marker'
+    element.style.width = '28px'
+    element.style.height = '32px'
+    element.style.backgroundImage = 'url("' + towerIcon + '")'
+    element.style.backgroundSize = 'contain'
+    element.style.backgroundRepeat = 'no-repeat'
+    element.style.backgroundPosition = 'center'
+    element.style.cursor = 'pointer'
+    const marker = new maplibregl.Marker({ element, anchor: 'bottom' })
+      .setLngLat([
+        Number(point.longitude ?? point.lng ?? point.lon),
+        Number(point.latitude ?? point.lat),
+      ])
+      .addTo(map)
+    if (point.info) {
+      element.title = String(point.info)
+      element.addEventListener('click', () => {
+        new maplibregl.Popup({ offset: 18 })
+          .setLngLat(marker.getLngLat())
+          .setText(String(point.info))
+          .addTo(map)
+      })
+    }
+    towerMarkers.push(marker)
+  })
+
+  if (validPoints.length) {
+    const first = validPoints[0]
+    map.flyTo({
+      center: [
+        Number(first.longitude ?? first.lng ?? first.lon),
+        Number(first.latitude ?? first.lat),
+      ],
+      zoom: Math.max(map.getZoom(), 7),
+      essential: true,
+    })
+  }
+}
+
+function setTowerMarkersVisible(visible) {
+  towerMarkers.forEach((marker) => {
+    marker.getElement().style.display = visible ? '' : 'none'
+  })
+}
+
 function normalizePolygonCoordinates(polygonData) {
   if (!Array.isArray(polygonData) || polygonData.length === 0) return []
 
@@ -766,6 +839,7 @@ function drawLineMeasureGraphics(type) {
 
 defineExpose({
   flyToCenter,
+  zoomMap,
   addPolygonData,
   changeMapMode,
   drawLineMeasureGraphics,
@@ -775,9 +849,16 @@ defineExpose({
 onMounted(async () => {
   await nextTick()
   onInitMap()
+  eventBus.on('uploadTower', renderTowerMarkers)
+  eventBus.on('updateShowHidden', ({ type, isShow }) => {
+    if (type === 'tower') setTowerMarkersVisible(isShow)
+  })
 })
 
 onUnmounted(() => {
+  eventBus.off('uploadTower')
+  eventBus.off('updateShowHidden')
+  clearTowerMarkers()
   if (whlnPlugin) {
     whlnPlugin.destroy?.()
     whlnPlugin = null

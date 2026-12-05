@@ -11,7 +11,7 @@
     import iconImg1 from '@/assets/img/mapIcon/shengyazhan.png';
     import iconImg2 from '@/assets/img/mapIcon/cefengta.png';
     import iconImg3 from '@/assets/img/mapIcon/jieruzhan.png';
-    import iconImg4 from '@/assets/img/customer-icon.png';
+    import iconImg4 from '@/assets/img/index/light-customer-special.png';
     import iconImg5 from '@/assets/img/mapIcon/fan.png';
     import iconImg6 from '@/assets/img/mapIcon/zhongchidu.png';
     import { tdKey } from '@/assets/js/static';
