@@ -85,10 +85,7 @@
               <input v-model="form.capacityProportion" class="text-input" inputmode="numeric" placeholder="请输入配置比例" @blur="normalizeNumber('capacityProportion')" />
               <span class="suffix">%</span>
             </div>
-            <div class="input-with-suffix compact-number-input">
-              <input v-model="form.storageHours" class="text-input" inputmode="numeric" placeholder="请输入储电小时" @blur="normalizeNumber('storageHours')" />
-              <span class="suffix">小时</span>
-            </div>
+            <input v-model="form.storageHours" class="text-input compact-number-plain" inputmode="numeric" placeholder="储电小时" @blur="normalizeNumber('storageHours')" />
           </template>
           <template v-else>
             <select v-model="form.capacityProportion" class="select-input" :disabled="form.energyStorage === 1 && isBaseMode">
@@ -1586,6 +1583,7 @@ onMounted(() => {
 .company-profile { min-height: 88px; height: auto; padding: 8px 12px; resize: vertical; }
 .compact-number-input { width: 112px; }
 .compact-number-input .text-input { padding-right: 34px; }
+.compact-number-plain { width: 112px; }
 .mesoscale-upload-panel { margin-top: 10px; padding: 12px; border-radius: 4px; background: #fafafa; }
 .mesoscale-upload-panel :deep(.climate-tip) { width: auto; padding: 0; margin: 0 0 10px; color: #7c8294; font-size: 12px; line-height: 1.6; }
 @media (max-width: 600px) { .booster-coordinate-row { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr); } .booster-coordinate-row .select-input { grid-column: 2 / 4; width: 100%; } }
