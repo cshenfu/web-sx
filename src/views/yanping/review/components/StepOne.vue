@@ -468,7 +468,7 @@ function parseSavedFanRows(value) {
     return { id: nextFanTypeId++, classify, power, dataType: Number(source) === 2 ? 2 : 1, errorMsg: '' }
   })
 }
-const restoredFanRows = parseSavedFanRows(props.project?.preferDeviceCodes)
+const restoredFanRows = parseSavedFanRows(props.project?.preferDeviceCodes ?? props.project?.rawProject?.preferDeviceCodes)
 const fanTypeRows = reactive(restoredFanRows.length
   ? restoredFanRows
   : [{ id: nextFanTypeId++, classify: '', power: '', dataType: 1, errorMsg: '' }])
