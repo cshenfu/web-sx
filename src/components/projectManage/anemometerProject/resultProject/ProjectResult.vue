@@ -51,15 +51,14 @@
 <script setup>
     import tdMapNew from '@/components/polyMap/tdMapNew.vue';
     import masterDataEle from './components/masterData.vue';
-    import generatorMeter from './components/generatorMeter.vue';
     import { ref, nextTick, onBeforeMount } from 'vue';
     import eventBus from '@/utils/eventBus.js';
-    import { getDeviceData, getPowerList, getDevicePoint } from '@/api/modules/wind/autoResult.js';
     import { getProjectDetail } from '@/api/modules/wind/anemometer/project.js';
-    import { exportExcel } from '@/utils/exportExcel';
     import { useRouter } from 'vue-router';
     import { message } from 'ant-design-vue';
+    import { useOssUpload } from '@/components/ossClient/modifytUpload.js';
     const router = useRouter();
+    const ossUpload = useOssUpload();
     const tdMapNewRef = ref(null);
     const projectId = ref(null);
     const projectName = ref('--');
@@ -211,67 +210,17 @@
         }
     };
     // 报告在线预览pdf
-    const pdfPreview = () => {
-        const index = masterData.value.findIndex((ele) => ele.dataIndex == 'pdfReportPath');
-        const wordIndex = masterData.value.findIndex((ele) => ele.dataIndex == 'wordReportPath');
-        if (index > -1 && masterData.value[index].data || wordIndex > -1 && masterData.value[wordIndex].data) {
-            if (index > -1) {
-                sessionStorage.setItem('pdfReportObjectKey', masterData.value[index].data || '');
-                window.open(location.origin + '/pdfPreview');
-            } else {
-                sessionStorage.setItem('wordReportObjectKey', masterData.value[wordIndex].data || '');
-                window.open(location.origin + '/wordPreview');
-            }
-        } else {
+    const pdfPreview = async () => {
+        const pdfItem = masterData.value.find((item) => item.dataIndex === 'pdfReportPath' && item.data);
+        const wordItem = masterData.value.find((item) => item.dataIndex === 'wordReportPath' && item.data);
+        const reportPath = pdfItem?.data || wordItem?.data;
+        if (!reportPath) {
             message.error('暂无报告可预览！');
+            return;
         }
-        // const fields = ['label', 'lng', 'lat'];
-        // const headers = ['标签', 'X', 'Y'];
-        // exportExcel(
-        //     fanExcelData.value,
-        //     fields,
-        //     headers,
-        //     `${projectName.value}风机点位.xlsx`,
-        //     '风机点位',
-        // );
-    };
-    // 导出发电量Excel
-    const exportDataPower = () => {
-        const fields = [
-            'label',
-            'x',
-            'y',
-            'z',
-            'energyDensity',
-            'theoryPower',
-            'powerWithWake',
-            'yearPower',
-            'fullPowerHours',
-            'avgWindSpeed',
-            'rateWithWake',
-            'airDensity',
-        ];
-        const headers = [
-            '标签',
-            'X',
-            'Y',
-            'Z',
-            '能量密度（W/m²）',
-            '理论发电量（MWh/a）',
-            '考虑尾流发电量（MWh/a）',
-            '年上网电量（万kWh）',
-            '满发小时数（h）',
-            '平均风速（m/s）',
-            '尾流折减率（%）',
-            '空气密度（kg/m³）',
-        ];
-        exportExcel(
-            powerData.value,
-            fields,
-            headers,
-            `${projectName.value}发电量表.xlsx`,
-            '发电量表',
-        );
+        const url = await ossUpload.getFileUrl(reportPath);
+        if (url) window.open(url, '_blank', 'noopener');
+        else message.error('获取报告地址失败，请稍后重试');
     };
     onBeforeMount(() => {
         projectId.value = sessionStorage.getItem('projectId');
