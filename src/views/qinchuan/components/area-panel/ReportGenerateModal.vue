@@ -298,7 +298,7 @@ const props = defineProps({
   project: { type: Object, default: () => null },
 })
 
-const emit = defineEmits(['close', 'add-report', 'confirm', 'generate-request', 'open-add-report'])
+const emit = defineEmits(['close', 'add-report', 'confirm', 'generate-request', 'generate-competitive', 'open-add-report'])
 
 /* ---------------- 报告类型（保持原样） ---------------- */
 const options = reportTypeOptions
