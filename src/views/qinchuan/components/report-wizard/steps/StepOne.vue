@@ -1205,16 +1205,24 @@ function buildProposalPayload(isDraft) {
 
 function removeUndefined(object) { return Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined)) }
 function extractSavedProjectId(response) {
+  // SX 接口通常由响应拦截器直接返回业务体；部分环境/代理可能再包一层 data。
+  // 一键可研的成功结构为 { code: 200, data: "项目ID", msg: "" }，data 本身就是 ID。
+  const body = response?.data && typeof response.data === 'object' ? response.data : null
+  const nestedBody = body?.data && typeof body.data === 'object' ? body.data : null
   const candidates = [
-    response?.data?.id,
-    response?.data?.projectId,
-    response?.data?.projectProposalReqDTO?.id,
-    response?.data?.editProjectWindReqDTO?.id,
+    typeof response?.data === 'string' || typeof response?.data === 'number' ? response.data : null,
+    typeof body?.data === 'string' || typeof body?.data === 'number' ? body.data : null,
+    typeof nestedBody?.data === 'string' || typeof nestedBody?.data === 'number' ? nestedBody.data : null,
+    body?.id,
+    body?.projectId,
+    body?.projectProposalReqDTO?.id,
+    body?.editProjectWindReqDTO?.id,
+    nestedBody?.id,
+    nestedBody?.projectId,
     response?.result?.id,
     response?.id,
-    response?.data,
   ]
-  const id = candidates.find((value) => { if (value === '' || value === null || value === undefined) return false; return /^\d+$/.test(String(value)) })
+  const id = candidates.find((value) => value !== '' && value !== null && value !== undefined && /^\d+$/.test(String(value)))
   return id === undefined ? null : String(id)
 }
 
