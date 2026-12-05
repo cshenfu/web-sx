@@ -70,9 +70,9 @@
                             </div>
                         </div>
                     </div>
-                    <!-- <div v-if="item.filePath">
+                    <div v-if="item.filePath">
                         <mesoscaleList ref="mesoscaleListRef"></mesoscaleList>
-                    </div> -->
+                    </div>
                     <div class="upload-error" v-if="item.msg">
                         <iconpark-icon
                             name="jinggao"
