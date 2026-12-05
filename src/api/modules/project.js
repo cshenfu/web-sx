@@ -82,8 +82,8 @@ export async function getProposalStep3UserParam(projectId) {
     return await publicService3.get('/web/project/detail/step3-user-param/' + projectId);
 }
 
-export async function saveProposalStep3(data) {
-    return await publicService5.post('/web/project/detail/step3/save/1', data);
+export async function saveProposalStep3(type, data) {
+    return await publicService3.post('/web/project/detail/step3/save/' + type, data);
 }
 
 
