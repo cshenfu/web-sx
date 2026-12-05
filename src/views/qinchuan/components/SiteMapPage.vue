@@ -1240,6 +1240,11 @@ function onReportGenerated(payload = {}) {
   const reportType = String(payload.reportType || '').trim()
   if (showSiteMapDetailPanel.value) {
     pendingGeneratedReport.value = null
+    // 项目报告类生成完成后关闭生成抽屉，但不切换阶段面板当前 Tab；
+    // 竞配报告及其他函件保留右侧生成结果，供用户查看后自行关闭。
+    if (PROJECT_REPORT_TYPE_KEYS.has(reportType) && reportType !== 'COMPETITIVE_ALLOCATION') {
+      showGeneratePanel.value = false
+    }
     nextTick(() => { detailRefreshKey.value++ })
     return
   }
