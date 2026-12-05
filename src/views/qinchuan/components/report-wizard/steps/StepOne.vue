@@ -1475,7 +1475,6 @@ async function submitStep(isDraft) {
   submitting.value = true
   submitMode.value = isDraft ? 'draft' : 'next'
   submitError.value = ''
-  const isProposalMode = props.reportType === 'PROJECT_PROPOSAL'
   const payload = isProposalMode ? buildProposalPayload(isDraft) : buildPayload(isDraft)
   console.log(payload,"ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd")
 
