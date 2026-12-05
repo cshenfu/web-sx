@@ -1188,12 +1188,19 @@ function onReportGenerated(payload = {}) {
     return
   }
 
+  // 竞配报告已在生成面板右侧完成预览；上传保存成功后保持当前面板，不自动关闭或跳转。
+  if (reportType === 'COMPETITIVE_ALLOCATION') {
+    pendingGeneratedReport.value = null
+    nextTick(() => { detailRefreshKey.value++ })
+    return
+  }
+
   pendingGeneratedReport.value = {
     project: payload.project || generatePanelProject.value || selectedProject.value,
     reportType,
   }
 
-  // 创建成功后立即打开对应项目的报告分类。
+  // 其他报告生成成功后仍按原流程切换到对应报告分类。
   handleGeneratePanelClose()
 }
 
