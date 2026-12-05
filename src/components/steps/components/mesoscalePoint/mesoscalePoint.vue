@@ -70,9 +70,9 @@
                             </div>
                         </div>
                     </div>
-                    <!-- <div v-if="item.filePath">
+                    <div v-if="item.filePath">
                         <mesoscaleList ref="mesoscaleListRef"></mesoscaleList>
-                    </div> -->
+                    </div>
                     <div class="upload-error" v-if="item.msg">
                         <iconpark-icon
                             name="jinggao"
@@ -101,7 +101,7 @@
 
     const mesoscaleListRef = ref();
 
-    const emit = defineEmits(['upMesoscaleFiles']);
+    const emit = defineEmits(['upMesoscaleFiles', 'uploading']);
     const ossUpload = useOssUpload();
     const processSelf = ref(0);
     const formState = ref({
@@ -135,6 +135,7 @@
             return;
         }
         disabled.value = true;
+        emit('uploading', true);
         formState.value.mesoscaleFile.push({
             uid: val.uid,
             fileName: name,
@@ -203,6 +204,7 @@
             file: formState.value.mesoscaleFile,
             pointList: pointList.value,
         });
+        emit('uploading', false);
     };
     // 删除测风塔数据文件
     const deleteTowerUploadFileItem = (index) => {

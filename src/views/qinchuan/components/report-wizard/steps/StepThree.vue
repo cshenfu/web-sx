@@ -11,7 +11,7 @@
       ref="editTableRef"
       :columns="columns"
       :dataSource="visibleSource"
-      :showMoreTemplate="true"
+      :showMoreTemplate="!isProposal"
     />
 
     <p v-if="submitError" class="submit-error">{{ submitError }}</p>
@@ -21,7 +21,7 @@
         {{ submitting && submitMode === 'draft' ? '保存中…' : '保存草稿' }}
       </button>
       <button type="button" class="btn primary" :disabled="submitting" @click="submitStep(false)">
-        {{ submitting && submitMode === 'submit' ? '提交中…' : (reportType === 'PROJECT_PROPOSAL' ? '一键生成报告' : '提交计算') }}
+        {{ submitting && submitMode === 'submit' ? '提交中…' : (reportType === 'PROJECT_PROPOSAL' ? '一键生成' : '提交计算') }}
       </button>
     </div>
   </div>
@@ -34,6 +34,7 @@ import {
   submitThreeStepParam,
   getThreeStepDynamicParam,
   getProposalStep3DefaultParam,
+  getProposalStep3UserParam,
   saveProposalStep3,
 } from '@/api/modules/project'
 import { PACKAGE_TYPE } from '../../../js/Reportwizardmockdata'
@@ -52,6 +53,7 @@ const submitError = ref('')
 const columns = ref([])
 
 const projectMode = props.createProjectMode
+const isProposal = props.reportType === 'PROJECT_PROPOSAL'
 const isDistributed = projectMode === PACKAGE_TYPE.distributedDefault
 
 // 优先取向导里的项目数据，取不到回退 sessionStorage（原组件来源）
@@ -128,10 +130,31 @@ const dataSource = ref([
   r('用地', '耕地占用面积', 'farmlandOccupiedArea', '亩', '系统自动计算', 0, 10000000, { desc: AREA_DESC }),
 ])
 
-// 隐藏的行不显示，也不提交
-const visibleSource = computed(() =>
-  dataSource.value.filter((ele) => ele.show == null || ele.show)
-)
+// TJ 项目建议书专属投资参数。可研报告继续使用上方通用参数表。
+const proposalDataSource = ref([
+  r('投资设置', '项目资金比例', 'fundingRatio', '%', 20, 20, 100, { codeNum: '0000001' }),
+  r('投资设置', '长期贷款利率', 'longLoanRate', '%', 4.9, 0, 20, { codeNum: '000002' }),
+  r('投资设置', '短期贷款利率', 'shortLoanRate', '%', 3.2, 0, 20, { codeNum: '000003' }),
+  r('投资设置', '单位千瓦静态投资(不含储能)', 'unitStaticInvestment', '元/kW', null, 4000, 10000, { isParseInt: true, isShow: true }),
+  r('投资设置', '储能单位静态投资', 'investmentEnergyStorageUnits', '元/kW', null, 700, 1200, { isParseInt: true, show: selfBuildStorage }),
+  r('运维', '定员人数', 'fixNumPerson', '人', 12, 1, 100, { isParseInt: true }),
+  r('运维', '人工工资（不含福利）', 'wages', '人/年', 80000, 50000, 1000000),
+  r('运维', '风机质保期', 'deviceWarranty', '年', 5, 1, 50),
+  r('运维', '材料费（质保期内）', 'warrantyInMaterial', '元/kM', 5, 0, 1000),
+  r('运维', '材料费（质保期外）', 'warrantyOutMaterial', '元/kM', 11, 0, 1000),
+  r('运维', '其他费', 'otherFee', '元/kM', 30, 0, 1000),
+  r('运维', '保险费率', 'safeRate', '%', 0.25, 0, 1),
+  r('运维', '修理费（质保期内）', 'warrantyInFix', '元/kM', 16, 0, 1000),
+  r('运维', '修理费（质保期外）', 'warrantyOutFix', '元/kM', 40, 0, 1000),
+  r('运维', '折旧年限', 'depreciationPeriod', '年', 20, 5, 20),
+  r('运维', '折旧残值', 'depreciationResidual', '%', 5, 0, 5),
+])
+
+// 隐藏的行不显示，也不提交；项目建议书使用 TJ 专属参数表。
+const visibleSource = computed(() => {
+  const source = props.reportType === 'PROJECT_PROPOSAL' ? proposalDataSource.value : dataSource.value
+  return source.filter((ele) => ele.show == null || ele.show)
+})
 
 function computedRowSpan(data, key) {
   const spans = Array(data.length).fill(1)
@@ -190,7 +213,8 @@ async function initParam() {
         : (res.data?.projectDetailRespDTO || {})
       const dynamicList = res.data?.projectCostRespDTOList || res.data?.projectCostList || []
 
-      dataSource.value.forEach((ele) => {
+      const targetSource = isProposal ? proposalDataSource : dataSource
+      targetSource.value.forEach((ele) => {
         const dyn = ele.codeNum && dynamicList.find((item) => item.code == ele.codeNum)
         if (dyn) {
           ele.default = dyn.defaultValue
@@ -201,6 +225,31 @@ async function initParam() {
           ele.default = detail[ele.dataIndex] == null ? '系统自动计算' : detail[ele.dataIndex]
         }
       })
+
+      // 与 TJ 一致：项目建议书回显用户已保存的调整值，避免再次进入时丢失。
+      if (isProposal) {
+        try {
+          const userRes = await getProposalStep3UserParam(getProposalProjectId())
+          let saved = userRes?.data
+          if (typeof saved === 'string') {
+            try { saved = JSON.parse(saved) } catch { saved = null }
+          }
+          if (saved && typeof saved === 'object') {
+            if (saved.data && typeof saved.data === 'object') saved = saved.data
+            proposalDataSource.value.forEach((ele) => {
+              if (Object.prototype.hasOwnProperty.call(saved, ele.dataIndex)) {
+                ele.price = saved[ele.dataIndex]
+                if (ele.price == ele.default) ele.price = null
+                if ((ele.dataIndex === 'unitStaticInvestment' || ele.dataIndex === 'investmentEnergyStorageUnits') && !saved[ele.dataIndex]) {
+                  ele.price = ele.default
+                }
+              }
+            })
+          }
+        } catch (echoError) {
+          console.warn('回显项目建议书投资调整值失败:', echoError)
+        }
+      }
     }
   } catch (error) {
     console.error('获取第三步默认值失败:', error)
@@ -233,8 +282,7 @@ function buildParams(isDraft) {
   const projectId = isProposal ? getProposalProjectId() : getProjectId()
   if (isProposal && !projectId) throw new Error('未获取到项目建议书第一步保存后的项目ID')
   // 项目建议书第二步沿用 TJ 的 step3 保存结构：项目 ID 与投资参数平铺提交。
-  const params = { itemType: isProposal ? 3 : projectMode, projectId }
-  if (isProposal) params.isDraft = Boolean(isDraft)
+  const params = isProposal ? { projectId, id: projectId } : { itemType: projectMode, projectId }
 
   const list = editTableRef.value?.dataList || visibleSource.value
   list.forEach((ele) => {
@@ -249,7 +297,9 @@ function buildParams(isDraft) {
   })
 
   if (isDraft && !isProposal) params.isDraft = true
-  if (!isProposal) params.obsPath = sessionStorage.getItem('obsFilePath')
+  params.obsPath = isProposal
+    ? (sessionStorage.getItem('proposalObsPath') || sessionStorage.getItem('obsFilePath'))
+    : sessionStorage.getItem('obsFilePath')
   return params
 }
 
@@ -258,12 +308,11 @@ async function submitStep(isDraft) {
   submitMode.value = isDraft ? 'draft' : 'submit'
   submitError.value = ''
 
-  const params = buildParams(isDraft)
-
   try {
+    const params = buildParams(isDraft)
     // type：草稿 0，提交 1
     const response = props.reportType === 'PROJECT_PROPOSAL'
-      ? await saveProposalStep3(params)
+      ? await saveProposalStep3(isDraft ? 0 : 1, params)
       : await submitThreeStepParam(isDraft ? 0 : 1, params)
     if (response?.code !== undefined && response.code !== 200) {
       throw new Error(response.msg || '项目保存失败')

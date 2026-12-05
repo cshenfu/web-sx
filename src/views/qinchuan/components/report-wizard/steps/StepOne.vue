@@ -37,7 +37,7 @@
         <p v-if="errors.projectName" class="field-error">{{ errors.projectName }}</p>
       </div>
 
-      <div v-if="!isDistributedMode" class="form-item">
+      <div v-if="isProposalMode || !isDistributedMode" class="form-item">
         <label class="form-label required">项目总规划装机容量</label>
         <div class="input-with-suffix">
           <input v-model="form.totalProjectCapacity" class="text-input" inputmode="decimal" placeholder="请输入总装机容量" @blur="normalizeNumber('totalProjectCapacity')" />
@@ -57,7 +57,7 @@
 
       <div class="form-item">
         <label class="form-label required">储能系统</label>
-        <RadioOptionGroup v-model="form.energyStorage" :options="storageOptions" name="energyStorage" @change="handleEnergyStorageChange" />
+        <RadioOptionGroup v-model="form.energyStorage" :options="storageOptions" name="energyStorage" @update:modelValue="handleEnergyStorageChange" />
         <p v-if="errors.energyStorage" class="field-error">{{ errors.energyStorage }}</p>
       </div>
 
@@ -74,23 +74,38 @@
           <option value="">请选择</option>
           <option v-for="item in payTypeOptions" :key="item.value" :value="item.value">{{ item.label }}</option>
         </select>
+        <p v-if="errors.rentalPayType" class="field-error">{{ errors.rentalPayType }}</p>
       </div>
 
       <div v-if="form.energyStorage === 1 || form.energyStorage === 2" class="form-item sub-item">
         <label class="form-label">配置容量</label>
         <div class="storage-ratio-row">
           <span>占本期比例</span>
-          <select v-model="form.capacityProportion" class="select-input" :disabled="form.energyStorage === 1 && isBaseMode">
-            <option value="">请选择</option>
-            <option v-for="option in capacityProportionOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-          </select>
-          <select v-model="form.storageHours" class="select-input">
-            <option value="">请选择</option>
-            <option v-for="option in storageHoursOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-          </select>
+          <template v-if="isProposalMode">
+            <div class="input-with-suffix compact-number-input">
+              <input v-model="form.capacityProportion" class="text-input" inputmode="numeric" placeholder="请输入配置比例" @blur="normalizeNumber('capacityProportion')" />
+              <span class="suffix">%</span>
+            </div>
+            <input v-model="form.storageHours" class="text-input compact-number-plain" inputmode="numeric" placeholder="储电小时" @blur="normalizeNumber('storageHours')" />
+          </template>
+          <template v-else>
+            <select v-model="form.capacityProportion" class="select-input" :disabled="form.energyStorage === 1 && isBaseMode">
+              <option value="">请选择</option>
+              <option v-for="option in capacityProportionOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
+            <select v-model="form.storageHours" class="select-input">
+              <option value="">请选择</option>
+              <option v-for="option in storageHoursOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
+          </template>
           <span>个小时储电</span>
         </div>
         <p v-if="errors.storage" class="field-error">{{ errors.storage }}</p>
+      </div>
+
+      <div v-if="isProposalMode" class="form-item">
+        <label class="form-label required">地区地形</label>
+        <RadioOptionGroup v-model="form.terrainType" :options="terrainTypeOptions" name="terrainType" />
       </div>
 
       <div class="form-item">
@@ -101,6 +116,8 @@
           <div v-else class="reference-empty">该项目目前没有场区范围数据，请选择“自定义”手动上传</div>
         </div>
         <div v-else class="upload-wrap custom-location-wrap">
+          <p v-if="isProposalMode" class="form-tip">支持 xlsx、kmz、kml、ovkml 格式；xlsx 请使用平台场区坐标模板。</p>
+          <p v-if="isProposalMode" class="form-tip"><a href="javascript:;" @click.prevent="downloadTemplate(templatePath.point)">下载场区坐标模板.xlsx</a></p>
           <RadioOptionGroup v-model="fieldInputMode" :options="fieldInputModeOptions" name="fieldInputMode" />
           <div v-if="fieldInputMode === 'upload'" class="custom-upload-panel">
             <Upload ref="fieldUploadRef" fileTypes="xlsx,kml,kmz,ovkml" :maxCount="1" :fileSize="5" fileSizeMessage="每个文件最大限制为5M" fileTypeMessage="请上传 xlsx、kml、kmz 或 ovkml 文件" :isImmediatelyUpload="false" :disabled="processing.field" @upFileList="(file) => handleCustomFileUpload('field', file)" @deleteFile="() => clearCustomUpload('field')">
@@ -123,10 +140,10 @@
 
       <div class="divider" />
 
-      <div v-show="showAdvanced" class="advanced-block">
+      <div v-show="showAdvanced || isProposalMode" class="advanced-block">
         <div class="form-item">
           <label class="form-label">倾向风机类型</label>
-          <RadioOptionGroup v-model="form.fanTypeMode" :options="fanTypeModeOptions" name="fanTypeMode" />
+          <RadioOptionGroup v-model="form.fanTypeMode" :options="fanTypeModeOptions" name="fanTypeMode" @update:modelValue="handleFanTypeModeChange" />
           <div v-if="form.fanTypeMode === 'prefer'" class="fan-type-box">
             <div class="fan-type-head"><span>机型来源</span><span>风机型号</span><span>额定功率</span><button type="button" class="icon-add" @click="addFanTypeRow">+</button></div>
             <div v-for="(row, index) in fanTypeRows" :key="row.id" class="fan-type-row">
@@ -146,14 +163,31 @@
 
         <div class="form-item">
           <label class="form-label required">倾向轮毂高度</label>
-          <RadioOptionGroup v-model="form.hubType" :options="hubTypeOptions" name="hubType" @change="handleHubTypeChange" />
+          <RadioOptionGroup v-model="form.hubType" :options="hubTypeOptions" name="hubType" @update:modelValue="handleHubTypeChange" />
           <select v-model="form.preferHubHeight" class="select-input hub-height-select">
             <option value="">请选择轮毂高度</option>
             <option v-for="option in preferHubHeightOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </select>
         </div>
 
-        <div class="form-item">
+        <div v-if="isProposalMode" class="form-item mesoscale-form-item">
+          <label class="form-label required">中尺度数据</label>
+          <RadioOptionGroup v-model="form.isMesoscaleFile" :options="mesoscaleOptions" name="isMesoscaleFile" @update:modelValue="handleMesoscaleModeChange" />
+          <div v-if="form.isMesoscaleFile === 1" class="mesoscale-upload-panel">
+            <MesoscaleTip />
+            <p class="form-tip">请按照模板数据格式上传一个 TXT 文件。<a href="javascript:;" @click.prevent="downloadTemplate(templatePath.windMesoscale)">下载数据模板.txt</a></p>
+            <MesoscalePoint ref="mesoscalePointRef" @upMesoscaleFiles="handleMesoscaleFiles" @uploading="(value) => { processing.mesoscale = value }" />
+          </div>
+          <p v-if="errors.mesoscale" class="field-error">{{ errors.mesoscale }}</p>
+        </div>
+
+        <div v-if="isProposalMode" class="form-item">
+          <label class="form-label">企业简介</label>
+          <textarea v-model="companyProfile" class="text-input company-profile" rows="4" disabled placeholder="企业简介" />
+          <p class="form-tip">如需更改企业介绍，可联系平台客服</p>
+        </div>
+
+        <div v-if="!isProposalMode" class="form-item">
           <label class="form-label required">风机点位</label>
           <RadioOptionGroup v-model="form.fanLocationSource" :options="fanLocationOptions" name="fanLocationSource" />
           <div v-if="form.fanLocationSource === 'reference'" class="reference-wrap">
@@ -170,7 +204,7 @@
           <div v-else class="auto-tip">系统将根据场区范围和建设条件自动布置风机</div>
         </div>
 
-        <div v-if="!isDistributedMode" class="form-item">
+        <div v-if="!isProposalMode && !isDistributedMode" class="form-item">
           <label class="form-label required">升压站点位</label>
           <RadioOptionGroup v-model="form.boosterLocationSource" :options="boosterLocationOptions" name="boosterLocationSource" />
           <div v-if="form.boosterLocationSource === 'reference'" class="reference-wrap">
@@ -202,13 +236,13 @@
           <div v-else class="auto-tip">系统将根据场区范围和风机点位自动选择升压站位置</div>
         </div>
 
-        <div class="form-item">
+        <div v-if="!isProposalMode" class="form-item">
           <label class="form-label">地形现场照片</label>
           <UploadBox accept=".jpg,.jpeg,.png" tip="非必填，支持 JPG、PNG 格式" @upload="handleTerrainFileUpload" @remove="clearTerrainFile" />
         </div>
       </div>
 
-      <div class="show-more-row">
+      <div v-if="!isProposalMode" class="show-more-row">
         <button type="button" class="show-more-btn" @click="showAdvanced = !showAdvanced">
           {{ showAdvanced ? '收起' : '高级参数设置' }}
           <svg viewBox="0 0 16 16" class="chevron" :class="{ up: showAdvanced }"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
@@ -230,7 +264,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch, onMounted } from 'vue'
+import { computed, reactive, ref, watch, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import RadioOptionGroup from '@/views/qinchuan/components/shared/RadioOptionGroup.vue'
 import ReferenceBox from '@/views/qinchuan/components/shared/ReferenceBox.vue'
@@ -238,7 +272,7 @@ import UploadBox from '@/views/qinchuan/components/shared/UploadBox.vue'
 import Upload from '@/components/steps/components/upload/Upload.vue'
 import JSZip from 'jszip'
 import * as XLSX from 'xlsx'
-import { checkAreaPointData, coverPoints, getDeviceSetting } from '@/api/modules/wind/firstStep'
+import { checkAreaPointData, coverPoints, getDeviceSetting, getSimpleCapacityList } from '@/api/modules/wind/firstStep'
 import { formatKMLFileEvent } from '@/utils/formatKMLFile'
 import { useOssUpload } from '@/components/ossClient/index'
 import { PACKAGE_TYPE } from '@/views/qinchuan/js/Reportwizardmockdata'
@@ -248,6 +282,11 @@ import { getPageList } from '@/api/modules/project'
 import { pageReport } from '@/api/modules/aiProject'
 import { createZNPSReport } from '@/api/modules/report'
 import { getAiProjectData } from '@/api/modules/project'
+import MesoscalePoint from '@/components/steps/components/mesoscalePoint/mesoscalePoint.vue'
+import MesoscaleTip from '@/components/steps/components/MesoscaleTip.vue'
+import { generateWindProfile } from '@/utils/generateWind.js'
+import { getCustomer, getDictionary } from '@/api/modules/base.js'
+import { templatePath } from '@/assets/js/static.js'
 
 const props = defineProps({
   createProjectMode: { type: Number, default: PACKAGE_TYPE.default },
@@ -257,7 +296,7 @@ const props = defineProps({
 })
 
 const uniqueIdentification = computed(() => props.project?.uniqueIdentification || 'report-step-one-' + (props.project?.id || 'new'))
-const proposalUniqueIdentification = createProposalUniqueIdentification()
+const proposalUniqueIdentification = ref(sessionStorage.getItem('proposalUniqueIdentification') || createProposalUniqueIdentification())
 const proposalProjectId = ref(props.project?.proposalProjectId == null ? '' : String(props.project.proposalProjectId))
 const emit = defineEmits(['save-draft', 'next', 'project-selected', 'map-data-updated', 'report-data-loaded'])
 
@@ -332,6 +371,12 @@ const submitting = ref(false)
 const submitMode = ref('')
 const submitError = ref('')
 const fieldUploadRef = ref(null)
+const mesoscalePointRef = ref(null)
+const companyProfile = ref('')
+const mesoscaleFiles = ref([])
+const mesoscalePoints = ref([])
+const mesoscaleOptions = [{ label: '有', value: 1 }, { label: '暂无', value: 0 }]
+const terrainTypeOptions = [{ label: '山地', value: 1 }, { label: '平原', value: 3 }, { label: '丘陵', value: 2 }]
 const fanUploadRef = ref(null)
 const boosterUploadRef = ref(null)
 const fieldInputMode = ref('upload')
@@ -342,27 +387,30 @@ const boosterGeometryMode = ref('point')
 const boosterPointCount = ref(1)
 const manualBoosterPoints = ref([{ lng: '', lat: '', isBest: 1 }])
 const boosterImportedIsBest = ref(1)
-const processing = reactive({ field: false, fan: false, booster: false, terrain: false })
+const processing = reactive({ field: false, fan: false, booster: false, terrain: false, mesoscale: false })
 const anyUploadProcessing = computed(() => Object.values(processing).some(Boolean))
 const ossUpload = useOssUpload()
 
-const errors = reactive({ projectName: '', totalProjectCapacity: '', currentProjectCapacity: '', energyStorage: '', rentalUnitPrice: '', storage: '', field: '', fan: '', booster: '' })
+const errors = reactive({ projectName: '', totalProjectCapacity: '', currentProjectCapacity: '', energyStorage: '', rentalUnitPrice: '', rentalPayType: '', storage: '', field: '', fan: '', booster: '', mesoscale: '' })
 
 const form = reactive({
   projectName: props.initialProjectName || getProjectName(props.project),
-  totalProjectCapacity: props.project?.totalProjectCapacity ?? '',
-  currentProjectCapacity: props.project?.currentProjectCapacity ?? '',
-  energyStorage: toNumber(props.project?.energyStorage, 3),
-  rentalUnitPrice: props.project?.rentalUnitPrice ?? '',
-  rentalPayType: props.project?.rentalPayType ?? '',
-  capacityProportion: props.project?.capacityProportion ?? '',
-  storageHours: props.project?.storageHours ?? '',
+  totalProjectCapacity: props.project?.totalProjectCapacity ?? props.project?.rawProject?.totalProjectCapacity ?? '',
+  currentProjectCapacity: props.project?.currentProjectCapacity ?? props.project?.rawProject?.currentProjectCapacity ?? '',
+  energyStorage: toNumber(props.project?.energyStorage ?? props.project?.rawProject?.energyStorage, 3),
+  rentalUnitPrice: props.project?.rentalUnitPrice ?? props.project?.rawProject?.rentalUnitPrice ?? '',
+  rentalPayType: props.project?.rentalPayType ?? props.project?.rawProject?.rentalPayType ?? '',
+  capacityProportion: props.project?.capacityProportion ?? props.project?.rawProject?.capacityProportion ?? '',
+  storageHours: props.project?.storageHours ?? props.project?.rawProject?.storageHours ?? '',
   fieldAreaSource: 'reference',
   fanTypeMode: 'auto',
   fanLocationSource: 'reference',
   boosterLocationSource: 'reference',
-  hubType: toNumber(props.project?.hubType, 0),
-  preferHubHeight: props.project?.preferHubHeight ?? 140,
+  hubType: toNumber(props.project?.hubType ?? props.project?.rawProject?.hubType, 0),
+  preferHubHeight: props.project?.preferHubHeight ?? props.project?.rawProject?.preferHubHeight ?? 140,
+  terrainType: toNumber(props.project?.terrainType ?? props.project?.rawProject?.terrainType, 1),
+  isMesoscaleFile: toNumber(props.project?.isMesoscaleFile ?? props.project?.rawProject?.isMesoscaleFile, 0),
+  eachHeightSpeed: [],
 })
 
 const uploadState = reactive({
@@ -373,13 +421,14 @@ const uploadState = reactive({
 })
 const fanTypeRows = reactive([{ id: 1, model: '', power: '', source: '1' }])
 const userDeviceList = ref([])
+const simpleCapacityList = ref([])
 const fanDeviceLoading = ref(false)
 let nextFanTypeId = 2
 
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
 const capacityProportionOptions = [{ label: '10%', value: 10 }, { label: '15%', value: 15 }, { label: '20%', value: 20 }, { label: '30%', value: 30 }]
 const storageHoursOptions = [{ label: '1', value: 1 }, { label: '2', value: 2 }, { label: '4', value: 4 }]
-const payTypeOptions = [{ label: '每年支付', value: 1 }, { label: '每5年支付', value: 2 }, { label: '每10年支付', value: 3 }, { label: '一次性全部支付', value: 4 }]
+const payTypeOptions = ref([{ label: '每年支付', value: 1 }, { label: '每5年支付', value: 2 }, { label: '每10年支付', value: 3 }, { label: '一次性全部支付', value: 4 }])
 const fieldAreaOptions = [{ label: '引用项目数据', value: 'reference' }, { label: '自定义', value: 'custom' }]
 const fieldInputModeOptions = [{ label: '批量导入', value: 'upload' }, { label: '手动录入', value: 'manual' }]
 const manualFieldPointCounts = [1, 3, 4]
@@ -388,16 +437,17 @@ const boosterGeometryOptions = [{ label: '中心点', value: 'point' }, { label:
 const boosterPointCounts = [1, 2]
 const fanLocationOptions = [{ label: '引用项目数据', value: 'reference' }, { label: '自定义', value: 'custom' }, { label: '自动布机', value: 'auto' }]
 const boosterLocationOptions = [{ label: '引用项目数据', value: 'reference' }, { label: '自定义', value: 'custom' }, { label: '自动选址', value: 'auto' }]
-const fanTypeModeOptions = [{ label: '倾向', value: 'prefer' }, { label: '系统自动比选', value: 'auto' }]
+const fanTypeModeOptions = [{ label: '有', value: 'prefer' }, { label: '系统自动比选', value: 'auto' }]
 const hubTypeOptions = [{ label: '倾向', value: 0 }, { label: '指定', value: 1 }]
 const preferHubHeightOptions = [100, 110, 120, 130, 140, 150, 160].map(v => ({ label: `${v}m`, value: v }))
 
+const isProposalMode = computed(() => props.reportType === 'PROJECT_PROPOSAL')
 const isDistributedMode = computed(() => props.createProjectMode === PACKAGE_TYPE.distributedDefault)
 const isBaseMode = computed(() => props.createProjectMode === PACKAGE_TYPE.baseDefault)
 
 const referenceData = computed(() => {
   const project = props.project || {}
-  const source = project.rawProject || project
+  const source = project.rawProject || project.aiProjectData?.rawProject || project.aiProjectData || project
   return {
     field: { points: toArray(source.coordinate || source.fieldArea), files: findProjectFiles(source, 'field'), polygons: [] },
     fan: { points: toArray(source.windTurbinePoints || source.devicePoints), files: findProjectFiles(source, 'fan'), polygons: toArray(source.devicePointsPlane) },
@@ -465,7 +515,98 @@ function referenceRows(kind) {
   data.files.forEach((file) => { rows.push({ label: '引用文件', value: fileLabel(file) }) })
   return rows.length ? rows : [{ label: '引用数据', value: '暂无数据' }]
 }
-function handleEnergyStorageChange() {
+function downloadTemplate(url) {
+  if (url) window.open(url, '_blank')
+}
+
+function parseMesoscaleValue(value) {
+  if (value == null || value === '') return null
+  if (typeof value === 'object') return value
+  if (typeof value === 'string') {
+    try { return JSON.parse(value) } catch { return null }
+  }
+  return null
+}
+
+async function loadProposalPayTypes() {
+  try {
+    const response = await getDictionary({ dictType: 'rental_pay_type' })
+    if (Number(response?.code) === 200 && Array.isArray(response.data) && response.data.length) {
+      payTypeOptions.value = response.data
+    }
+  } catch (error) {
+    console.warn('获取储能费用支付方式失败:', error)
+  }
+}
+
+function handleMesoscaleModeChange(value) {
+  const enabled = Number(value) === 1
+  form.isMesoscaleFile = enabled ? 1 : 0
+  if (!enabled) {
+    mesoscaleFiles.value = []
+    mesoscalePoints.value = []
+    if (mesoscalePointRef.value?.recordData) mesoscalePointRef.value.recordData([])
+    if (mesoscalePointRef.value?.recordPointList) mesoscalePointRef.value.recordPointList([])
+  }
+  errors.mesoscale = ''
+}
+
+function handleMesoscaleFiles(value) {
+  mesoscaleFiles.value = Array.isArray(value?.file) ? value.file : []
+  mesoscalePoints.value = Array.isArray(value?.pointList) ? value.pointList : []
+  errors.mesoscale = ''
+}
+
+async function loadProposalCompanyProfile() {
+  try {
+    const response = await getCustomer()
+    if (Number(response?.code) === 200) {
+      companyProfile.value = response.data?.companyProfile || ''
+      const customerInfo = {
+        name: response.data?.customerManagerName,
+        phone: response.data?.customerManagerPhone,
+        companyProfile: companyProfile.value,
+      }
+      sessionStorage.setItem('customerInfo', JSON.stringify(customerInfo))
+    } else {
+      companyProfile.value = JSON.parse(sessionStorage.getItem('customerInfo') || '{}')?.companyProfile || ''
+    }
+  } catch (error) {
+    companyProfile.value = JSON.parse(sessionStorage.getItem('customerInfo') || '{}')?.companyProfile || ''
+    console.warn('获取企业简介失败:', error)
+  }
+}
+
+async function validateProposalMesoscale() {
+  if (!isProposalMode.value || Number(form.isMesoscaleFile) !== 1) return true
+  const file = mesoscaleFiles.value[0]
+  if (!file) { errors.mesoscale = '请选择并上传中尺度数据文件'; return false }
+  if (file.msg || file.isPassed === 'false') { errors.mesoscale = file.msg || '中尺度文件校验未通过'; return false }
+  if (!file.filePath) { errors.mesoscale = '请等待中尺度文件上传成功'; return false }
+  const heightData = mesoscalePointRef.value?.getData?.()
+  if (!heightData) { errors.mesoscale = '请完善中尺度文件对应的降尺度风速数据'; return false }
+  const point = mesoscalePoints.value[0]
+  if (!point || !Number.isFinite(Number(point.longitude)) || !Number.isFinite(Number(point.latitude))) {
+    errors.mesoscale = '未获取到有效的中尺度数据坐标'; return false
+  }
+  const fieldPoints = getSelectedFieldPoints()
+  if (!fieldPoints.length) { errors.mesoscale = '请先完善场区坐标，再校验中尺度数据'; return false }
+  try {
+    const mesoscalePoint = { ...point, latitude: Number(point.latitude), longitude: Number(point.longitude) }
+    delete mesoscalePoint.alt
+    const response = await newApi.checkMesoscaleAndWindTowerAndRegion({ towerPoints: [], mesoscalePoint, regionPoints: fieldPoints })
+    if (Number(response?.code) !== 200) throw new Error(response?.msg || '中尺度数据与场区范围校验失败')
+    form.eachHeightSpeed = heightData
+    errors.mesoscale = ''
+    return true
+  } catch (error) {
+    errors.mesoscale = error?.message || '中尺度数据校验失败'
+    return false
+  }
+}
+
+function handleEnergyStorageChange(value) {
+  if (value !== undefined) form.energyStorage = Number(value)
   if (form.energyStorage === 3) {
     form.rentalUnitPrice = ''
     form.rentalPayType = ''
@@ -473,7 +614,8 @@ function handleEnergyStorageChange() {
     form.storageHours = ''
   }
 }
-function handleHubTypeChange() {
+function handleHubTypeChange(value) {
+  if (value !== undefined) form.hubType = Number(value)
   if (form.hubType === 1 && Number(form.preferHubHeight) < 115) {
     form.preferHubHeight = ''
   }
@@ -498,6 +640,24 @@ async function loadFanDeviceSettings(deviceNames = '') {
     fanDeviceLoading.value = false
   }
 }
+async function loadSimpleCapacityList() {
+  try {
+    const response = await getSimpleCapacityList()
+    if (Number(response?.code) === 200) simpleCapacityList.value = parseArrayValue(response.data).map(Number).filter(Number.isFinite)
+  } catch (error) {
+    console.warn('获取平台支持的风机功率列表失败:', error)
+  }
+}
+
+async function handleFanTypeModeChange(value) {
+  form.fanTypeMode = value
+  if (value === 'prefer') {
+    await loadSimpleCapacityList()
+  } else {
+    fanTypeRows.splice(0, fanTypeRows.length, { id: nextFanTypeId++, model: '', power: '', source: '1' })
+  }
+}
+
 function handleFanSourceChange(row) {
   row.model = ''
   row.power = ''
@@ -818,7 +978,7 @@ async function processFieldFile(file) {
   if (extension === 'xlsx') {
     const formData = new FormData()
     formData.append('file', file)
-    formData.append('uniqueIdentification', uniqueIdentification.value)
+    formData.append('uniqueIdentification', isProposalMode.value ? proposalUniqueIdentification.value : uniqueIdentification.value)
     const response = await checkAreaPointData(formData)
     if (![200, 10030006].includes(Number(response?.code))) throw new Error(response?.msg || '场区 Excel 解析失败')
     points = parseArrayValue(response?.data?.data ?? response?.data?.list ?? response?.data)
@@ -1003,8 +1163,11 @@ onMounted(async () => {
     sessionStorage.removeItem('proposalProjectID')
     sessionStorage.removeItem('proposalUniqueIdentification')
     sessionStorage.removeItem('proposalObsPath')
+    sessionStorage.removeItem('obsFilePath')
+    proposalUniqueIdentification.value = createProposalUniqueIdentification()
   } else if (props.reportType === 'PROJECT_PROPOSAL' && proposalProjectId.value) {
     sessionStorage.setItem('proposalProjectID', proposalProjectId.value)
+    sessionStorage.setItem('proposalUniqueIdentification', proposalUniqueIdentification.value)
   }
   if (props.project?.id != null || props.project?.aiProjectId != null) {
     const aiProjectId = props.project.aiProjectId ?? props.project.id
@@ -1058,34 +1221,47 @@ function validateForm() {
 
   const total = Number(form.totalProjectCapacity)
   const current = Number(form.currentProjectCapacity)
-  if (!isDistributedMode.value) {
-    const [min, max] = isBaseMode.value ? [200, 500] : [30, 500]
-    if (!Number.isFinite(total)) fail('totalProjectCapacity', '请输入总规划装机容量')
-    else if (total < min || total > max) fail('totalProjectCapacity', `总装机容量范围为${min}~${max}MW`)
-  }
-  const [currentMin, currentMax] = isDistributedMode.value ? [5, 40] : isBaseMode.value ? [200, 500] : [30, 200]
-  if (!Number.isFinite(current)) fail('currentProjectCapacity', '请输入本期装机容量')
-  else {
-    if (current < currentMin || current > currentMax) fail('currentProjectCapacity', `本期装机容量范围为${currentMin}~${currentMax}MW`)
-    if (!isDistributedMode.value && Number.isFinite(total)) {
-      if (current > total) fail('currentProjectCapacity', '本期装机容量不能大于总装机容量')
-      else if (total - current > 0 && total - current <= 50) fail('currentProjectCapacity', '总规划容量与本期规划容量的差值需为0或大于50MW')
+  if (isProposalMode.value) {
+    if (!Number.isFinite(total) || total <= 0 || total > 1000) fail('totalProjectCapacity', '总装机容量范围为0~1000MW')
+    if (!Number.isFinite(current) || current <= 0 || current > 1000) fail('currentProjectCapacity', '本期装机容量范围为0~1000MW')
+    else if (Number.isFinite(total) && current > total) fail('currentProjectCapacity', '本期装机容量不能大于总装机容量')
+  } else {
+    if (!isDistributedMode.value) {
+      const [min, max] = isBaseMode.value ? [200, 500] : [30, 500]
+      if (!Number.isFinite(total)) fail('totalProjectCapacity', '请输入总规划装机容量')
+      else if (total < min || total > max) fail('totalProjectCapacity', `总装机容量范围为${min}~${max}MW`)
+    }
+    const [currentMin, currentMax] = isDistributedMode.value ? [5, 40] : isBaseMode.value ? [200, 500] : [30, 200]
+    if (!Number.isFinite(current)) fail('currentProjectCapacity', '请输入本期装机容量')
+    else {
+      if (current < currentMin || current > currentMax) fail('currentProjectCapacity', `本期装机容量范围为${currentMin}~${currentMax}MW`)
+      if (!isDistributedMode.value && Number.isFinite(total)) {
+        if (current > total) fail('currentProjectCapacity', '本期装机容量不能大于总装机容量')
+        else if (total - current > 0 && total - current <= 50) fail('currentProjectCapacity', '总规划容量与本期规划容量的差值需为0或大于50MW')
+      }
     }
   }
 
   const storageMode = Number(form.energyStorage)
   if (![1, 2, 3].includes(storageMode)) fail('energyStorage', '请选择储能系统配置方式')
-  if (storageMode === 1) {
+  if (!isProposalMode.value && storageMode === 1) {
     if (Number.isFinite(current) && current <= 40) fail('energyStorage', '本期装机容量小于等于40MW时暂不支持自建储能')
     if (!isDistributedMode.value && !isBaseMode.value && Number.isFinite(total) && total > 200) fail('energyStorage', '总装机容量大于200MW时暂不支持自建储能')
   }
   if (storageMode === 1 || storageMode === 2) {
-    if (form.capacityProportion === '' || form.capacityProportion == null) fail('storage', '请选择配置容量占本期比例')
-    if (form.storageHours === '' || form.storageHours == null) fail('storage', '请选择储电小时')
+    if (isProposalMode.value) {
+      const ratio = Number(form.capacityProportion)
+      const hours = Number(form.storageHours)
+      if (!Number.isInteger(ratio) || ratio <= 0 || ratio >= 100) fail('storage', '配置比例范围为0~100之间的正整数')
+      if (!Number.isInteger(hours) || hours <= 0 || hours > 24) fail('storage', '配置小时数为0~24的正整数')
+    } else {
+      if (form.capacityProportion === '' || form.capacityProportion == null) fail('storage', '请选择配置容量占本期比例')
+      if (form.storageHours === '' || form.storageHours == null) fail('storage', '请选择储电小时')
+    }
   }
   if (storageMode === 2) {
     if (!Number.isFinite(Number(form.rentalUnitPrice)) || Number(form.rentalUnitPrice) <= 0) fail('rentalUnitPrice', '请输入有效的储能租借单价')
-    if (!form.rentalPayType) fail('rentalUnitPrice', '请选择储能费用支付方式')
+    if (!form.rentalPayType) fail('rentalPayType', '请选择储能费用支付方式')
   }
 
   if (form.fieldAreaSource === 'reference' && !hasReferenceData('field')) fail('field', '该项目目前没有场区范围数据，请手动上传')
@@ -1093,13 +1269,15 @@ function validateForm() {
     if (fieldInputMode.value === 'manual') {
       const complete = manualFieldPoints.value.length > 0 &&
         manualFieldPoints.value.every((point) => point.lng !== '' && point.lat !== '' && isTjCoordinateValid({ longitude: point.lng, latitude: point.lat }))
-      if (!complete || !uploadState.field.points.length) fail('field', '请完整录入有效的场区坐标，至少需要3个点')
+      if (!complete || !uploadState.field.points.length) fail('field', '请完整录入有效的场区坐标')
     } else if (!uploadState.field.points.length || !uploadState.field.files.length) fail('field', '请上传并解析场区范围文件')
   }
   if (form.fieldAreaSource === 'custom' && uploadState.field.points.some((point) => !isTjCoordinateValid(point))) fail('field', '场区坐标格式有误，请检查经纬度')
 
-  if (form.fanLocationSource === 'reference' && !hasReferenceData('fan')) fail('fan', '该项目目前没有风机点位数据，请手动上传')
-  if (form.fanLocationSource === 'custom') {
+  if (isProposalMode.value && ![1, 2, 3].includes(Number(form.terrainType))) fail(null, '请选择地区地形')
+
+  if (!isProposalMode.value && form.fanLocationSource === 'reference' && !hasReferenceData('fan')) fail('fan', '该项目目前没有风机点位数据，请手动上传')
+  if (!isProposalMode.value && form.fanLocationSource === 'custom') {
     if (!uploadState.fan.points.length || !uploadState.fan.files.length) fail('fan', '请上传并解析风机点位文件')
     else if (uploadState.fan.points.some((point) => !isTjCoordinateValid(point))) fail('fan', '风机点位坐标格式有误，请检查经纬度')
     else if (uploadState.fan.points.some((point) => !isPointInsideCurrentField(point))) fail('fan', '风机点位不在场区范围内，请检查坐标')
@@ -1109,12 +1287,14 @@ function validateForm() {
     const rows = fanTypeRows.filter((row) => row.model || row.power)
     if (!rows.length) fail('fan', '请至少输入一组有效的风机类型信息')
     if (rows.some((row) => !row.model || !row.power || !Number.isFinite(Number(row.power)) || Number(row.power) <= 0)) fail('fan', '请完善风机类型和单机容量')
+    if (rows.length > 5) fail('fan', '最多只能添加5组倾向风机类型')
+    if (rows.some((row) => Number(row.power) < 5 || !simpleCapacityList.value.includes(Number(row.power)))) fail('fan', '风机额定功率暂未收录，请调整额定功率或联系平台客服处理')
     const keys = rows.map((row) => `${row.model}|${row.power}`)
     if (new Set(keys).size !== keys.length) fail('fan', '风机类型信息中存在重复项')
   }
 
-  if (!isDistributedMode.value && form.boosterLocationSource === 'reference' && !hasReferenceData('booster')) fail('booster', '该项目目前没有升压站点位数据，请手动上传')
-  if (!isDistributedMode.value && form.boosterLocationSource === 'custom') {
+  if (!isProposalMode.value && !isDistributedMode.value && form.boosterLocationSource === 'reference' && !hasReferenceData('booster')) fail('booster', '该项目目前没有升压站点位数据，请手动上传')
+  if (!isProposalMode.value && !isDistributedMode.value && form.boosterLocationSource === 'custom') {
     if (!uploadState.booster.points.length) fail('booster', boosterInputMode.value === 'manual' ? '请完整录入升压站坐标' : '请上传并解析升压站点位文件')
     else {
       if (uploadState.booster.points.some((point) => !isTjCoordinateValid(point))) fail('booster', '升压站经纬度坐标格式有误')
@@ -1193,6 +1373,8 @@ function buildPayload(isDraft) {
 let proposalObsPath = ''
 function ensureProposalObsPath() {
   if (proposalObsPath) return proposalObsPath
+  proposalObsPath = sessionStorage.getItem('proposalObsPath') || (proposalProjectId.value ? sessionStorage.getItem('obsFilePath') : '') || ''
+  if (proposalObsPath) return proposalObsPath
   const userName = sessionStorage.getItem('userName') || 'sx-user'
   const random = Math.floor(Math.random() * 900000) + 100000
   proposalObsPath = `${userName}/zdbj/pro-${random}/${Date.now()}${Math.floor(Math.random() * 900000) + 100000}/od/`
@@ -1207,9 +1389,10 @@ function buildProposalPayload(isDraft) {
   const projectProposalReqDTO = {
     itemType: 3,
     step: 1,
+    proposalStep: 1,
     projectAdjustOneStepFlag: true,
     projectAdjustFlag: Boolean(proposalProjectId.value),
-    uniqueIdentification: proposalUniqueIdentification,
+    uniqueIdentification: proposalUniqueIdentification.value,
     projectName: normalizedName,
     totalProjectCapacity: Number(form.totalProjectCapacity || form.currentProjectCapacity) || 0,
     currentProjectCapacity: Number(form.currentProjectCapacity) || 0,
@@ -1225,11 +1408,17 @@ function buildProposalPayload(isDraft) {
     preferHubHeight: Number(form.preferHubHeight) || undefined,
     hubType: Number(form.hubType) || 0,
     substationRatedVoltage: props.project?.substationRatedVoltage ?? null,
-    terrainType: props.project?.terrainType ?? 0,
-    isMesoscaleFile: 0,
-    mesoscalePoint: JSON.stringify([]),
-    mesoscaleFilePath: '',
-    eachHeightSpeed: null,
+    terrainType: Number(form.terrainType),
+    isMesoscaleFile: Number(form.isMesoscaleFile),
+    mesoscalePoint: Number(form.isMesoscaleFile) === 1 && mesoscalePoints.value[0]
+      ? JSON.stringify({ latitude: Number(mesoscalePoints.value[0].latitude), longitude: Number(mesoscalePoints.value[0].longitude) })
+      : null,
+    mesoscaleFilePath: Number(form.isMesoscaleFile) === 1 && mesoscaleFiles.value[0]
+      ? JSON.stringify({ fileName: mesoscaleFiles.value[0].fileName, filePath: mesoscaleFiles.value[0].filePath, fileSuffix: String(mesoscaleFiles.value[0].fileName || '').split('.').pop() })
+      : '',
+    eachHeightSpeed: Number(form.isMesoscaleFile) === 1 && form.eachHeightSpeed?.length
+      ? JSON.stringify(generateWindProfile(form.eachHeightSpeed).profile)
+      : null,
     obsPath: ensureProposalObsPath(),
     isDraft: Boolean(isDraft),
   }
@@ -1269,11 +1458,19 @@ function extractSavedProjectId(response) {
 async function submitStep(isDraft) {
   submitError.value = ''
   if (anyUploadProcessing.value) { submitError.value = '文件仍在解析或上传中，请稍候再提交'; return }
+  if (isProposalMode.value && form.fanTypeMode === 'prefer' && !simpleCapacityList.value.length) await loadSimpleCapacityList()
   if (form.fieldAreaSource === 'custom' && fieldInputMode.value === 'manual') await syncManualFieldPoints()
   if (!isDistributedMode.value && form.boosterLocationSource === 'custom' && boosterInputMode.value === 'manual') await syncManualBoosterPoints()
 
-  if (!isDraft && !validateForm()) { submitError.value = '请先完善页面中标红的必填项，再进入下一步'; return }
-  if (isDraft) clearErrors()
+  if (isProposalMode.value) {
+    if (!validateForm()) { submitError.value = '请先完善页面中标红的必填项'; return }
+    if (!(await validateProposalMesoscale())) { submitError.value = errors.mesoscale; return }
+  } else if (!isDraft && !validateForm()) {
+    submitError.value = '请先完善页面中标红的必填项，再进入下一步'
+    return
+  } else if (isDraft) {
+    clearErrors()
+  }
 
   submitting.value = true
   submitMode.value = isDraft ? 'draft' : 'next'
@@ -1327,6 +1524,22 @@ async function submitStep(isDraft) {
 
 onMounted(() => {
   loadFanDeviceSettings()
+  if (isProposalMode.value) {
+    ensureProposalObsPath()
+    loadProposalCompanyProfile()
+    loadProposalPayTypes()
+    const source = props.project?.rawProject || props.project || {}
+    const savedMesoscaleFile = parseMesoscaleValue(source.mesoscaleFilePath)
+    const savedMesoscalePoint = parseMesoscaleValue(source.mesoscalePoint)
+    const savedHeightSpeed = parseMesoscaleValue(source.eachHeightSpeed)
+    if (savedMesoscaleFile) mesoscaleFiles.value = Array.isArray(savedMesoscaleFile) ? savedMesoscaleFile : [savedMesoscaleFile]
+    if (savedMesoscalePoint) mesoscalePoints.value = Array.isArray(savedMesoscalePoint) ? savedMesoscalePoint : [savedMesoscalePoint]
+    nextTick(() => {
+      if (mesoscaleFiles.value.length) mesoscalePointRef.value?.recordData?.(mesoscaleFiles.value)
+      if (mesoscalePoints.value.length) mesoscalePointRef.value?.recordPointList?.(mesoscalePoints.value)
+      if (savedHeightSpeed) mesoscalePointRef.value?.setData?.(savedHeightSpeed)
+    })
+  }
   if (props.project?.id) {
     hasSelectedProject.value = true
     form.projectName = props.project.projectName || ''
@@ -1392,6 +1605,12 @@ onMounted(() => {
 .custom-coordinate-row .text-input { min-width: 0; }
 .booster-best-row { margin-top: 12px; }
 .form-tip { color: #909399; font-size: 12px; line-height: 1.6; }
+.company-profile { min-height: 88px; height: auto; padding: 8px 12px; resize: vertical; }
+.compact-number-input { width: 112px; }
+.compact-number-input .text-input { padding-right: 34px; }
+.compact-number-plain { width: 112px; }
+.mesoscale-upload-panel { margin-top: 10px; padding: 12px; border-radius: 4px; background: #fafafa; }
+.mesoscale-upload-panel :deep(.climate-tip) { width: auto; padding: 0; margin: 0 0 10px; color: #7c8294; font-size: 12px; line-height: 1.6; }
 @media (max-width: 600px) { .booster-coordinate-row { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr); } .booster-coordinate-row .select-input { grid-column: 2 / 4; width: 100%; } }
 .footer-actions { display: flex; justify-content: center; gap: 12px; margin-top: 24px; }
 .btn { min-width: 100px; padding: 9px 20px; border: 1px solid #d1d5db; border-radius: 20px; cursor: pointer; color: #374151; background: #fff; font-size: 13px; }
