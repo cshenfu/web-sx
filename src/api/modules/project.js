@@ -46,6 +46,15 @@ export async function submitThreeStepParam(type, data) {
     return await publicService5.post('/web/shanxi/project/detail/step3/sx_save/' + type, data);
 }
 
+// 项目建议书第二步：获取投资参数、保存投资参数（与 TJ 项目建议书流程一致）
+export async function getProposalStep3DefaultParam(projectId) {
+    return await publicService5.get('/web/project/detail/step3-default-param_v2/' + projectId + '/3');
+}
+
+export async function saveProposalStep3(data) {
+    return await publicService5.post('/web/project/detail/step3/save/1', data);
+}
+
 
 export async function getThreeStepDynamicParam(projectType, projectId) {
     return await publicService5.get('/web/project/detail/step3-default-param_v2/' + projectId + '/' + projectType);
