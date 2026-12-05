@@ -355,7 +355,8 @@
     <ReportGenerateModal
       :visible="reportModalVisible"
       :project="activeProjectDetail"
-      @close="reportModalVisible = false"
+      :initial-mode="reportModalInitialMode"
+      @close="reportModalVisible = false; reportModalInitialMode = ''"
       @confirm="handleReportConfirm"
       @add-report="reportModalVisible = false"
       @generate-competitive="handleOpenCompetitivePanel"
@@ -703,6 +704,7 @@ const listExpanded = ref(false)
 const activeAreaId = ref(null)
 const activeProjectDetail = ref({})
 const reportModalVisible = ref(false)
+const reportModalInitialMode = ref('')
 const addReportType = ref('')
 const detailLoading = ref(false)
 const detailPanelTab = ref('main')
@@ -848,8 +850,12 @@ function handleUploadRequest(payload = {}) {
 }
 
 function dispatchCreateReport(payload) {
-  return reportPanels.dispatchCreateReport(payload, activeProjectDetail.value, () => {
+  return reportPanels.dispatchCreateReport(payload, activeProjectDetail.value, (target) => {
     isDetailFullscreen.value = false
+    if (target === 'request') {
+      reportModalInitialMode.value = 'request'
+      reportModalVisible.value = true
+    }
   })
 }
 
