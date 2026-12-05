@@ -266,6 +266,15 @@ function parseFileList(value) {
   }
 }
 
+function parseStructuredValue(value) {
+  if (value == null || value === '') return []
+  if (Array.isArray(value) || (typeof value === 'object' && value)) return value
+  if (typeof value === 'string') {
+    try { return JSON.parse(value) } catch { return [] }
+  }
+  return []
+}
+
 function hasUploadedFiles(value) {
   const files = parseFileList(value)
   return files.length > 0 && files.every((file) => {
@@ -280,7 +289,7 @@ function validateFileChoice(flag, fileValue, label) {
   return ''
 }
 
-function validateForm() {
+async function validateForm() {
   submitError.value = ''
   errors.substationRatedVoltage = ''
   if (!form.substationRatedVoltage) {
@@ -350,13 +359,83 @@ function validateForm() {
   }
 
   if (Number(form.isMesoscaleFile) === 1) {
-    const speeds = form.eachHeightSpeed
-    const hasSpeedData = Array.isArray(speeds)
-      ? speeds.length > 0
-      : Boolean(speeds && String(speeds).trim() && String(speeds) !== '[]')
-    if (!hasSpeedData || !form.mesoscalePoint) {
+    const speeds = parseStructuredValue(form.eachHeightSpeed)
+    const mesoscalePoint = parseStructuredValue(form.mesoscalePoint)
+    const hasSpeedData = Array.isArray(speeds) ? speeds.length > 0 : Boolean(speeds && typeof speeds === 'object')
+    if (!hasSpeedData || !(Array.isArray(mesoscalePoint) ? mesoscalePoint.length : Object.keys(mesoscalePoint || {}).length)) {
       submitError.value = '中尺度数据不完整，请补充中尺度点位及各高度风速数据'
       return false
+    }
+    const regionPoints = parseStructuredValue(props.project?.coordinate || props.project?.regionPoints || props.project?.fieldPoints)
+    const towerPoints = parseStructuredValue(form.cftPointList || props.project?.cftPointList)
+    const normalizedMesoscalePoint = Array.isArray(mesoscalePoint) ? mesoscalePoint[0] : mesoscalePoint
+    if (!regionPoints.length) {
+      submitError.value = '缺少场区坐标数据，无法完成中尺度与场区关系校验'
+      return false
+    }
+    try {
+      const check = await newApi.checkMesoscaleAndWindTowerAndRegion({
+        towerPoints,
+        mesoscalePoint: normalizedMesoscalePoint,
+        regionPoints,
+      })
+      if (check?.code !== 200) {
+        submitError.value = check?.msg || '中尺度、测风塔与场区位置关系校验未通过'
+        return false
+      }
+    } catch (error) {
+      submitError.value = error?.message || '中尺度数据校验失败，请稍后重试'
+      return false
+    }
+  }
+
+  if (Number(form.isAnemometerTowerData) === 1) {
+    const regionPoints = parseStructuredValue(props.project?.coordinate || props.project?.regionPoints || props.project?.fieldPoints)
+    const towerPoints = parseStructuredValue(form.cftPointList || props.project?.cftPointList)
+    if (!props.project?.id || !regionPoints.length || !towerPoints.length) {
+      submitError.value = '测风塔数据或场区坐标不完整，无法完成测风塔位置校验'
+      return false
+    }
+    try {
+      const check = await newApi.checkRadius({
+        capacityMode: 1,
+        currentProjectCapacity: props.project?.currentProjectCapacity || form.currentProjectCapacity,
+        coordinateList: regionPoints,
+        cftPointList: towerPoints,
+        projectId: String(props.project.id),
+      })
+      if (check?.code !== 200) {
+        submitError.value = check?.msg || '测风塔位置校验失败'
+        return false
+      }
+      if (Array.isArray(check.data) && check.data.length) {
+        submitError.value = '存在测风塔位置偏离场区过远，请检查测风塔点位'
+        return false
+      }
+    } catch (error) {
+      submitError.value = error?.message || '测风塔位置校验失败，请稍后重试'
+      return false
+    }
+  }
+
+  if (Number(form.isWeatherStationData) === 1) {
+    const weatherFiles = parseFileList(form.weatherStationFile)
+    for (const file of weatherFiles) {
+      const objectKey = file?.filePath || file?.obsPath || file?.path
+      if (!objectKey) {
+        submitError.value = '气象站文件尚未上传完成'
+        return false
+      }
+      try {
+        const check = await newApi.checkClimateFile({ objectKey })
+        if (check?.code !== 200) {
+          submitError.value = check?.msg || '气象站文件校验未通过'
+          return false
+        }
+      } catch (error) {
+        submitError.value = error?.message || '气象站文件校验失败，请稍后重试'
+        return false
+      }
     }
   }
 
@@ -440,7 +519,7 @@ function buildPayload(isDraft) {
 
 // ---------------- 提交 ----------------
 async function submitStep(isDraft) {
-  if (!isDraft && !validateForm()) return
+  if (!isDraft && !(await validateForm())) return
   if (isDraft) {
     errors.substationRatedVoltage = ''
     submitError.value = ''
