@@ -53,7 +53,7 @@
         <button type="button" class="footer-btn" @click="handleAddReport">
           添加项目报告
         </button>
-        <button type="button" class="footer-btn" @click="openRequestForm">
+        <button type="button" class="footer-btn" @click="handleAddRequestFile">
           添加请示文件
         </button>
       </footer>
