@@ -104,6 +104,7 @@
                 <template v-else>
                   <template v-if="String(row.reportProjectStatus) === '9'">
                     <el-button link type="primary" class="action-btn" @click="handleView(row)">查看</el-button>
+                    <el-button link type="primary" class="action-btn" @click="handleDownload(row)">下载</el-button>
                     <el-button link type="primary" class="action-btn" @click="handleProjectDetail(row)">查看详情</el-button>
                   </template>
                   <template v-else-if="String(row.reportProjectStatus) === '7'">
@@ -126,7 +127,8 @@
       v-if="showReportPreview"
       :visible="showReportPreview"
       :project-row="currentSelectedRow"
-      @close="showReportPreview = false"
+      :auto-download="autoDownload"
+      @close="handlePreviewClose"
     />
   </div>
 </template>
@@ -298,6 +300,7 @@ watch(isDraft, () => {
 // ================= 💡 行点击预览逻辑 =================
 const showReportPreview = ref(false)
 const currentSelectedRow = ref({})
+const autoDownload = ref(false)
 
 const handleRowClick = (row) => {
   if (isDraft.value) {
@@ -354,7 +357,24 @@ const handleProjectDetail = (row) => {
 }
 
 const handleView = (row) => {
+  autoDownload.value = false
   handleRowClick(row)
+}
+
+const handleDownload = (row) => {
+  if (isDraft.value) return
+  if (String(row?.reportProjectStatus) !== '9') {
+    ElMessage.warning('报告审核完成后才可下载')
+    return
+  }
+  currentSelectedRow.value = row
+  autoDownload.value = true
+  showReportPreview.value = true
+}
+
+const handlePreviewClose = () => {
+  showReportPreview.value = false
+  autoDownload.value = false
 }
 
 const handleCancel = (row) => {
