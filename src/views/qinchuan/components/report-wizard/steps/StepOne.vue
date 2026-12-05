@@ -1091,7 +1091,7 @@ function validateForm() {
   if (form.fieldAreaSource === 'reference' && !hasReferenceData('field')) fail('field', '该项目目前没有场区范围数据，请手动上传')
   if (form.fieldAreaSource === 'custom') {
     if (fieldInputMode.value === 'manual') {
-      const complete = manualFieldPoints.value.length >= 3 &&
+      const complete = manualFieldPoints.value.length > 0 &&
         manualFieldPoints.value.every((point) => point.lng !== '' && point.lat !== '' && isTjCoordinateValid({ longitude: point.lng, latitude: point.lat }))
       if (!complete || !uploadState.field.points.length) fail('field', '请完整录入有效的场区坐标，至少需要3个点')
     } else if (!uploadState.field.points.length || !uploadState.field.files.length) fail('field', '请上传并解析场区范围文件')
@@ -1107,6 +1107,7 @@ function validateForm() {
 
   if (form.fanTypeMode === 'prefer') {
     const rows = fanTypeRows.filter((row) => row.model || row.power)
+    if (!rows.length) fail('fan', '请至少输入一组有效的风机类型信息')
     if (rows.some((row) => !row.model || !row.power || !Number.isFinite(Number(row.power)) || Number(row.power) <= 0)) fail('fan', '请完善风机类型和单机容量')
     const keys = rows.map((row) => `${row.model}|${row.power}`)
     if (new Set(keys).size !== keys.length) fail('fan', '风机类型信息中存在重复项')
