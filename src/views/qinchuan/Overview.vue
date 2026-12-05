@@ -3001,7 +3001,14 @@ async function handleWizardSubmit(payload) {
   console.log(`[overview][wizard] submit subTab=${subTab}`, payload)
 
   if (subTab === 'POST_EVALUATION') {
-    ElMessage.info('后评价报告生成接口尚未接入，表单数据已提交到前端')
+    const response = payload?.response
+    if (response?.code !== undefined && Number(response.code) !== 200) {
+      ElMessage.error(response.msg || '后评价报告创建失败')
+      return
+    }
+    ElMessage.success('后评价报告任务创建成功')
+    reportPanels.closeWizard()
+    detailRefreshKey.value++
     return
   }
 
