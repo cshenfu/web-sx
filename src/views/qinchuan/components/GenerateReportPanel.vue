@@ -737,8 +737,8 @@ function buildWordTableXml(sourceRows, options = {}) {
 }
 
 function injectWordTable(documentXml, marker, tableXml) {
-  const escapedMarker = marker.replace(/[.*+?\\x24{}()|[\\]\\\\]/g, '\\\\$&')
-  const paragraphPattern = new RegExp('<w:p(?:\\\\s[^>]*)?>[\\\\s\\\\S]*?' + escapedMarker + '[\\\\s\\\\S]*?</w:p>')
+  const escapedMarker = marker.replace(/[.*+?\x24{}()|[\]\\]/g, '\\$&')
+  const paragraphPattern = new RegExp('<w:p(?:\\s[^>]*)?>[\\s\\S]*?' + escapedMarker + '[\\s\\S]*?</w:p>')
   if (!paragraphPattern.test(documentXml)) throw new Error('Word 模板中未找到表格占位符：' + marker)
   return documentXml.replace(paragraphPattern, tableXml)
 }
