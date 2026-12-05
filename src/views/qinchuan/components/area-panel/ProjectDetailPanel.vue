@@ -142,6 +142,7 @@
       :project="project"
       :file-code="supportUploadFileCode"
       :secondary-business-title="supportSelectedStageCode"
+      :project-stage="supportUploadProjectStage"
       :record="supportUploadRecord"
       :append-mode="supportUploadAppendMode"
       @close="supportUploadVisible = false"
@@ -219,6 +220,7 @@ const supportUploadRecord = ref(null)
 const supportUploadFileCode = ref('')
 const supportUploadTag = ref('')
 const supportStageNodes = ref([])
+const supportEnumStages = ref([])
 const supportStageTypes = ref([])
 const supportFileRecords = ref({})
 const supportCurrentStageNode = ref(null)
@@ -229,13 +231,15 @@ const supportUploadProjectStage = ref('')
 const supportSelectedFileCode = ref('')
 const supportAddStageLocked = ref(false)
 const supportUploadAppendMode = ref(false)
-const supportSelectedTypeOptions = computed(() => supportStageTypes.value.map((item) => ({
-  ...item,
-  fileCode: item.fileCode || item.name || item.detailName,
-  fileDesc: item.fileDesc || item.detailName || item.name,
-  _stageCode: String(item._stageNode?.id || supportCurrentStageNode.value?.id || ''),
-  _stageLabel: supportSelectedDisplayStage.value,
-})))
+const supportSelectedTypeOptions = computed(() => supportStageTypes.value
+  .filter((item) => !supportSelectedDisplayStage.value || item._stageDisplayName === supportSelectedDisplayStage.value)
+  .map((item) => ({
+    ...item,
+    fileCode: item.fileCode || item.name || item.detailName,
+    fileDesc: item.fileDesc || item.detailName || item.name,
+    _stageCode: String(item._stageNode?.id || ''),
+    _stageLabel: item._stageDisplayName || supportSelectedDisplayStage.value,
+  })))
 
 async function ensureSupportStageNodes() {
   if (supportStageNodes.value.length) return supportStageNodes.value
@@ -245,9 +249,19 @@ async function ensureSupportStageNodes() {
   return list
 }
 
+async function ensureSupportEnumStages() {
+  if (supportEnumStages.value.length) return supportEnumStages.value
+  const res = await fileApi.getFileType()
+  const list = Array.isArray(res?.data) ? res.data : Array.isArray(res?.data?.list) ? res.data.list : []
+  supportEnumStages.value = list
+  return list
+}
+
 function normalizeSupportRecords(res) {
-  if (Array.isArray(res?.data)) return res.data
-  if (Array.isArray(res?.data?.list)) return res.data.list
+  const data = res?.data
+  if (Array.isArray(data)) return data
+  if (Array.isArray(data?.list)) return data.list
+  if (Array.isArray(data?.records)) return data.records
   return []
 }
 
@@ -258,90 +272,92 @@ async function handleSupportStageChange(stageName) {
   supportStageTypes.value = []
   supportFileRecords.value = {}
   try {
-    const stages = await ensureSupportStageNodes()
-    const selectedNodes = requestStage === '全部'
-      ? stages
-      : stages.filter((node) => getSupportDisplayStage(node) === requestStage)
-    if (!selectedNodes.length) {
+    const [enumStages, configStages] = await Promise.all([
+      ensureSupportEnumStages(),
+      ensureSupportStageNodes(),
+    ])
+    const selectedEnumStages = requestStage === '全部'
+      ? enumStages
+      : enumStages.filter((stage) => getSupportDisplayStage(stage) === requestStage)
+
+    if (!selectedEnumStages.length) {
       supportCurrentStageNode.value = null
       return
     }
 
-    const stageTypeGroups = await Promise.all(selectedNodes.map(async (node) => {
-      const res = await configApi.listByParentId(node.id)
-      const types = Array.isArray(res?.data) ? res.data : Array.isArray(res?.data?.list) ? res.data.list : []
-      return { node, types }
-    }))
-    const projectStageByNodeId = new Map(await Promise.all(selectedNodes.map(async (node) => [
-      String(node.id),
-      await fileApi.getProjectStageCode(getSupportDisplayStage(node)),
-    ])))
-    const allStageTypes = stageTypeGroups.flatMap(({ node, types }) => types.map((item) => ({
-      ...item,
-      _stageNode: node,
-      _stageDisplayName: getSupportDisplayStage(node),
-      _projectStage: projectStageByNodeId.get(String(node.id)) || '',
-      fileCode: item.fileCode || item.name || item.detailName,
-      fileDesc: item.fileDesc || item.detailName || item.name,
-    })))
-    // 仅展示枚举接口已支持的三个阶段；其余阶段暂时保持空白，不发起文件接口请求。
-    const supportedStageTypes = allStageTypes.filter((item) => item._projectStage)
-    // “全部”展示类型并集：同一 fileCode 只保留一项；具体阶段仍保留各自的节点映射。
+    const stageTypeGroups = selectedEnumStages.map((stage) => {
+      const configNode = configStages.find((node) => getSupportDisplayStage(node) === getSupportDisplayStage(stage))
+      const children = Array.isArray(stage.children) ? stage.children : []
+      return {
+        stage,
+        configNode,
+        types: children.map((item) => ({
+          ...item,
+          _stageNode: configNode || { id: stage.stageCode },
+          _stageDisplayName: getSupportDisplayStage(stage),
+          _projectStage: stage.stageCode,
+          fileCode: item.fileCode || item.name || item.detailName,
+          fileDesc: item.fileDesc || item.detailName || item.name,
+        })),
+      }
+    })
+
+    // 阶段及其支持性文件类型完全以 projectStageFileEnum 返回值为准。
+    const supportedStageTypes = stageTypeGroups.flatMap((group) => group.types)
     const typeMap = new Map()
     supportedStageTypes.forEach((item) => {
-      const key = String(item.fileCode || item.id || item.name || '')
+      const key = String(item.fileCode || '')
       if (key && !typeMap.has(key)) typeMap.set(key, item)
     })
     const flattenedTypes = requestStage === '全部' ? [...typeMap.values()] : supportedStageTypes
     supportStageTypes.value = supportedStageTypes
-    supportCurrentStageNode.value = selectedNodes.length === 1 ? selectedNodes[0] : null
+    supportCurrentStageNode.value = stageTypeGroups.length === 1 ? stageTypeGroups[0].configNode : null
 
-    // 文件记录按“阶段 + 类型”查询。历史记录若未保存阶段字段，只归属到该类型首次出现的阶段，
-    // 避免同一条历史上传记录在多个阶段重复展示；新上传记录会保存 secondaryBusinessTitle。
-    const firstStageByFileCode = new Map()
-    supportedStageTypes.forEach((type) => {
-      if (type.fileCode && !firstStageByFileCode.has(String(type.fileCode))) {
-        firstStageByFileCode.set(String(type.fileCode), String(type._stageNode?.id || ''))
-      }
-    })
-    const queryTypes = supportedStageTypes
-    const queried = await Promise.all(queryTypes.map(async (type) => {
-      const fileCode = type.fileCode
-      const stageCode = String(type._stageNode?.id || '')
-      if (!fileCode) return { type, records: [] }
-      const res = await fileApi.getFileListByProjectid({
+    // 每个阶段通过 page 接口一次取回最多 100 条记录，列表由面板内部纵向滚动展示，不做分页。
+    const queried = await Promise.all(stageTypeGroups.map(async ({ stage, types }) => {
+      const projectStage = String(stage.stageCode || '')
+      if (!projectStage) return { stage, types, records: [] }
+      const res = await fileApi.pageFile({
+        pageNo: 1,
+        pageSize: 100,
         aiProjectId: props.project.id,
-        firstBusinessTitle: fileCode,
-        secondaryBusinessTitle: stageCode,
+        projectStage,
       })
-      const records = normalizeSupportRecords(res).filter((record) => {
-        const recordStage = String(record.secondaryBusinessTitle || '')
-        return recordStage ? recordStage === stageCode : firstStageByFileCode.get(String(fileCode)) === stageCode
-      })
-      return { type, records }
+      return { stage, types, records: normalizeSupportRecords(res) }
     }))
+
     const recordsByCode = {}
     const seenFileRows = new Set()
-    const files = queried.flatMap(({ type, records }) => {
-      const recordKey = `${type._stageNode?.id || ''}::${type.fileCode}`
-      recordsByCode[recordKey] = records
-      return records.flatMap((record) => {
-        let fileList = record.fileUrlList
-        if (typeof fileList === 'string') { try { fileList = JSON.parse(fileList) } catch { fileList = [] } }
-        if (!Array.isArray(fileList) || !fileList.length) {
-          fileList = record.fileName || record.filePath ? [{ fileName: record.fileName, filePath: record.filePath }] : []
-        }
-        return fileList.flatMap((file) => {
-          const rowKey = `${record.id || ''}::${file.filePath || file.url || file.fileName || file.name || ''}`
-          if (seenFileRows.has(rowKey)) return []
-          seenFileRows.add(rowKey)
-          return [{
+    const files = queried.flatMap(({ stage, types, records }) => records.flatMap((record) => {
+      const fileCode = String(record.firstBusinessTitle || '')
+      const type = types.find((item) => String(item.fileCode || '') === fileCode)
+      const projectStage = String(stage.stageCode || '')
+      const stageNodeId = String(type?._stageNode?.id || projectStage)
+      const recordKey = \`\${stageNodeId}::\${fileCode}\`
+      if (!recordsByCode[recordKey]) recordsByCode[recordKey] = []
+      recordsByCode[recordKey].push(record)
+
+      let fileList = record.fileUrlList
+      if (typeof fileList === 'string') {
+        try { fileList = JSON.parse(fileList) } catch { fileList = [] }
+      }
+      if (!Array.isArray(fileList) || !fileList.length) {
+        fileList = record.fileName || record.filePath
+          ? [{ fileName: record.fileName, filePath: record.filePath }]
+          : []
+      }
+
+      return fileList.flatMap((file) => {
+        const rowKey = \`\${record.id || ''}::\${file.filePath || file.url || file.fileName || file.name || ''}\`
+        if (seenFileRows.has(rowKey)) return []
+        seenFileRows.add(rowKey)
+        return [{
           id: record.id,
-          stage: type._stageDisplayName || requestStage,
-          stageCode: String(type._stageNode?.id || ''),
-          projectStage: type._projectStage,
-          fileCode: type.fileCode,
-          tag: record.fileTypeTag || type.fileDesc || '其他文件',
+          stage: getSupportDisplayStage(stage) || requestStage,
+          stageCode: stageNodeId,
+          projectStage,
+          fileCode,
+          tag: record.fileTypeTag || type?.fileDesc || fileCode || '其他文件',
           name: file.fileName || file.name || '-',
           filePath: file.filePath || file.url || '',
           updatedAt: record.updateTime || record.createTime || '',
@@ -349,16 +365,16 @@ async function handleSupportStageChange(stageName) {
           record,
           rawFile: file,
         }]
-        })
       })
-    })
+    }))
+
     supportFileRecords.value = recordsByCode
     supportDocsData.value = {
       stages: SUPPORT_DISPLAY_STAGES,
       activeStage: requestStage,
       typeFilters: flattenedTypes.map((item) => ({
-        key: String(item.id ?? item.fileCode),
-        label: item.detailName || item.name || item.fileDesc || item.fileCode,
+        key: String(item.fileCode),
+        label: item.fileDesc || item.fileCode,
         fileCode: item.fileCode,
         color: 'pink',
       })),
@@ -380,7 +396,6 @@ async function loadSupportDocs() {
   }
   await handleSupportStageChange(supportDocsData.value.activeStage || '全部')
 }
-
 function resetSupportAddSelection() {
   supportSelectedDisplayStage.value = ''
   supportSelectedStageCode.value = ''
