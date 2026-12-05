@@ -3034,7 +3034,7 @@ async function handleWizardSubmit(payload) {
     // data 是报告 ID 字符串，不是包含 reportId 属性的对象。
     const thirdStepData = thirdStepResponse?.data
     const directReportId = (typeof thirdStepData === 'string' || typeof thirdStepData === 'number')
-      && /^\\d+$/.test(String(thirdStepData))
+      && /^\d+$/.test(String(thirdStepData))
       ? String(thirdStepData)
       : null
     const reportIdValue = directReportId
