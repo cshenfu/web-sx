@@ -24,8 +24,6 @@ export async function getFileType() {
   return await publicService4.get('/ai/api/aiProjectFile/projectStageFileEnum')
 }
 
-// 根据阶段编码或页面阶段名称，解析后端 projectStage 枚举。
-// 只返回接口实际提供的阶段编码；尚未接入的阶段返回空字符串。
 // 仅以下三个“必要支持文件 / 其他文件”面板需要传 projectStage。
 export function shouldSendProjectStage(stageCode, fileCode) {
   const stage = String(stageCode || '').trim()
@@ -37,6 +35,8 @@ export function shouldSendProjectStage(stageCode, fileCode) {
   )
 }
 
+// 根据阶段编码或页面阶段名称，解析后端 projectStage 枚举。
+// 只返回接口实际提供的阶段编码；尚未接入的阶段返回空字符串。
 let projectStageEnumPromise = null
 
 export async function getProjectStageCode(stage) {
