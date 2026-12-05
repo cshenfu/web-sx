@@ -296,7 +296,6 @@ async function handleSave() {
     } else {
       const payload = {
         aiProjectId: props.project?.id,
-        projectStage,
         firstBusinessTitle: props.fileCode,
         secondaryBusinessTitle: props.secondaryBusinessTitle,
         fileTypeTag: props.tagName,
