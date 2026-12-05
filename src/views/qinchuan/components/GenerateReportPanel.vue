@@ -749,7 +749,7 @@ function injectWordTable(documentXml, marker, tableXml) {
     paragraphStart = documentXml.lastIndexOf('<w:p', paragraphStart - 1)
     if (paragraphStart < 0) break
     const nextChar = documentXml.charAt(paragraphStart + 4)
-    if (nextChar === '>' || /\\s/.test(nextChar)) break
+    if (nextChar === '>' || /\s/.test(nextChar)) break
   }
   const paragraphEnd = documentXml.indexOf('</w:p>', markerIndex)
   if (paragraphStart < 0 || paragraphEnd < 0) {
