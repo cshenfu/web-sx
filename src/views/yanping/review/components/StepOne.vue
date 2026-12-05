@@ -1465,6 +1465,9 @@ async function submitStep(isDraft) {
   }
   if (form.fieldAreaSource === 'custom' && fieldInputMode.value === 'manual') await syncManualFieldPoints()
   if (!isDistributedMode.value && form.boosterLocationSource === 'custom' && boosterInputMode.value === 'manual') await syncManualBoosterPoints()
+  if (!isDraft && fanPreferenceMode.value === '1' && !simpleCapacityList.value.length) {
+    await loadSimpleCapacityList()
+  }
 
   if (!isDraft) {
     if (!selectedProjectId.value || !selectedReportId.value) {
