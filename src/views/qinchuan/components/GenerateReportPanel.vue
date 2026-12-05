@@ -859,7 +859,10 @@ async function handleGenerate() {
     await syncToMeetingTab(fileUrl, fileName, 'docx')
 
     generating.value = false
-    ElMessage.success('报告已生成并同步至上会流程')
+    // 竞配报告采用隐式上传，右侧已展示生成内容，不再弹出成功提示打断当前操作。
+    if (!isCompetitive.value) {
+      ElMessage.success('报告已生成并同步至上会流程')
+    }
     const createdData = createRes?.data
     const createdReportId = createdData == null
       ? null
