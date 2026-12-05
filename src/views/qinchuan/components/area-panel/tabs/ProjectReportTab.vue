@@ -120,9 +120,9 @@
 
       <!-- 空状态 -->
       <div v-if="!list.length && !loading" class="empty-state">
-        <p class="empty-tip">-</p>
+        <p class="empty-tip">暂无{{ currentTabLabel }}，可以直接创建</p>
         <el-button type="primary" size="small" @click="handleCreate">
-          创建{{ currentTabLabel }}
+          去创建{{ currentTabLabel }}
         </el-button>
       </div>
     </div>
