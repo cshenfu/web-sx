@@ -72,12 +72,26 @@
               </div>
             </div>
 
-            <!-- 资源报告 (假数据) -->
+            <!-- 资源报告：引用当前 AI 项目已生成的风资源评估报告 -->
             <div class="form-row">
-              <span class="form-label">资源报告</span>
+              <span class="form-label required">资源报告</span>
               <div class="form-control">
-                <el-select v-model="compForm.resourceId" placeholder="请选择资源报告" class="flex-1" disabled>
-                  <el-option label="陕西华电白水20万千瓦风力发电项目风资源评估报告" value="mock-resource" />
+                <el-select
+                  v-model="compForm.resourceId"
+                  filterable remote
+                  :remote-method="fetchResourceReportList"
+                  :loading="resourceReportLoading"
+                  placeholder="请选择风资源评估报告"
+                  class="flex-1"
+                  @visible-change="(v) => handleDropdownVisibleChange(v, 'resource')"
+                  @change="checkAndFetchScore"
+                >
+                  <el-option
+                    v-for="item in resourceReportOptions"
+                    :key="item.id"
+                    :label="item.reportProjectName || item.fileName"
+                    :value="item.reportProjectId || item.id"
+                  />
                 </el-select>
               </div>
             </div>
@@ -371,7 +385,7 @@ const form = reactive({
 const compForm = reactive({
   competitiveFileId: '',
   reportId: '',
-  resourceId: 'mock-resource',
+  resourceId: '',
   hasContract: '0',
   companyId: '',
 })
@@ -389,6 +403,8 @@ const reportOptions = ref([])
 const reportLoading = ref(false)
 const compReportOptions = ref([])
 const compReportLoading = ref(false)
+const resourceReportOptions = ref([])
+const resourceReportLoading = ref(false)
 
 const companyOptions = ref([
   { id: 2001, name: '陕西华电永寿新能源有限公司' },
@@ -417,7 +433,9 @@ watch(() => props.visible, (val) => {
     compForm.competitiveFileId = ''
     compForm.reportId = ''
     compForm.companyId = ''
+    compForm.resourceId = ''
     compReportOptions.value = []
+    resourceReportOptions.value = []
     scoreTableData.value = []
     totalScore.value = '0'
     compResParams.value = null
@@ -426,7 +444,7 @@ watch(() => props.visible, (val) => {
 
 // 双重保险：1. 使用 watch 深度监听
 watch(
-  () => [compForm.competitiveFileId, compForm.reportId, compForm.companyId],
+  () => [compForm.competitiveFileId, compForm.reportId, compForm.resourceId, compForm.companyId],
   ([fileId, reportId, companyId]) => {
     if (fileId && reportId && companyId) {
       fetchScoreTable()
@@ -437,8 +455,8 @@ watch(
 // 双重保险：2. 在 @change 中直接触发的方法
 function checkAndFetchScore() {
   setTimeout(() => {
-    const { competitiveFileId, reportId, companyId } = compForm
-    if (competitiveFileId && reportId && companyId) {
+    const { competitiveFileId, reportId, resourceId, companyId } = compForm
+    if (competitiveFileId && reportId && resourceId && companyId) {
       fetchScoreTable()
     }
   }, 50)
@@ -458,6 +476,22 @@ async function fetchReportList(keyword = '') {
     ElMessage.error('获取可研报告列表失败')
   } finally {
     reportLoading.value = false
+  }
+}
+
+async function fetchResourceReportList(keyword = '') {
+  if (!aiProjectId.value) return
+  resourceReportLoading.value = true
+  try {
+    const res = await pageReport({
+      aiProjectId: aiProjectId.value, pageNo: 1, pageSize: 20,
+      status: 'COMPLETED', reportType: 'WIND_RESOURCE_ASSESSMENT', fileName: keyword,
+    })
+    resourceReportOptions.value = res.data?.list || res.list || []
+  } catch (error) {
+    ElMessage.error('获取风资源评估报告列表失败')
+  } finally {
+    resourceReportLoading.value = false
   }
 }
 
@@ -484,6 +518,9 @@ function handleDropdownVisibleChange(visible, type) {
   }
   if (type === 'comp' && compReportOptions.value.length === 0) {
     fetchCompReportList()
+  }
+  if (type === 'resource' && resourceReportOptions.value.length === 0) {
+    fetchResourceReportList()
   }
 }
 
@@ -570,6 +607,7 @@ async function fetchScoreTable() {
       ? '陕西华电新能源发电有限公司' 
       : '陕西华电永寿新能源有限公司'
 
+    const selectedResource = resourceReportOptions.value.find(item => String(item.reportProjectId || item.id) === String(compForm.resourceId)) || {}
     const payload = {
       aiProjectId: aiProjectId.value,
       // 强制转 String 防精度丢失
@@ -577,7 +615,7 @@ async function fetchScoreTable() {
       enterpriseId: Number(compForm.companyId),
       enterpriseName: enterpriseName,
       resourceReportId: compForm.resourceId,
-      resourceReportName: '陕西华电白水20万千瓦风力发电项目风资源评估报告',
+      resourceReportName: selectedResource.reportProjectName || selectedResource.fileName || '',
       contractObj:1,
       declarationLevel: 'province',
     }
@@ -923,6 +961,7 @@ async function handleGenerate() {
   if (isCompetitive.value) {
     if (!compForm.competitiveFileId) return ElMessage.warning('请选择竞配申报文件')
     if (!compForm.reportId) return ElMessage.warning('请选择可研报告')
+    if (!compForm.resourceId) return ElMessage.warning('请选择风资源评估报告')
     if (!compForm.companyId) return ElMessage.warning('请选择申报企业')
     if (!compResParams.value) return ElMessage.warning('请等待评分数据加载完毕再生成')
   } else {
