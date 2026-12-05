@@ -1226,8 +1226,8 @@ async function submitStep(isDraft) {
       savedProjectId,
       selectedReport: selectedReportInfo.value || null,
       project: savedProjectId
-        ? { ...(props.project || {}), id: savedProjectId, proposalProjectId: savedProjectId, proposalUniqueIdentification: payload.uniqueIdentification, aiProjectId: props.project?.aiProjectId ?? props.project?.id, sxProjectId: props.project?.sxProjectId ?? props.project?.id }
-        : (isProposalMode ? { ...(props.project || {}), proposalUniqueIdentification: payload.uniqueIdentification } : props.project),
+        ? { ...(props.project || {}), id: savedProjectId, proposalProjectId: savedProjectId, proposalUniqueIdentification: payload.projectProposalReqDTO.uniqueIdentification, aiProjectId: props.project?.aiProjectId ?? props.project?.id, sxProjectId: props.project?.sxProjectId ?? props.project?.id }
+        : (isProposalMode ? { ...(props.project || {}), proposalUniqueIdentification: payload.projectProposalReqDTO.uniqueIdentification } : props.project),
     }
     if (isDraft) emit('save-draft', result)
     else emit('next', result)
