@@ -119,18 +119,9 @@ export function useReportPanelController(packageType) {
       })
     }
     if (subTab === 'PROJECT_INITIATION') {
-      beforeOpen?.('generate')
-      return openGenerateFromReportTab(payload, stage === 'INVESTMENT_DECISION'
-        ? {
-            actionKey: 'gen-invest-letter',
-            fileTypeTag: '投资决策请示函',
-            firstBusinessTitle: 'INVESTMENT_DECISION_MATERIALS',
-          }
-        : {
-            actionKey: 'gen-letter',
-            fileTypeTag: '立项请示函',
-            firstBusinessTitle: 'PROJECT_INITIATION_MATERIALS',
-          }, fallbackProject)
+      // 请示文件应进入请示文件专属类型选择与生成页面，不走立项报告生成流程。
+      beforeOpen?.('request')
+      return
     }
 
     if (WIZARD_KEYS.has(subTab)) {
