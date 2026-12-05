@@ -458,7 +458,7 @@ function handleAddReport() {
 }
 
 function handleAddRequestFile() {
-  emit('open-add-report', { subTab: 'REQUEST_DOCUMENT', project: props.project })
+  emit('open-add-report', { subTab: 'REQUEST', project: props.project })
 }
 
 async function openRequestForm() {
@@ -659,7 +659,7 @@ async function handleStartGeneration() {
     await nextTick()
     await renderGeneratedDocument(0)
 
-    // 参数渲染完成后自动上传生成的 Word 文件，统一归档为 REQUEST_DOCUMENT。
+    // 参数渲染完成后自动上传生成的 Word 文件，统一归档为 REQUEST。
     const projectId = props.project?.aiProjectId || props.project?.id || props.project?.projectId
     if (!projectId) throw new Error('缺少项目 ID，无法保存生成的请示文件')
     if (!ossUpload || typeof ossUpload.uploadFile !== 'function') {
@@ -685,7 +685,7 @@ async function handleStartGeneration() {
         fileSuffix: 'docx',
         fileUrl,
         remark: '',
-        reportType: 'REQUEST_DOCUMENT',
+        reportType: 'REQUEST',
       })
       if (!(saveRes?.code === 0 || saveRes?.code === 200 || saveRes?.code === '200' || saveRes?.success)) {
         throw new Error(saveRes?.msg || `“${fileName}”保存失败`)
