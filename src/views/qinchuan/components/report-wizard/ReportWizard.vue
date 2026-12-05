@@ -138,7 +138,8 @@ const steps = [
 // 不同报告走各自的业务步骤：项目建议书 = 基本信息 + 投资设置；可研报告 = 仅基本信息。
 const visibleSteps = computed(() => {
   if (props.reportType === 'PROJECT_PROPOSAL') return [steps[0], steps[2]]
-  if (props.reportType === 'FEASIBILITY_STUDY' || props.reportType === 'AUTO_WIND_RESOURCE') return [steps[0]]
+  if (props.reportType === 'AUTO_WIND_RESOURCE') return [steps[0]]
+  if (props.reportType === 'FEASIBILITY_STUDY') return steps
   return steps.slice(0, Math.min(props.maxStep, steps.length - 1) + 1)
 })
 const currentStep = ref(0)
