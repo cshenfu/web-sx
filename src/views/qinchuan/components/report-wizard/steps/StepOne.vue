@@ -1202,18 +1202,24 @@ function validateForm() {
 
   const total = Number(form.totalProjectCapacity)
   const current = Number(form.currentProjectCapacity)
-  if (isProposalMode.value || !isDistributedMode.value) {
-    const [min, max] = isBaseMode.value ? [200, 500] : [30, 500]
-    if (!Number.isFinite(total)) fail('totalProjectCapacity', '请输入总规划装机容量')
-    else if (total < min || total > max) fail('totalProjectCapacity', `总装机容量范围为${min}~${max}MW`)
-  }
-  const [currentMin, currentMax] = isDistributedMode.value ? [5, 40] : isBaseMode.value ? [200, 500] : [30, 200]
-  if (!Number.isFinite(current)) fail('currentProjectCapacity', '请输入本期装机容量')
-  else {
-    if (current < currentMin || current > currentMax) fail('currentProjectCapacity', `本期装机容量范围为${currentMin}~${currentMax}MW`)
-    if ((isProposalMode.value || !isDistributedMode.value) && Number.isFinite(total)) {
-      if (current > total) fail('currentProjectCapacity', '本期装机容量不能大于总装机容量')
-      else if (total - current > 0 && total - current <= 50) fail('currentProjectCapacity', '总规划容量与本期规划容量的差值需为0或大于50MW')
+  if (isProposalMode.value) {
+    if (!Number.isFinite(total) || total <= 0 || total > 1000) fail('totalProjectCapacity', '总装机容量范围为0~1000MW')
+    if (!Number.isFinite(current) || current <= 0 || current > 1000) fail('currentProjectCapacity', '本期装机容量范围为0~1000MW')
+    else if (Number.isFinite(total) && current > total) fail('currentProjectCapacity', '本期装机容量不能大于总装机容量')
+  } else {
+    if (!isDistributedMode.value) {
+      const [min, max] = isBaseMode.value ? [200, 500] : [30, 500]
+      if (!Number.isFinite(total)) fail('totalProjectCapacity', '请输入总规划装机容量')
+      else if (total < min || total > max) fail('totalProjectCapacity', `总装机容量范围为${min}~${max}MW`)
+    }
+    const [currentMin, currentMax] = isDistributedMode.value ? [5, 40] : isBaseMode.value ? [200, 500] : [30, 200]
+    if (!Number.isFinite(current)) fail('currentProjectCapacity', '请输入本期装机容量')
+    else {
+      if (current < currentMin || current > currentMax) fail('currentProjectCapacity', `本期装机容量范围为${currentMin}~${currentMax}MW`)
+      if (!isDistributedMode.value && Number.isFinite(total)) {
+        if (current > total) fail('currentProjectCapacity', '本期装机容量不能大于总装机容量')
+        else if (total - current > 0 && total - current <= 50) fail('currentProjectCapacity', '总规划容量与本期规划容量的差值需为0或大于50MW')
+      }
     }
   }
 
