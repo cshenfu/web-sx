@@ -1446,7 +1446,7 @@ async function submitStep(isDraft) {
     }
 
     const result = {
-      form: { ...form, selectedFanDeviceCode: selectedFanDeviceCode.value },
+      form: { ...form, preferDeviceCodes: buildPreferDeviceCodes() },
       request: payload, response, savedProjectId,
       project: savedProjectId ? { ...(props.project || {}), id: savedProjectId } : props.project,
     }
@@ -1461,10 +1461,7 @@ async function submitStep(isDraft) {
     submitMode.value = ''
   }
 }
-onBeforeUnmount(() => {
-  if (fanSearchTimer) clearTimeout(fanSearchTimer)
-  detachFanDropdownScroll()
-})
+onBeforeUnmount(() => {})
 
 onMounted(() => {
   void loadSimpleCapacityList()
