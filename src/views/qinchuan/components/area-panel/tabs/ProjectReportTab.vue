@@ -39,7 +39,7 @@
             <th>状态</th>
             <th>备注</th>
             <th>创建时间</th>
-            <th class="sticky-col" style="width: 140px; min-width: 140px;">操作</th>
+            <th class="sticky-col" style="width: 220px; min-width: 220px;">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -57,7 +57,7 @@
             <td class="ellipsis" :title="row.remark">{{ row.remark || '-' }}</td>
             <td class="text-gray">{{ formatDateTime(row.createTime) }}</td>
 
-            <td class="sticky-col" style="width: 140px; min-width: 140px;">
+            <td class="sticky-col" style="width: 220px; min-width: 220px;">
               <div class="action-cell">
                 <button
                   v-if="showConfirmBtn(row)"
@@ -85,6 +85,17 @@
                   @click="handleTerminate(row)"
                 >终止计算</button>
 
+                <button
+                  v-if="row.fileUrl"
+                  class="action-btn primary"
+                  :disabled="downloadingId === row.id"
+                  @click="handleDownload(row)"
+                >{{ downloadingId === row.id ? '下载中' : '下载' }}</button>
+                <button
+                  class="action-btn danger"
+                  :disabled="deletingId === row.id"
+                  @click="handleDelete(row)"
+                >{{ deletingId === row.id ? '删除中' : '删除' }}</button>
                 <button
                   v-if="row.hasMoreActions"
                   class="action-btn more"
@@ -184,7 +195,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { pageReport, terminateCalculation } from '@/api/modules/aiProject'
+import { pageReport, terminateCalculation, deleteReport } from '@/api/modules/aiProject'
 import { getTempUrlSX } from '@/api/modules/upload'
 import { renderAsync } from 'docx-preview'
 import { createMsDocViewer } from '@file-viewer/doc'
@@ -238,6 +249,8 @@ const list = ref([])
 const total = ref(0)
 const pageNo = ref(1)
 const pageSize = ref(10)
+const deletingId = ref(null)
+const downloadingId = ref(null)
 
 const currentTabLabel = computed(() => {
   const t = tabs.value.find(t => t.key === activeSubTab.value)
@@ -505,6 +518,69 @@ async function openPdfPreview(url, title) {
     window.open(url, '_blank')
   } finally {
     pdfLoading.value = false
+  }
+}
+
+/** 下载报告文件：沿用现有 OSS 临时地址获取逻辑。 */
+async function handleDownload(row) {
+  if (!row?.fileUrl) {
+    ElMessage.warning('该记录暂无可下载文件')
+    return
+  }
+  if (downloadingId.value === row.id) return
+
+  downloadingId.value = row.id
+  try {
+    const url = await resolvePreviewUrl(row)
+    if (!url) throw new Error('未获取到文件下载地址')
+    const response = await fetch(url)
+    if (!response.ok) throw new Error('文件下载失败')
+    const blob = await response.blob()
+    const objectUrl = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = objectUrl
+    link.download = row.fileName || `项目报告_${row.id || ''}.${getFileExt(row) || 'docx'}`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(objectUrl)
+  } catch (error) {
+    console.error('[ProjectReportTab] 下载报告失败:', error)
+    ElMessage.error(error?.message || '下载失败')
+  } finally {
+    downloadingId.value = null
+  }
+}
+
+/** 删除报告记录 */
+async function handleDelete(row) {
+  if (!row?.id) {
+    ElMessage.warning('未获取到报告记录 ID，无法删除')
+    return
+  }
+  if (deletingId.value === row.id) return
+
+  try {
+    await ElMessageBox.confirm(
+      `确定删除“${row.fileName || row.reportTypeDesc || '该报告'}”吗？删除后不可恢复。`,
+      '删除确认',
+      { type: 'warning', confirmButtonText: '确定删除', cancelButtonText: '取消' }
+    )
+    deletingId.value = row.id
+    const response = await deleteReport(row.id)
+    if (response?.code !== undefined && response.code !== 0 && response.code !== 200) {
+      throw new Error(response.msg || '删除失败')
+    }
+    ElMessage.success('删除成功')
+    await fetchAllTabCounts()
+    if (list.value.length === 1 && pageNo.value > 1) pageNo.value -= 1
+    await fetchList()
+  } catch (error) {
+    if (error === 'cancel' || error === 'close' || error === 'cancelled') return
+    console.error('[ProjectReportTab] 删除报告失败:', error)
+    ElMessage.error(error?.message || '删除失败')
+  } finally {
+    deletingId.value = null
   }
 }
 
