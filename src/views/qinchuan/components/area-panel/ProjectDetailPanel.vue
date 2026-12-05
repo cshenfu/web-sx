@@ -333,7 +333,7 @@ async function handleSupportStageChange(stageName) {
       const type = types.find((item) => String(item.fileCode || '') === fileCode)
       const projectStage = String(stage.stageCode || '')
       const stageNodeId = String(type?._stageNode?.id || projectStage)
-      const recordKey = \`\${stageNodeId}::\${fileCode}\`
+      const recordKey = `${stageNodeId}::${fileCode}`
       if (!recordsByCode[recordKey]) recordsByCode[recordKey] = []
       recordsByCode[recordKey].push(record)
 
@@ -348,7 +348,7 @@ async function handleSupportStageChange(stageName) {
       }
 
       return fileList.flatMap((file) => {
-        const rowKey = \`\${record.id || ''}::\${file.filePath || file.url || file.fileName || file.name || ''}\`
+        const rowKey = `${record.id || ''}::${file.filePath || file.url || file.fileName || file.name || ''}`
         if (seenFileRows.has(rowKey)) return []
         seenFileRows.add(rowKey)
         return [{
