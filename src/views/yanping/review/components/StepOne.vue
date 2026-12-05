@@ -426,7 +426,7 @@ const processing = reactive({ field: false, fan: false, booster: false, terrain:
 const anyUploadProcessing = computed(() => Object.values(processing).some(Boolean))
 const ossUpload = useOssUpload()
 const referenceData = computed(() => {
-  const project = props.project || {}
+  const project = selectedProjectInfo.value || props.project || {}
   const source = project.rawProject || project
   return {
     field: { points: toArray(source.coordinate || source.fieldArea), files: findProjectFiles(source, 'field'), polygons: [] },
@@ -1558,7 +1558,24 @@ onMounted(() => {
     selectedProjectInfo.value = sourceProject
     hasSelectedProject.value = false
     form.projectName = sourceProject.projectName || sourceProject.name || ''
-    void handleProjectChange(selectedProjectId.value)
+    void (async () => {
+      try {
+        const response = await getAiProjectData(selectedProjectId.value)
+        if (Number(response?.code) === 200 && response.data) {
+          selectedProjectInfo.value = { ...sourceProject, ...response.data, id: selectedProjectId.value }
+          projectList.value = [selectedProjectInfo.value]
+          form.projectName = selectedProjectInfo.value.projectName || form.projectName
+          form.currentProjectCapacity = selectedProjectInfo.value.currentProjectCapacity ?? form.currentProjectCapacity
+          form.totalProjectCapacity = selectedProjectInfo.value.totalProjectCapacity ?? form.totalProjectCapacity
+          emit('project-selected', selectedProjectInfo.value)
+          setTimeout(() => syncMapDataToParent(), 0)
+        }
+      } catch (error) {
+        console.error('获取智能评审来源项目详情失败:', error)
+      } finally {
+        await handleProjectChange(selectedProjectId.value)
+      }
+    })()
   } else if (props.project?.id) {
     hasSelectedProject.value = true
     form.projectName = props.project.projectName || ''
