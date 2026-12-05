@@ -203,7 +203,7 @@
     import { useRoute, useRouter } from 'vue-router';
     import eventBus from '@/utils/eventBus';
     import Upload from '@/components/steps/components/upload/Upload.vue';
-    import AnemometerTower from '@/components/steps/components/upload/AnemometerTower.vue';
+    import AnemometerTower from '@/components/anemometerTower/AnemometerTower.vue';
     import ClimateTip from '@/components/steps/components/ClimateTip.vue';
     import { message, Modal } from 'ant-design-vue';
     import {
@@ -214,11 +214,26 @@
     import { useOssUpload } from '@/components/ossClient/modifytUpload';
     import { cloneDeep } from 'lodash-es';
     import { templatePath, PACKAGE_TYPE, PACKAGE_TYPE_TT } from '@/assets/js/static.js';
-    import { extractOssPath } from '@/utils/utils';
+    
     import MesoscalePoint from '@/components/steps/components/mesoscalePoint/mesoscalePoint.vue';
     import MesoscaleTip from '@/components/steps/components/MesoscaleTip.vue';
     import { generateWindProfile } from '@/utils/generateWind.js';
     const route = useRoute();
+    // 将 OSS 完整地址统一转换为后端保存的对象路径
+    const extractOssPath = (value) => {
+        if (!value) return '';
+        const raw = String(value).trim();
+        if (!/^https?:\\/\\//i.test(raw)) return raw.split('?')[0];
+        try {
+            const parsed = new URL(raw);
+            const host = parsed.hostname;
+            const path = decodeURIComponent(parsed.pathname.replace(/^\\/+/, ''));
+            const bucketPrefix = host.includes('aliyuncs.com') ? '' : '';
+            return (bucketPrefix + path).split('?')[0];
+        } catch (error) {
+            return raw.split('?')[0];
+        }
+    };
     const router = useRouter();
     const props = defineProps({
         stepProps: {
