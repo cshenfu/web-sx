@@ -100,7 +100,8 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, reactive, onUnmounted, nextTick } from 'vue'
+import { computed, ref, watch, reactive, onUnmounted, nextTick, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { Back, ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import StepOne from './steps/StepOne.vue'
 import StepTwo from './steps/StepTwo.vue'
@@ -128,6 +129,15 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'save-draft', 'submit'])
+const router = useRouter()
+
+// 风资源评估改为完整测风塔分析流程，离开原有 AI 找风资源表单
+onMounted(() => {
+  if (props.reportType === 'AUTO_WIND_RESOURCE') {
+    router.push('/anemometer/home')
+    emit('close')
+  }
+})
 
 const steps = [
   { key: 'basic', label: '项目基本信息' },
