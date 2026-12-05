@@ -277,10 +277,13 @@ function parseStructuredValue(value) {
 
 function hasUploadedFiles(value) {
   const files = parseFileList(value)
-  return files.length > 0 && files.every((file) => {
+  const isReady = (file) => {
     if (typeof file === 'string') return Boolean(file.trim())
-    return Boolean(file?.filePath || file?.obsPath || file?.url || file?.path)
-  })
+    if (!file || file.errorMessage || file.msg || file.isPassed === 'false') return false
+    if (Array.isArray(file.files)) return file.files.length > 0 && file.files.every(isReady)
+    return Boolean(file.filePath || file.obsPath || file.url || file.path)
+  }
+  return files.length > 0 && files.every(isReady)
 }
 
 function validateFileChoice(flag, fileValue, label) {
