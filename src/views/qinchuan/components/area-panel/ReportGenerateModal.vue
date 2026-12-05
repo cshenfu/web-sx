@@ -477,7 +477,15 @@ async function createRequestDocumentBlob(params) {
   const doc = new Docxtemplater(zip, {
     paragraphLoop: true,
     linebreaks: true,
-    delimiters: { start: '
+    delimiters: { start: '$' + '{', end: '}' },
+    nullGetter: () => '',
+  })
+  doc.render(normalizeRequestParams(params))
+  return doc.getZip().generate({
+    type: 'blob',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  })
+}
 
 async function downloadRequestTemplate() {
   try {
