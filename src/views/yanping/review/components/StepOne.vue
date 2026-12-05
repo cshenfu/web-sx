@@ -23,6 +23,7 @@
             <span v-if="!loadingReport && selectedProjectId && !reportList.length" class="form-tip">当前项目暂无已完成的可研报告，请上传或生成一份，完成后刷新列表再选择。</span>
             <el-button link type="primary" :disabled="!selectedProjectId || loadingReport" @click="handleProjectChange(selectedProjectId)">刷新报告列表</el-button>
             <el-button link type="primary" :disabled="!selectedProjectId || uploadingFeasibilityReport" :loading="uploadingFeasibilityReport" @click="triggerFeasibilityReportUpload">上传可研报告</el-button>
+            <el-button link type="primary" :disabled="!selectedProjectId" @click="emit('generate-feasibility-report')">生成可研报告</el-button>
           </div>
           <input ref="feasibilityReportInput" class="hidden-file-input" type="file" accept=".pdf,.doc,.docx" @change="handleFeasibilityReportUpload" />
         </el-form-item>
@@ -282,7 +283,7 @@ const props = defineProps({
 const uniqueIdentification = computed(() => props.project?.uniqueIdentification || 'report-step-one-' + (props.project?.id || 'new'))
 
 // 增加一个 emit 事件
-const emit = defineEmits(['save-draft', 'next', 'project-selected', 'map-data-updated', 'report-data-loaded'])
+const emit = defineEmits(['save-draft', 'next', 'project-selected', 'map-data-updated', 'report-data-loaded', 'generate-feasibility-report'])
 
 // ================= 💡 新增：选择项目与报告逻辑 =================
 const hasSelectedProject = ref(false)
@@ -1531,6 +1532,10 @@ async function submitStep(isDraft) {
   }
 }
 onBeforeUnmount(() => {})
+
+defineExpose({
+  refreshFeasibilityReports: () => handleProjectChange(selectedProjectId.value),
+})
 
 onMounted(() => {
   void loadSimpleCapacityList()
