@@ -285,25 +285,27 @@ async function handleSupportStageChange(stageName) {
       fileCode: item.fileCode || item.name || item.detailName,
       fileDesc: item.fileDesc || item.detailName || item.name,
     })))
+    // 仅展示枚举接口已支持的三个阶段；其余阶段暂时保持空白，不发起文件接口请求。
+    const supportedStageTypes = allStageTypes.filter((item) => item._projectStage)
     // “全部”展示类型并集：同一 fileCode 只保留一项；具体阶段仍保留各自的节点映射。
     const typeMap = new Map()
-    allStageTypes.forEach((item) => {
+    supportedStageTypes.forEach((item) => {
       const key = String(item.fileCode || item.id || item.name || '')
       if (key && !typeMap.has(key)) typeMap.set(key, item)
     })
-    const flattenedTypes = requestStage === '全部' ? [...typeMap.values()] : allStageTypes
-    supportStageTypes.value = allStageTypes
+    const flattenedTypes = requestStage === '全部' ? [...typeMap.values()] : supportedStageTypes
+    supportStageTypes.value = supportedStageTypes
     supportCurrentStageNode.value = selectedNodes.length === 1 ? selectedNodes[0] : null
 
     // 文件记录按“阶段 + 类型”查询。历史记录若未保存阶段字段，只归属到该类型首次出现的阶段，
     // 避免同一条历史上传记录在多个阶段重复展示；新上传记录会保存 secondaryBusinessTitle。
     const firstStageByFileCode = new Map()
-    allStageTypes.forEach((type) => {
+    supportedStageTypes.forEach((type) => {
       if (type.fileCode && !firstStageByFileCode.has(String(type.fileCode))) {
         firstStageByFileCode.set(String(type.fileCode), String(type._stageNode?.id || ''))
       }
     })
-    const queryTypes = allStageTypes.filter((type) => type._projectStage)
+    const queryTypes = supportedStageTypes
     const queried = await Promise.all(queryTypes.map(async (type) => {
       const fileCode = type.fileCode
       const stageCode = String(type._stageNode?.id || '')
