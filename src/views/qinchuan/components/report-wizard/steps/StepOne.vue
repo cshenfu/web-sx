@@ -432,7 +432,6 @@ let nextFanTypeId = Math.max(2, ...fanTypeRows.map((row) => Number(row.id) + 1))
 const userDeviceList = ref([])
 const simpleCapacityList = ref([])
 const fanDeviceLoading = ref(false)
-let nextFanTypeId = 2
 
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
 const capacityProportionOptions = [{ label: '10%', value: 10 }, { label: '15%', value: 15 }, { label: '20%', value: 20 }, { label: '30%', value: 30 }]
