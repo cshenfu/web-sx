@@ -11,7 +11,7 @@
       ref="editTableRef"
       :columns="columns"
       :dataSource="visibleSource"
-      :showMoreTemplate="true"
+      :showMoreTemplate="!isProposal"
     />
 
     <p v-if="submitError" class="submit-error">{{ submitError }}</p>
