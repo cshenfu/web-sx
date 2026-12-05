@@ -445,8 +445,8 @@ watch(() => props.visible, (val) => {
 // 双重保险：1. 使用 watch 深度监听
 watch(
   () => [compForm.competitiveFileId, compForm.reportId, compForm.resourceId, compForm.companyId],
-  ([fileId, reportId, companyId]) => {
-    if (fileId && reportId && companyId) {
+  ([fileId, reportId, resourceId, companyId]) => {
+    if (fileId && reportId && resourceId && companyId) {
       fetchScoreTable()
     }
   }
