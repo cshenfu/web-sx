@@ -110,9 +110,9 @@
     }
     .create-project-template {
         position: fixed;
-        top: 58px;
+        top: 65px;
         bottom: 0;
-        left: 76px;
+        left: 85px;
         right: 0;
         background-color: #fff;
         overflow-y: auto;
@@ -132,7 +132,7 @@
         transition: all ease 0.2s;
         .return-back-icon {
             position: fixed;
-            left: 96px;
+            left: 105px;
             cursor: pointer;
             z-index: 999;
             color: $primary-color;
@@ -140,7 +140,7 @@
     }
     .tdMap-template {
         position: fixed;
-        top: 58px;
+        top: 65px;
         bottom: 0px;
         width: 40%;
         transition: width 0.1s linear;
