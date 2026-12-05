@@ -3033,7 +3033,15 @@ console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data
     // 可研报告在第三步投资参数提交后生成，归档 ID 应从第三步响应中读取。
     // 仅识别接口明确返回的 reportId，避免误把项目 ID 或关联 ID 当作报告 ID。
     const thirdStepResponse = payload?.data?.[2]?.response
-    const reportIdValue = findReportIdInResult(thirdStepResponse)
+    // 第三步提交接口成功时，业务响应为 { code: 200, data: "报告ID", msg: "" }；
+    // data 是报告 ID 字符串，不是包含 reportId 属性的对象。
+    const thirdStepData = thirdStepResponse?.data
+    const directReportId = (typeof thirdStepData === 'string' || typeof thirdStepData === 'number')
+      && /^\d+$/.test(String(thirdStepData))
+      ? String(thirdStepData)
+      : null
+    const reportIdValue = directReportId
+      ?? findReportIdInResult(thirdStepResponse)
       ?? findReportIdInResult(payload?.data?.[0]?.reportRelationResponse)
     const reportId = reportIdValue !== undefined && reportIdValue !== null && reportIdValue !== ''
       ? String(reportIdValue)
