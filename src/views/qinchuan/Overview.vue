@@ -147,6 +147,7 @@
                 @action="onDetailPanelAction"
                 @open-confirm="handleOpenConfirm"
                 @create-report="dispatchCreateReport"
+                @upload-request="handleUploadRequest"
               />
             </template>
           </div>
@@ -832,6 +833,18 @@ function handleOpenAddReport(payload = {}) {
 function handleOpenCompetitivePanel(project) {
   reportModalVisible.value = false
   reportPanels.openCompetitivePanel(project, activeProjectDetail.value)
+}
+
+function handleUploadRequest(payload = {}) {
+  const targetProject = payload.project || activeProjectDetail.value || actionProject.value
+  if (targetProject) {
+    activeProjectDetail.value = { ...(activeProjectDetail.value || {}), ...targetProject }
+    actionProject.value = targetProject
+    selectedProject.value = resolveMapProject(targetProject)
+  }
+  reportModalVisible.value = false
+  addReportType.value = 'PROJECT_INITIATION'
+  reportPanels.openAddReport()
 }
 
 function dispatchCreateReport(payload) {
