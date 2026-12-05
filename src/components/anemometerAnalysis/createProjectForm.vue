@@ -1,5 +1,5 @@
 <template>
-    <div class="second-step" v-loading="[formLoading, true]">
+    <div class="second-step" v-loading="formLoading">
         <a-form
             class="second-step-form"
             ref="formRef"
