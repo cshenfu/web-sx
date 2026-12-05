@@ -74,6 +74,7 @@
           <option value="">请选择</option>
           <option v-for="item in payTypeOptions" :key="item.value" :value="item.value">{{ item.label }}</option>
         </select>
+        <p v-if="errors.rentalPayType" class="field-error">{{ errors.rentalPayType }}</p>
       </div>
 
       <div v-if="form.energyStorage === 1 || form.energyStorage === 2" class="form-item sub-item">
@@ -390,7 +391,7 @@ const processing = reactive({ field: false, fan: false, booster: false, terrain:
 const anyUploadProcessing = computed(() => Object.values(processing).some(Boolean))
 const ossUpload = useOssUpload()
 
-const errors = reactive({ projectName: '', totalProjectCapacity: '', currentProjectCapacity: '', energyStorage: '', rentalUnitPrice: '', storage: '', field: '', fan: '', booster: '', mesoscale: '' })
+const errors = reactive({ projectName: '', totalProjectCapacity: '', currentProjectCapacity: '', energyStorage: '', rentalUnitPrice: '', rentalPayType: '', storage: '', field: '', fan: '', booster: '', mesoscale: '' })
 
 const form = reactive({
   projectName: props.initialProjectName || getProjectName(props.project),
@@ -1260,7 +1261,7 @@ function validateForm() {
   }
   if (storageMode === 2) {
     if (!Number.isFinite(Number(form.rentalUnitPrice)) || Number(form.rentalUnitPrice) <= 0) fail('rentalUnitPrice', '请输入有效的储能租借单价')
-    if (!form.rentalPayType) fail('rentalUnitPrice', '请选择储能费用支付方式')
+    if (!form.rentalPayType) fail('rentalPayType', '请选择储能费用支付方式')
   }
 
   if (form.fieldAreaSource === 'reference' && !hasReferenceData('field')) fail('field', '该项目目前没有场区范围数据，请手动上传')
