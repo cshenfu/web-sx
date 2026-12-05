@@ -10,6 +10,20 @@ const routes = [
     meta: { title: '登录', public: true }
   },
 
+  // 测风塔分析（从风资源评估报告入口进入，使用独立分析流程）
+  {
+    path: '/anemometer/home',
+    name: 'AnemometerAnalysisCreate',
+    component: () => import('@/views/anemometer/CreateProject.vue'),
+    meta: { title: '测风塔分析' }
+  },
+  {
+    path: '/anemometer/project/result',
+    name: 'AnemometerAnalysisResult',
+    component: () => import('@/components/projectManage/anemometerProject/resultProject/ProjectResult.vue'),
+    meta: { title: '测风塔分析结果' }
+  },
+
   // ─────────────────────────────────────────────
   // 秦川智筹
   // ─────────────────────────────────────────────
