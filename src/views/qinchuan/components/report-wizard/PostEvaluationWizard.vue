@@ -339,8 +339,9 @@ const hasMapGeometry = computed(() => {
 const buildCapacity = computed(() => {
   const project = selectedProject.value || {}
   const fans = project.windTurbinePoints || project.rawProject?.windTurbinePoints || []
-  if (!fans.length || !Number(form.deviceCapacity)) return ''
-  const value = fans.length * Number(form.deviceCapacity)
+  const actualFans = Array.isArray(fans) ? fans.filter(item => Number(item?.isReserve) !== 1) : []
+  if (!actualFans.length || !Number(form.deviceCapacity)) return ''
+  const value = actualFans.length * Number(form.deviceCapacity)
   return Number.isInteger(value) ? String(value) : value.toFixed(2)
 })
 const folderSummary = computed(() => {
@@ -712,7 +713,7 @@ async function handleStart() {
       }
     }),
     ...folderFiles.value.filter(item => item.obsPath && item.inspectStatus === 'success').map(item => ({
-      fileName: item.relativePath || item.name,
+      fileName: item.name || item.relativePath,
       filePath: item.obsPath,
       fileSuffix: getSuffix(item.name || item.relativePath),
       fileType: 4,
