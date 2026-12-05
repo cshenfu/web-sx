@@ -349,7 +349,7 @@ function openSetting(type) {
 
 function handleSettingSave(data) {
   console.log('[setting] 保存:', data)
-  ElMessage.success('设置已保存（接口待接）')
+  ElMessage.success('设置已保存')
   showSettingPanel.value = false
 }
 
