@@ -603,7 +603,8 @@ async function validateProposalMesoscale() {
   }
 }
 
-function handleEnergyStorageChange() {
+function handleEnergyStorageChange(value) {
+  if (value !== undefined) form.energyStorage = Number(value)
   if (form.energyStorage === 3) {
     form.rentalUnitPrice = ''
     form.rentalPayType = ''
@@ -611,7 +612,8 @@ function handleEnergyStorageChange() {
     form.storageHours = ''
   }
 }
-function handleHubTypeChange() {
+function handleHubTypeChange(value) {
+  if (value !== undefined) form.hubType = Number(value)
   if (form.hubType === 1 && Number(form.preferHubHeight) < 115) {
     form.preferHubHeight = ''
   }
