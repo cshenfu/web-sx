@@ -1,5 +1,31 @@
 import { publicService3, publicService4, publicService5 } from '@/api/base';
 
+// TJ 同源校验接口：可研/项目建议书第二步的文件、气象、测风塔及点位关系校验
+export async function checkWindTowerFileData(data) {
+    return await publicService3.post('/web/project/checkWindFileData', data, { __isModifyHeader: true });
+}
+export async function checkWindTowerFileCsvData(data) {
+    return await publicService3.post('/web/project/checkWindCsvFileData', data, { __isModifyHeader: true });
+}
+export async function checkWindMesoscaleFileData(data) {
+    return await publicService3.post('/web/check/checkMesoscaleFileData', data, { __isModifyHeader: true });
+}
+export async function checkMesoscaleAndWindTowerAndRegion(data) {
+    return await publicService3.post('/web/check/mesoscale-region-tower-data', data);
+}
+export async function checkRadius(data) {
+    return await publicService3.post('/web/project/checkRadius', data);
+}
+export async function checkClimateFile(data) {
+    return await publicService3.post('/web/project/file/check-weather', data);
+}
+export async function checkAccessAndBooster(data) {
+    return await publicService3.post('/web/project/checkStepTwo', data);
+}
+export async function checkBoosterAndDevicePoints(data) {
+    return await publicService3.post('/web/project/checkStepOne', data);
+}
+
 // ==============================layer=====================================
 
 // 创建项目

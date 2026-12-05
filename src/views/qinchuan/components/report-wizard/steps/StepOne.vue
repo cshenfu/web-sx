@@ -1038,59 +1038,99 @@ onMounted(async () => {
 // ================= 工具函数与提交 =================
 function clearErrors() { Object.keys(errors).forEach((key) => { errors[key] = '' }); submitError.value = '' }
 
+function isTjCoordinateValid(point) {
+  const { longitude, latitude } = coordinateFromRecord(point)
+  const longitudeValid =
+    (longitude >= 73.33 && longitude <= 135.05) ||
+    (longitude >= 20727653.648 && longitude <= 45503314.048)
+  const latitudeValid =
+    (latitude >= 3.51 && latitude <= 53.33) ||
+    (latitude >= 453351.689 && latitude <= 5935831.83)
+  return Number.isFinite(longitude) && Number.isFinite(latitude) && longitudeValid && latitudeValid
+}
+
 function validateForm() {
   clearErrors()
   let valid = true
-  if (!form.projectName || form.projectName.length < 2) { errors.projectName = '请输入至少2个字符的项目名称'; valid = false }
+  const fail = (key, message) => { if (key && errors[key] !== undefined) errors[key] = message; else submitError.value = message; valid = false }
+
+  if (!form.projectName || form.projectName.trim().length < 2) fail('projectName', '项目名称最少两个字符')
+
   const total = Number(form.totalProjectCapacity)
   const current = Number(form.currentProjectCapacity)
   if (!isDistributedMode.value) {
-    if (!Number.isFinite(total)) { errors.totalProjectCapacity = '请输入总规划装机容量'; valid = false }
-    else {
-      const [min, max] = isBaseMode.value ? [200, 500] : [30, 200]
-      if (total < min || total > max) {
-        errors.totalProjectCapacity = `总规划装机容量范围为${min}~${max}MW`
-        valid = false
-      }
+    const [min, max] = isBaseMode.value ? [200, 500] : [30, 500]
+    if (!Number.isFinite(total)) fail('totalProjectCapacity', '请输入总规划装机容量')
+    else if (total < min || total > max) fail('totalProjectCapacity', `总装机容量范围为${min}~${max}MW`)
+  }
+  const [currentMin, currentMax] = isDistributedMode.value ? [5, 40] : isBaseMode.value ? [200, 500] : [30, 200]
+  if (!Number.isFinite(current)) fail('currentProjectCapacity', '请输入本期装机容量')
+  else {
+    if (current < currentMin || current > currentMax) fail('currentProjectCapacity', `本期装机容量范围为${currentMin}~${currentMax}MW`)
+    if (!isDistributedMode.value && Number.isFinite(total)) {
+      if (current > total) fail('currentProjectCapacity', '本期装机容量不能大于总装机容量')
+      else if (total - current > 0 && total - current <= 50) fail('currentProjectCapacity', '总规划容量与本期规划容量的差值需为0或大于50MW')
     }
   }
-  if (!Number.isFinite(current)) { errors.currentProjectCapacity = '请输入本期规划装机容量'; valid = false }
-  else {
-    const [min, max] = isDistributedMode.value ? [5, 40] : isBaseMode.value ? [200, 500] : [30, 200]
-    if (current < min || current > max) { errors.currentProjectCapacity = `本期规划装机容量范围为${min}~${max}MW`; valid = false }
-    if (!isDistributedMode.value && Number.isFinite(total) && current > total) { errors.currentProjectCapacity = '本期装机容量不能大于总装机容量'; valid = false }
+
+  const storageMode = Number(form.energyStorage)
+  if (![1, 2, 3].includes(storageMode)) fail('energyStorage', '请选择储能系统配置方式')
+  if (storageMode === 1) {
+    if (Number.isFinite(current) && current <= 40) fail('energyStorage', '本期装机容量小于等于40MW时暂不支持自建储能')
+    if (!isDistributedMode.value && !isBaseMode.value && Number.isFinite(total) && total > 200) fail('energyStorage', '总装机容量大于200MW时暂不支持自建储能')
   }
-  if (![1, 2, 3].includes(Number(form.energyStorage))) { errors.energyStorage = '请选择储能系统配置方式'; valid = false }
-  if (form.energyStorage === 2) {
-    if (!Number.isFinite(Number(form.rentalUnitPrice))) { errors.rentalUnitPrice = '请输入租借单价'; valid = false }
-    if (!form.rentalPayType) { errors.rentalUnitPrice = errors.rentalUnitPrice || '请选择费用支付方式'; valid = false }
+  if (storageMode === 1 || storageMode === 2) {
+    if (form.capacityProportion === '' || form.capacityProportion == null) fail('storage', '请选择配置容量占本期比例')
+    if (form.storageHours === '' || form.storageHours == null) fail('storage', '请选择储电小时')
   }
-  if (form.energyStorage === 1 || form.energyStorage === 2) { if (!form.capacityProportion || !form.storageHours) { errors.storage = '请选择配置容量比例和储电小时'; valid = false } }
-  if (form.fieldAreaSource === 'reference' && !hasReferenceData('field')) { errors.field = '该项目目前没有场区范围数据，请手动上传'; valid = false }
+  if (storageMode === 2) {
+    if (!Number.isFinite(Number(form.rentalUnitPrice)) || Number(form.rentalUnitPrice) <= 0) fail('rentalUnitPrice', '请输入有效的储能租借单价')
+    if (!form.rentalPayType) fail('rentalUnitPrice', '请选择储能费用支付方式')
+  }
+
+  if (form.fieldAreaSource === 'reference' && !hasReferenceData('field')) fail('field', '该项目目前没有场区范围数据，请手动上传')
   if (form.fieldAreaSource === 'custom') {
     if (fieldInputMode.value === 'manual') {
-      const complete = manualFieldPoints.value.every((point) => point.lng !== '' && point.lat !== '')
-      if (!complete || !uploadState.field.points.length) { errors.field = '请完整录入场区坐标'; valid = false }
-    } else if (!uploadState.field.points.length || !uploadState.field.files.length) { errors.field = '请上传并解析场区范围文件'; valid = false }
+      const complete = manualFieldPoints.value.length > 0 &&
+        manualFieldPoints.value.every((point) => point.lng !== '' && point.lat !== '' && isTjCoordinateValid({ longitude: point.lng, latitude: point.lat }))
+      if (!complete || !uploadState.field.points.length) fail('field', '请完整录入有效的场区坐标，至少需要3个点')
+    } else if (!uploadState.field.points.length || !uploadState.field.files.length) fail('field', '请上传并解析场区范围文件')
   }
-  if (form.fanLocationSource === 'reference' && !hasReferenceData('fan')) { errors.fan = '该项目目前没有风机点位数据，请手动上传'; valid = false }
+  if (form.fieldAreaSource === 'custom' && uploadState.field.points.some((point) => !isTjCoordinateValid(point))) fail('field', '场区坐标格式有误，请检查经纬度')
+
+  if (form.fanLocationSource === 'reference' && !hasReferenceData('fan')) fail('fan', '该项目目前没有风机点位数据，请手动上传')
   if (form.fanLocationSource === 'custom') {
-    if (!uploadState.fan.points.length || !uploadState.fan.files.length) { errors.fan = '请上传并解析风机点位文件'; valid = false }
-    else if (uploadState.fan.points.some((point) => !isPointInsideCurrentField(point))) { errors.fan = '风机点位不在场区范围内，请检查坐标'; valid = false }
+    if (!uploadState.fan.points.length || !uploadState.fan.files.length) fail('fan', '请上传并解析风机点位文件')
+    else if (uploadState.fan.points.some((point) => !isTjCoordinateValid(point))) fail('fan', '风机点位坐标格式有误，请检查经纬度')
+    else if (uploadState.fan.points.some((point) => !isPointInsideCurrentField(point))) fail('fan', '风机点位不在场区范围内，请检查坐标')
   }
-  if (!isDistributedMode.value && form.boosterLocationSource === 'reference' && !hasReferenceData('booster')) { errors.booster = '该项目目前没有升压站点位数据，请手动上传'; valid = false }
+
+  if (form.fanTypeMode === 'prefer') {
+    const rows = fanTypeRows.filter((row) => row.model || row.power)
+    if (!rows.length) fail('fan', '请至少输入一组有效的风机类型信息')
+    if (rows.some((row) => !row.model || !row.power || !Number.isFinite(Number(row.power)) || Number(row.power) <= 0)) fail('fan', '请完善风机类型和单机容量')
+    const keys = rows.map((row) => `${row.model}|${row.power}`)
+    if (new Set(keys).size !== keys.length) fail('fan', '风机类型信息中存在重复项')
+  }
+
+  if (!isDistributedMode.value && form.boosterLocationSource === 'reference' && !hasReferenceData('booster')) fail('booster', '该项目目前没有升压站点位数据，请手动上传')
   if (!isDistributedMode.value && form.boosterLocationSource === 'custom') {
-    if (!uploadState.booster.points.length) { errors.booster = boosterInputMode.value === 'manual' ? '请完整录入升压站坐标' : '请上传并解析升压站点位文件'; valid = false }
+    if (!uploadState.booster.points.length) fail('booster', boosterInputMode.value === 'manual' ? '请完整录入升压站坐标' : '请上传并解析升压站点位文件')
     else {
+      if (uploadState.booster.points.some((point) => !isTjCoordinateValid(point))) fail('booster', '升压站经纬度坐标格式有误')
       const bestCount = uploadState.booster.points.filter((point) => Number(point.isBest) === 1).length
       const pointKeys = uploadState.booster.points.map((point) => { const value = coordinateFromRecord(point); return value.longitude.toFixed(8) + ',' + value.latitude.toFixed(8) })
-      if (new Set(pointKeys).size !== pointKeys.length) { errors.booster = '升压站点位存在重复，请重新录入'; valid = false }
-      else if (bestCount !== 1) { errors.booster = '请且仅选择一个最优升压站点位'; valid = false }
-      else if (uploadState.booster.points.some((point) => !isBoosterWithinField(point))) { errors.booster = '升压站点位距离场区中心超过 20 公里'; valid = false }
-      if (boosterInputMode.value === 'upload' && !uploadState.booster.files.length) { errors.booster = '请重新上传升压站文件'; valid = false }
+      if (new Set(pointKeys).size !== pointKeys.length) fail('booster', '升压站点位存在重复情况，请重新录入')
+      else if (bestCount !== 1) fail('booster', '请且仅选择一个最优升压站点位')
+      else if (uploadState.booster.points.some((point) => !isBoosterWithinField(point))) fail('booster', '升压站点位距离场区中心超过20公里')
+      if (boosterInputMode.value === 'upload' && !uploadState.booster.files.length) fail('booster', '请重新上传升压站文件')
     }
   }
-  if (form.hubType === 1 && (!form.preferHubHeight || Number(form.preferHubHeight) < 115)) { submitError.value = '指定轮毂高度不能低于115m'; valid = false }
+
+  if (![0, 1].includes(Number(form.hubType))) fail(null, '请选择轮毂高度类型')
+  if (!form.preferHubHeight || !Number.isFinite(Number(form.preferHubHeight))) fail(null, '请选择轮毂高度')
+  else if (Number(form.hubType) === 1 && Number(form.preferHubHeight) < 115) fail(null, '指定轮毂高度不能低于115m')
+
   return valid
 }
 

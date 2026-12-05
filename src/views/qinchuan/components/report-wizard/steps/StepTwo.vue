@@ -255,14 +255,193 @@ function resolveSendOutUnitPrice() {
 }
 
 // ---------------- 校验 ----------------
-function validateForm() {
-  errors.substationRatedVoltage = ''
+function parseFileList(value) {
+  if (Array.isArray(value)) return value
+  if (typeof value !== 'string' || !value.trim()) return []
+  try {
+    const parsed = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function parseStructuredValue(value) {
+  if (value == null || value === '') return []
+  if (Array.isArray(value) || (typeof value === 'object' && value)) return value
+  if (typeof value === 'string') {
+    try { return JSON.parse(value) } catch { return [] }
+  }
+  return []
+}
+
+function hasUploadedFiles(value) {
+  const files = parseFileList(value)
+  const isReady = (file) => {
+    if (typeof file === 'string') return Boolean(file.trim())
+    if (!file || file.errorMessage || file.msg || file.isPassed === 'false') return false
+    if (Array.isArray(file.files)) return file.files.length > 0 && file.files.every(isReady)
+    return Boolean(file.filePath || file.obsPath || file.url || file.path)
+  }
+  return files.length > 0 && files.every(isReady)
+}
+
+function validateFileChoice(flag, fileValue, label) {
+  if (![0, 1].includes(Number(flag))) return `请选择${label}是否有相关数据`
+  if (Number(flag) === 1 && !hasUploadedFiles(fileValue)) return `已选择有${label}，请确认文件已完整上传`
+  return ''
+}
+
+async function validateForm() {
   submitError.value = ''
+  errors.substationRatedVoltage = ''
   if (!form.substationRatedVoltage) {
-    errors.substationRatedVoltage = '请选择拟接入电压等级'
-    submitError.value = '请先完善页面中标红的必填项，再进入下一步'
+    errors.substationRatedVoltage = '请选择拟接入变电站额定电压'
+    submitError.value = errors.substationRatedVoltage
     return false
   }
+
+  const fileChecks = [
+    ['isAnemometerTowerData', 'anemometerTowerFile', '测风塔数据'],
+    ['isGeologicalSurveyReport', 'geologicalReportFile', '地质勘查报告'],
+    ['isTopographicMap', 'topographicMapFile', '地形图'],
+    ['isSystemReport', 'systemReportFile', '接入系统报告'],
+    ['isWeatherStationData', 'weatherStationFile', '气象站数据'],
+    ['isAvoidAreasData', 'avoidAreasDataJson', '避让区域数据'],
+    ['isCanDeployableAreaData', 'canDeployableAreaDataJson', '可布机区域数据'],
+    ['isEiaReport', 'eiaReportFile', '环评报告'],
+    ['isWaterConservationReport', 'waterConservationReportFile', '水保报告'],
+    ['isMesoscaleFile', 'mesoscalePointFile', '中尺度数据'],
+  ]
+  for (const [flagKey, fileKey, label] of fileChecks) {
+    const error = validateFileChoice(form[flagKey], form[fileKey], label)
+    if (error) {
+      submitError.value = error
+      return false
+    }
+  }
+
+  if (Number(form.isGeologicalSurveyReport) === 1 && ![0, 1].includes(Number(form.geologicalReportType))) {
+    submitError.value = '请选择地质勘查报告是否属于本场区'
+    return false
+  }
+
+  // TJ：接入变电站经纬度允许同时为空；只填写其中一个或坐标超出有效范围时拦截。
+  const lng = form.accessSubstationLng ?? form.accessSubstationLongitude
+  const lat = form.accessSubstationLat ?? form.accessSubstationLatitude
+  if ((lng !== '' && lng != null) !== (lat !== '' && lat != null)) {
+    submitError.value = '请同时录入拟接入变电站经度和纬度'
+    return false
+  }
+  if (lng !== '' && lng != null && lat !== '' && lat != null) {
+    const longitude = Number(lng)
+    const latitude = Number(lat)
+    const validLng = Number.isFinite(longitude) &&
+      ((longitude >= 73.33 && longitude <= 135.05) || (longitude >= 20727653.648 && longitude <= 45503314.048))
+    const validLat = Number.isFinite(latitude) &&
+      ((latitude >= 3.51 && latitude <= 53.33) || (latitude >= 453351.689 && latitude <= 5935831.83))
+    if (!validLng || !validLat) {
+      submitError.value = '拟接入变电站经纬度格式错误，请检查坐标'
+      return false
+    }
+  }
+
+  const price = Number(form.sendOutUnitPrice !== '' ? form.sendOutUnitPrice : resolveSendOutUnitPrice())
+  const voltage = Number(form.substationRatedVoltage)
+  const sendOutType = Number(form.sendOutType) || 1
+  const priceRanges = {
+    110: { 1: [80, 130] },
+    220: { 1: [170, 250] },
+    35: { 1: [60, 110], 2: [40, 55] },
+    10: { 1: [13, 18], 2: [30, 45] },
+  }
+  const range = priceRanges[voltage]?.[sendOutType]
+  if (range && (!Number.isFinite(price) || price < range[0] || price > range[1])) {
+    submitError.value = `送出工程单价应在${range[0]}~${range[1]}之间`
+    return false
+  }
+
+  if (Number(form.isMesoscaleFile) === 1) {
+    const speeds = parseStructuredValue(form.eachHeightSpeed)
+    const mesoscalePoint = parseStructuredValue(form.mesoscalePoint)
+    const hasSpeedData = Array.isArray(speeds) ? speeds.length > 0 : Boolean(speeds && typeof speeds === 'object')
+    if (!hasSpeedData || !(Array.isArray(mesoscalePoint) ? mesoscalePoint.length : Object.keys(mesoscalePoint || {}).length)) {
+      submitError.value = '中尺度数据不完整，请补充中尺度点位及各高度风速数据'
+      return false
+    }
+    const regionPoints = parseStructuredValue(props.project?.coordinate || props.project?.regionPoints || props.project?.fieldPoints)
+    const towerPoints = parseStructuredValue(form.cftPointList || props.project?.cftPointList)
+    const normalizedMesoscalePoint = Array.isArray(mesoscalePoint) ? mesoscalePoint[0] : mesoscalePoint
+    if (!regionPoints.length) {
+      submitError.value = '缺少场区坐标数据，无法完成中尺度与场区关系校验'
+      return false
+    }
+    try {
+      const check = await newApi.checkMesoscaleAndWindTowerAndRegion({
+        towerPoints,
+        mesoscalePoint: normalizedMesoscalePoint,
+        regionPoints,
+      })
+      if (check?.code !== 200) {
+        submitError.value = check?.msg || '中尺度、测风塔与场区位置关系校验未通过'
+        return false
+      }
+    } catch (error) {
+      submitError.value = error?.message || '中尺度数据校验失败，请稍后重试'
+      return false
+    }
+  }
+
+  if (Number(form.isAnemometerTowerData) === 1) {
+    const regionPoints = parseStructuredValue(props.project?.coordinate || props.project?.regionPoints || props.project?.fieldPoints)
+    const towerPoints = parseStructuredValue(form.cftPointList || props.project?.cftPointList)
+    if (!props.project?.id || !regionPoints.length || !towerPoints.length) {
+      submitError.value = '测风塔数据或场区坐标不完整，无法完成测风塔位置校验'
+      return false
+    }
+    try {
+      const check = await newApi.checkRadius({
+        capacityMode: 1,
+        currentProjectCapacity: props.project?.currentProjectCapacity || form.currentProjectCapacity,
+        coordinateList: regionPoints,
+        cftPointList: towerPoints,
+        projectId: String(props.project.id),
+      })
+      if (check?.code !== 200) {
+        submitError.value = check?.msg || '测风塔位置校验失败'
+        return false
+      }
+      if (Array.isArray(check.data) && check.data.length) {
+        submitError.value = '存在测风塔位置偏离场区过远，请检查测风塔点位'
+        return false
+      }
+    } catch (error) {
+      submitError.value = error?.message || '测风塔位置校验失败，请稍后重试'
+      return false
+    }
+  }
+
+  if (Number(form.isWeatherStationData) === 1) {
+    const weatherFiles = parseFileList(form.weatherStationFile)
+    for (const file of weatherFiles) {
+      const objectKey = file?.filePath || file?.obsPath || file?.path
+      if (!objectKey) {
+        submitError.value = '气象站文件尚未上传完成'
+        return false
+      }
+      try {
+        const check = await newApi.checkClimateFile({ objectKey })
+        if (check?.code !== 200) {
+          submitError.value = check?.msg || '气象站文件校验未通过'
+          return false
+        }
+      } catch (error) {
+        submitError.value = error?.message || '气象站文件校验失败，请稍后重试'
+        return false
+      }
+    }
+  }
+
   return true
 }
 
@@ -343,7 +522,7 @@ function buildPayload(isDraft) {
 
 // ---------------- 提交 ----------------
 async function submitStep(isDraft) {
-  if (!isDraft && !validateForm()) return
+  if (!isDraft && !(await validateForm())) return
   if (isDraft) {
     errors.substationRatedVoltage = ''
     submitError.value = ''
