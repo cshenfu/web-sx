@@ -32,7 +32,7 @@
             <!-- 在 template 里的 StepOne 加上监听 -->
               <StepOne
                 v-show="currentStep === 0"
-                :create-project-mode="createProjectMode"
+                :create-project-mode="resolvedCreateProjectMode"
                 :initial-project-name="resolvedProjectName"
                 ref="stepOneRef"
                 :project="workingProject"
@@ -46,7 +46,7 @@
               
               <StepTwo
                 v-show="currentStep === 1"
-                :create-project-mode="createProjectMode"
+                :create-project-mode="resolvedCreateProjectMode"
                 :project="workingProject"
                 :ai-report-data="aiReportData"  
                 @prev="currentStep = 0"
@@ -55,7 +55,7 @@
               />
             <StepThree
               v-show="currentStep === 2"
-              :create-project-mode="createProjectMode"
+              :create-project-mode="resolvedCreateProjectMode"
               :project="workingProject"
               @prev="currentStep = 1"
               @save-draft="(data) => handleSaveDraft(2, data)"
@@ -214,7 +214,8 @@ const stepOneRef = ref(null)
 const showFeasibilityWizard = ref(false)
 
 function handleGenerateFeasibilityReport() {
-  const sourceProject = workingProject.value.sourceProjectInfo || workingProject.value.rawProject
+  const sourceProject = workingProject.value.sourceProjectInfo || workingProject.value.rawProject ||
+    (workingProject.value.aiProjectId ? { ...workingProject.value, id: workingProject.value.aiProjectId } : workingProject.value)
   if (!sourceProject?.id) {
     ElMessage.warning('请先选择项目，再生成可研报告')
     return
@@ -379,6 +380,8 @@ const handleProjectSelected = (project) => {
   workingProject.value = {
     ...workingProject.value,
     ...project,
+    sourceProjectInfo: project,
+    rawProject: project,
     // 💡 关键：把第一步选中的项目 id 同步为 sxProjectId
     aiProjectId: project.id,
     sxProjectId: project.sxProjectId ?? project.id ?? workingProject.value.sxProjectId,
