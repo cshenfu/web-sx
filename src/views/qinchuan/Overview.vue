@@ -355,7 +355,8 @@
     <ReportGenerateModal
       :visible="reportModalVisible"
       :project="activeProjectDetail"
-      @close="reportModalVisible = false"
+      :initial-mode="reportModalInitialMode"
+      @close="reportModalVisible = false; reportModalInitialMode = ''"
       @confirm="handleReportConfirm"
       @add-report="reportModalVisible = false"
       @generate-competitive="handleOpenCompetitivePanel"
@@ -703,6 +704,7 @@ const listExpanded = ref(false)
 const activeAreaId = ref(null)
 const activeProjectDetail = ref({})
 const reportModalVisible = ref(false)
+const reportModalInitialMode = ref('')
 const addReportType = ref('')
 const detailLoading = ref(false)
 const detailPanelTab = ref('main')
@@ -816,6 +818,7 @@ const popoverAltCount = computed(() => {
 
 function handleOpenAddReport(payload = {}) {
   reportModalVisible.value = false
+  reportModalInitialMode.value = ''
   addReportType.value = ''
   if (payload.project) activeProjectDetail.value = { ...(activeProjectDetail.value || {}), ...payload.project }
   generatedReportSubTab.value = payload.subTab || 'FEASIBILITY_STUDY'
@@ -848,8 +851,12 @@ function handleUploadRequest(payload = {}) {
 }
 
 function dispatchCreateReport(payload) {
-  return reportPanels.dispatchCreateReport(payload, activeProjectDetail.value, () => {
+  return reportPanels.dispatchCreateReport(payload, activeProjectDetail.value, (target) => {
     isDetailFullscreen.value = false
+    if (target === 'request') {
+      reportModalInitialMode.value = 'request'
+      reportModalVisible.value = true
+    }
   })
 }
 
@@ -2924,6 +2931,7 @@ function handleReportConfirm(payload) {
   const project = payload?.project || activeProjectDetail.value
   if (project) activeProjectDetail.value = { ...activeProjectDetail.value, ...project }
   reportModalVisible.value = false
+  reportModalInitialMode.value = ''
 
   // 每次从报告类型弹窗进入时显式设置模式和标题，避免沿用上一次向导状态。
   if (option?.key === 'proposal') {

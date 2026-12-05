@@ -53,6 +53,9 @@
         <button type="button" class="footer-btn" @click="handleAddReport">
           添加项目报告
         </button>
+        <button type="button" class="footer-btn" @click="openRequestForm">
+          添加请示文件
+        </button>
       </footer>
     </div>
   </div>
@@ -296,6 +299,7 @@ import { pageReport } from '@/api/modules/aiProject' // 引入接口
 const props = defineProps({
   visible: { type: Boolean, default: false },
   project: { type: Object, default: () => null },
+  initialMode: { type: String, default: '' },
 })
 
 const emit = defineEmits(['close', 'add-report', 'confirm', 'generate-request', 'generate-competitive', 'open-add-report'])
@@ -366,7 +370,7 @@ watch(
   (value) => {
     if (value) {
       selectedKey.value = ''
-      requestFormVisible.value = false
+      requestFormVisible.value = props.initialMode === 'request'
       selectedKeys.value = []
       requestUnits.value = {}
       contactName.value = props.project?.contactName || props.project?.managerName || ''
