@@ -127,7 +127,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
 
@@ -347,10 +347,13 @@ function openSetting(type) {
   showSettingPanel.value = true
 }
 
-function handleSettingSave(data) {
+async function handleSettingSave(data) {
   console.log('[setting] 保存:', data)
   ElMessage.success('设置已保存（接口待接）')
   showSettingPanel.value = false
+  await nextTick()
+  await materialTabRef.value?.loadFiles?.()
+  await loadNecessaryFiles()
 }
 
 async function handleUpload(item) {
@@ -368,10 +371,14 @@ async function handleUpload(item) {
   showUploadDialog.value = true
 }
 
-function handleUploadSaved() {
+async function handleUploadSaved() {
   showUploadDialog.value = false
-  materialTabRef.value?.loadFiles()
-  loadNecessaryFiles()
+  if (activeTab.value === 'material' || activeTab.value === 'invest-material') {
+    await materialTabRef.value?.loadFiles?.()
+  } else if (activeTab.value === 'meeting') {
+    await meetingTabRef.value?.loadMeeting?.()
+  }
+  await loadNecessaryFiles()
 }
 
 function handleFileDeleted() {
