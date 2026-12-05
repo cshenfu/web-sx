@@ -37,7 +37,7 @@
         <p v-if="errors.projectName" class="field-error">{{ errors.projectName }}</p>
       </div>
 
-      <div v-if="!isDistributedMode" class="form-item">
+      <div v-if="isProposalMode || !isDistributedMode" class="form-item">
         <label class="form-label required">项目总规划装机容量</label>
         <div class="input-with-suffix">
           <input v-model="form.totalProjectCapacity" class="text-input" inputmode="decimal" placeholder="请输入总装机容量" @blur="normalizeNumber('totalProjectCapacity')" />
@@ -106,6 +106,8 @@
           <div v-else class="reference-empty">该项目目前没有场区范围数据，请选择“自定义”手动上传</div>
         </div>
         <div v-else class="upload-wrap custom-location-wrap">
+          <p v-if="isProposalMode" class="form-tip">支持 xlsx、kmz、kml、ovkml 格式；xlsx 请使用平台场区坐标模板。</p>
+          <p v-if="isProposalMode" class="form-tip"><a href="javascript:;" @click.prevent="downloadTemplate(templatePath.point)">下载场区坐标模板.xlsx</a></p>
           <RadioOptionGroup v-model="fieldInputMode" :options="fieldInputModeOptions" name="fieldInputMode" />
           <div v-if="fieldInputMode === 'upload'" class="custom-upload-panel">
             <Upload ref="fieldUploadRef" fileTypes="xlsx,kml,kmz,ovkml" :maxCount="1" :fileSize="5" fileSizeMessage="每个文件最大限制为5M" fileTypeMessage="请上传 xlsx、kml、kmz 或 ovkml 文件" :isImmediatelyUpload="false" :disabled="processing.field" @upFileList="(file) => handleCustomFileUpload('field', file)" @deleteFile="() => clearCustomUpload('field')">
@@ -163,6 +165,7 @@
           <RadioOptionGroup v-model="form.isMesoscaleFile" :options="mesoscaleOptions" name="isMesoscaleFile" @update:modelValue="handleMesoscaleModeChange" />
           <div v-if="form.isMesoscaleFile === 1" class="mesoscale-upload-panel">
             <MesoscaleTip />
+            <p class="form-tip">请按照模板数据格式上传一个 TXT 文件。<a href="javascript:;" @click.prevent="downloadTemplate(templatePath.windMesoscale)">下载数据模板.txt</a></p>
             <MesoscalePoint ref="mesoscalePointRef" @upMesoscaleFiles="handleMesoscaleFiles" />
           </div>
           <p v-if="errors.mesoscale" class="field-error">{{ errors.mesoscale }}</p>
@@ -251,7 +254,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch, onMounted } from 'vue'
+import { computed, reactive, ref, watch, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import RadioOptionGroup from '@/views/qinchuan/components/shared/RadioOptionGroup.vue'
 import ReferenceBox from '@/views/qinchuan/components/shared/ReferenceBox.vue'
@@ -273,6 +276,7 @@ import MesoscalePoint from '@/components/steps/components/mesoscalePoint/mesosca
 import MesoscaleTip from '@/components/steps/components/MesoscaleTip.vue'
 import { generateWindProfile } from '@/utils/generateWind.js'
 import { getCustomer } from '@/api/modules/base.js'
+import { templatePath } from '@/assets/js/static.js'
 
 const props = defineProps({
   createProjectMode: { type: Number, default: PACKAGE_TYPE.default },
@@ -500,6 +504,19 @@ function referenceRows(kind) {
   data.files.forEach((file) => { rows.push({ label: '引用文件', value: fileLabel(file) }) })
   return rows.length ? rows : [{ label: '引用数据', value: '暂无数据' }]
 }
+function downloadTemplate(url) {
+  if (url) window.open(url, '_blank')
+}
+
+function parseMesoscaleValue(value) {
+  if (value == null || value === '') return null
+  if (typeof value === 'object') return value
+  if (typeof value === 'string') {
+    try { return JSON.parse(value) } catch { return null }
+  }
+  return null
+}
+
 function handleMesoscaleModeChange(value) {
   const enabled = Number(value) === 1
   form.isMesoscaleFile = enabled ? 1 : 0
@@ -1440,6 +1457,17 @@ onMounted(() => {
   if (isProposalMode.value) {
     ensureProposalObsPath()
     loadProposalCompanyProfile()
+    const source = props.project?.rawProject || props.project || {}
+    const savedMesoscaleFile = parseMesoscaleValue(source.mesoscaleFilePath)
+    const savedMesoscalePoint = parseMesoscaleValue(source.mesoscalePoint)
+    const savedHeightSpeed = parseMesoscaleValue(source.eachHeightSpeed)
+    if (savedMesoscaleFile) mesoscaleFiles.value = Array.isArray(savedMesoscaleFile) ? savedMesoscaleFile : [savedMesoscaleFile]
+    if (savedMesoscalePoint) mesoscalePoints.value = Array.isArray(savedMesoscalePoint) ? savedMesoscalePoint : [savedMesoscalePoint]
+    nextTick(() => {
+      if (mesoscaleFiles.value.length) mesoscalePointRef.value?.recordData?.(mesoscaleFiles.value)
+      if (mesoscalePoints.value.length) mesoscalePointRef.value?.recordPointList?.(mesoscalePoints.value)
+      if (savedHeightSpeed) mesoscalePointRef.value?.setData?.(savedHeightSpeed)
+    })
   }
   if (props.project?.id) {
     hasSelectedProject.value = true
