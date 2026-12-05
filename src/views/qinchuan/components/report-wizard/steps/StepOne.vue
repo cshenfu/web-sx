@@ -445,7 +445,7 @@ const isBaseMode = computed(() => props.createProjectMode === PACKAGE_TYPE.baseD
 
 const referenceData = computed(() => {
   const project = props.project || {}
-  const source = project.rawProject || project
+  const source = project.rawProject || project.aiProjectData?.rawProject || project.aiProjectData || project
   return {
     field: { points: toArray(source.coordinate || source.fieldArea), files: findProjectFiles(source, 'field'), polygons: [] },
     fan: { points: toArray(source.windTurbinePoints || source.devicePoints), files: findProjectFiles(source, 'fan'), polygons: toArray(source.devicePointsPlane) },
