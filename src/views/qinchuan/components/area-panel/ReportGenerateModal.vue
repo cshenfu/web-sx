@@ -583,11 +583,6 @@ async function handleStartGeneration() {
     return
   }
 
-  if (!selectedReportId.value) {
-    ElMessage.warning('请选择引用的项目报告')
-    return
-  }
-
   loading.value = true
 
   try {
