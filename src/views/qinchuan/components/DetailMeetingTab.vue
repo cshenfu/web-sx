@@ -58,6 +58,15 @@
             >
               {{ group.fileName }}
             </span>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              :loading="downloadingFilePath === group.filePath"
+              @click.stop="handleDownload(group)"
+            >
+              下载
+            </el-button>
             <el-icon class="file-delete" title="删除" @click="handleRemoveFile(group, step)">
               <Delete />
             </el-icon>
@@ -102,6 +111,7 @@ import { ref, watch } from 'vue'
 import { CircleCheckFilled, CircleClose, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as fileApi from '@/api/modules/projectFile'
+import { useOssUpload } from '@/components/ossClient/index'
 
 const props = defineProps({
   project: { type: Object, default: null },
@@ -113,6 +123,8 @@ const emit = defineEmits(['action', 'deleted'])
 
 const loading = ref(false)
 const steps = ref([])
+const downloadingFilePath = ref('')
+const ossUpload = useOssUpload()
 
 // ========================================================
 // 操作按钮配置 (已按效果图更新 IDM)
@@ -349,8 +361,35 @@ function handleTitleClick(step) {
   handleDownload(step.fileGroups[0])
 }
 
-function handleDownload(group) {
-  ElMessage.info(`下载：${group.fileName}`)
+async function handleDownload(group) {
+  if (!group?.filePath) {
+    ElMessage.warning('文件路径为空，无法下载')
+    return
+  }
+  if (downloadingFilePath.value) return
+
+  downloadingFilePath.value = group.filePath
+  try {
+    const url = await ossUpload.getFileUrl(group.filePath)
+    if (!url) throw new Error('获取下载地址失败')
+
+    const response = await fetch(url)
+    if (!response.ok) throw new Error('文件下载失败')
+    const blob = await response.blob()
+    const blobUrl = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = blobUrl
+    link.download = group.fileName || '文件'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
+  } catch (err) {
+    console.error('[meeting] 文件下载失败:', err)
+    ElMessage.error(err?.message || '文件下载失败')
+  } finally {
+    downloadingFilePath.value = ''
+  }
 }
 
 async function handleRemoveFile(group, step) {
