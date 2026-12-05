@@ -623,7 +623,10 @@ function handleHubTypeChange(value) {
 async function loadFanDeviceSettings(deviceNames = '') {
   fanDeviceLoading.value = true
   try {
-    const params = { itemType: Number(props.createProjectMode) || 1 }
+    // 项目建议书在所有入口下都固定使用 TJ 约定的 itemType=3，
+    // 避免从项目报告列表进入时沿用集中式可研的 itemType=1。
+    const itemType = isProposalMode.value ? PACKAGE_TYPE.proposal : (Number(props.createProjectMode) || 1)
+    const params = { itemType }
     if (deviceNames) params.deviceNames = deviceNames
     const response = await getDeviceSetting(params)
     if (Number(response?.code) === 200) {
@@ -639,6 +642,15 @@ async function loadFanDeviceSettings(deviceNames = '') {
   } finally {
     fanDeviceLoading.value = false
   }
+}
+
+function refreshSelectedUserFanDevices() {
+  // 与 TJ fanClassify 一致：把当前已选择的“我的机型库”机型名称逗号拼接后传给 deviceNames，
+  // 多行选择时不能只传当前行，否则接口返回列表会丢掉其他行已选机型。
+  const deviceNames = fanTypeRows
+    .filter(row => String(row.source) === '2' && String(row.model || '').trim())
+    .map(row => String(row.model).trim())
+  return loadFanDeviceSettings(deviceNames.join(','))
 }
 async function loadSimpleCapacityList() {
   try {
@@ -661,12 +673,12 @@ async function handleFanTypeModeChange(value) {
 function handleFanSourceChange(row) {
   row.model = ''
   row.power = ''
-  if (row.source === '2') loadFanDeviceSettings()
+  refreshSelectedUserFanDevices()
 }
 function handleUserFanChange(row) {
   const device = userDeviceList.value.find(item => String(item.name) === String(row.model))
   row.power = device?.capacity == null ? '' : String(device.capacity)
-  if (row.model) loadFanDeviceSettings(row.model)
+  refreshSelectedUserFanDevices()
 }
 function addFanTypeRow() { fanTypeRows.push({ id: nextFanTypeId++, model: '', power: '', source: '1' }) }
 function removeFanTypeRow(index) { if (fanTypeRows.length > 1) fanTypeRows.splice(index, 1) }
@@ -1326,7 +1338,13 @@ const hasFieldData = computed(() => getSelectedFieldPoints().length > 0)
 
 function serialize(value) { return JSON.stringify(Array.isArray(value) ? value : value || []) }
 function normalizeItemType() { const mode = Number(props.createProjectMode); if (Number.isFinite(mode) && mode > 0) return mode; return props.project?.itemType === 'FD' ? 1 : 2 }
-function buildPreferDeviceCodes() { if (form.fanTypeMode === 'auto') return ''; return fanTypeRows.filter((row) => row.model || row.power).map((row) => `${row.model},${row.power},${row.source}`).join(';') }
+function buildPreferDeviceCodes() {
+  if (form.fanTypeMode === 'auto') return ''
+  return fanTypeRows
+    .filter(row => String(row.model || '').trim() && row.power !== '' && row.power !== null && row.power !== undefined)
+    .map(row => `${String(row.model).trim()},${Number(row.power)},${Number(row.source) || 1}`)
+    .join(';')
+}
 function toProjectId(value) { if (value === '' || value === null || value === undefined) return 0; const id = Number(value); return Number.isFinite(id) ? id : 0 }
 
 function buildPayload(isDraft) {

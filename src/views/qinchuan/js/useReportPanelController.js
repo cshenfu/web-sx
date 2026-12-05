@@ -6,7 +6,7 @@ import { ref } from 'vue'
  * 不再分别维护报告面板的开关和参数拼装。
  */
 const REPORT_CONFIG = {
-  PROJECT_PROPOSAL: { packageType: 'default', maxStep: 1, title: '一键生成项目建议书' },
+  PROJECT_PROPOSAL: { packageType: 'proposal', maxStep: 1, title: '一键生成项目建议书' },
   FEASIBILITY_STUDY: { packageType: 'default', maxStep: 2, title: '一键生成风电场可行性研究报告' },
   COMPETITIVE_ALLOCATION: { packageType: 'default', maxStep: 2, title: '一键生成竞配申报报告' },
   REQUEST: { packageType: 'default', maxStep: 2, title: '一键生成请示文件' },
