@@ -283,7 +283,6 @@ function buildParams(isDraft) {
   if (isProposal && !projectId) throw new Error('未获取到项目建议书第一步保存后的项目ID')
   // 项目建议书第二步沿用 TJ 的 step3 保存结构：项目 ID 与投资参数平铺提交。
   const params = { itemType: isProposal ? 3 : projectMode, projectId, ...(isProposal ? { id: projectId } : {}) }
-  if (isProposal) params.isDraft = Boolean(isDraft)
 
   const list = editTableRef.value?.dataList || visibleSource.value
   list.forEach((ele) => {
@@ -313,7 +312,7 @@ async function submitStep(isDraft) {
     const params = buildParams(isDraft)
     // type：草稿 0，提交 1
     const response = props.reportType === 'PROJECT_PROPOSAL'
-      ? await saveProposalStep3(params)
+      ? await saveProposalStep3(isDraft ? 0 : 1, params)
       : await submitThreeStepParam(isDraft ? 0 : 1, params)
     if (response?.code !== undefined && response.code !== 200) {
       throw new Error(response.msg || '项目保存失败')
