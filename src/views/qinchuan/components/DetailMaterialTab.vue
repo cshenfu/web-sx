@@ -251,6 +251,9 @@ async function handleFeasibilityFileChange(event) {
 
   feasibilityUploading.value = true
   try {
+    const projectStage = await fileApi.getProjectStageCode(props.stageCode)
+    if (!projectStage) throw new Error('当前项目阶段暂未接入支持性文件接口')
+
     // 第一步：上传至 OSS，获取文件路径
     const uploadResult = await ossUpload.uploadFile(file, '', { projectId: props.project.id })
     const filePath = uploadResult?.obsPath || ''
@@ -261,6 +264,7 @@ async function handleFeasibilityFileChange(event) {
     // 第二步：创建/更新必要支持文件记录。可研报告不调用 fileParse。
     const payload = {
       aiProjectId: props.project.id,
+      projectStage,
       firstBusinessTitle: props.fileCode,
       secondaryBusinessTitle: feasibilityReportRecord.value?.secondaryBusinessTitle || '',
       fileTypeTag: '可研报告',
@@ -409,8 +413,14 @@ async function loadFiles() {
   }
   loading.value = true
   try {
+    const projectStage = await fileApi.getProjectStageCode(props.stageCode)
+    if (!projectStage) {
+      fileList.value = []
+      return
+    }
     const res = await fileApi.getFileListByProjectid({
       aiProjectId: props.project.id,
+      projectStage,
       firstBusinessTitle: props.fileCode,
     })
     fileList.value = (res?.data || []).map(normalizeRecord)
@@ -491,9 +501,12 @@ async function handleDelete(item) {
   } catch { return }
 
   try {
+    const projectStage = await fileApi.getProjectStageCode(props.stageCode)
+    if (!projectStage) throw new Error('当前项目阶段暂未接入支持性文件接口')
     await fileApi.updateFile({
       id: record.id,
       aiProjectId: record.aiProjectId ?? props.project?.id,
+      projectStage,
       firstBusinessTitle: record.firstBusinessTitle || props.fileCode,
       secondaryBusinessTitle: record.secondaryBusinessTitle || '',
       fileTypeTag: record.fileTypeTag,
