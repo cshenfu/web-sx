@@ -109,6 +109,15 @@ export function useReportPanelController(packageType) {
         maxStep: 2,
       })
     }
+    if (subTab === 'WIND_RESOURCE_ASSESSMENT') {
+      // 风资源评估报告使用独立的一步式 AI 找风资源流程。
+      beforeOpen?.('wizard')
+      return openWizard('AUTO_WIND_RESOURCE', project, {
+        packageType: 'auto',
+        title: 'AI 找风资源',
+        maxStep: 0,
+      })
+    }
     if (subTab === 'PROJECT_INITIATION') {
       beforeOpen?.('generate')
       return openGenerateFromReportTab(payload, stage === 'INVESTMENT_DECISION'

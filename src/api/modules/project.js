@@ -1,4 +1,4 @@
-import { publicService4,publicService5 } from '@/api/base';
+import { publicService3, publicService4, publicService5 } from '@/api/base';
 
 // ==============================layer=====================================
 
@@ -48,7 +48,7 @@ export async function submitThreeStepParam(type, data) {
 
 // 项目建议书第二步：获取投资参数、保存投资参数（与 TJ 项目建议书流程一致）
 export async function getProposalStep3DefaultParam(projectId) {
-    return await publicService5.get('/web/project/detail/step3-default-param_v2/' + projectId + '/3');
+    return await publicService3.get('/web/project/detail/step3-default-param_v2/' + projectId + '/3');
 }
 
 export async function saveProposalStep3(data) {
@@ -57,7 +57,7 @@ export async function saveProposalStep3(data) {
 
 
 export async function getThreeStepDynamicParam(projectType, projectId) {
-    return await publicService5.get('/web/project/detail/step3-default-param_v2/' + projectId + '/' + projectType);
+    return await publicService3.get('/web/project/detail/step3-default-param_v2/' + projectId + '/' + projectType);
 }
 
 
