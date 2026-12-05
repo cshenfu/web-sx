@@ -143,8 +143,11 @@ async function loadData() {
   if (!props.project?.id || !props.fileCode) return
   loading.value = true
   try {
-    const projectStage = await fileApi.getProjectStageCode(props.stageCode)
-    if (!projectStage) {
+    const shouldSendProjectStage = fileApi.shouldSendProjectStage(props.stageCode, props.fileCode)
+    const projectStage = shouldSendProjectStage
+      ? await fileApi.getProjectStageCode(props.stageCode)
+      : ''
+    if (shouldSendProjectStage && !projectStage) {
       requiredList.value = []
       otherList.value = []
       allOptions.value = []
@@ -153,7 +156,7 @@ async function loadData() {
     // 1. 已配置记录
     const res = await fileApi.getFileListByProjectid({
       aiProjectId: props.project.id,
-      projectStage,
+      ...(projectStage ? { projectStage } : {}),
       firstBusinessTitle: props.fileCode,
     })
     const records = res?.data || []
@@ -215,15 +218,18 @@ async function confirmAdd(val) {
   const isRequired = addingType.value === 'required'
 
   // 只传必填字段，不传 fileUrlList / recognitionContent
-  const projectStage = await fileApi.getProjectStageCode(props.stageCode)
-  if (!projectStage) {
+  const shouldSendProjectStage = fileApi.shouldSendProjectStage(props.stageCode, props.fileCode)
+  const projectStage = shouldSendProjectStage
+    ? await fileApi.getProjectStageCode(props.stageCode)
+    : ''
+  if (shouldSendProjectStage && !projectStage) {
     ElMessage.warning('当前项目阶段暂未接入支持性文件接口')
     return
   }
 
   const payload = {
     aiProjectId: props.project.id,
-    projectStage,
+    ...(projectStage ? { projectStage } : {}),
     firstBusinessTitle: props.fileCode,
     secondaryBusinessTitle: '',
     fileTypeTag: opt.name,
