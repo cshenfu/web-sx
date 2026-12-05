@@ -699,9 +699,38 @@ function handleReportPanelSuccess(payload = {}) {
 }
 
 function handleOpenConfirm(id) { reportPanels.openConfirm(id) }
+// 报告生成前补齐 AI 项目详情。简版阶段面板原先只传地图列表对象，
+ // 该对象通常没有报告向导所需的 aiProjectId / 关联信息。
+async function resolveReportProject(project) {
+  if (!project?.id) return project || null
+  let ai = project.rawAiData || null
+  if (!ai) {
+    try {
+      const res = await api.getAiProjectData(project.id)
+      if (res?.code === 200 && res.data && typeof res.data === 'object') ai = res.data
+    } catch (err) {
+      console.warn('[site-map] 报告生成前加载 AI 项目详情失败:', err)
+    }
+  }
+  return {
+    ...project,
+    aiProjectId: ai?.aiProjectId ?? project.aiProjectId ?? project.id,
+    relationId: ai?.relationId ?? project.relationId,
+    reportProjectId: ai?.reportProjectId ?? project.reportProjectId,
+    mainInfo: buildMainInfoFromAi(ai || {}),
+    stageTimeList: ai?.stageTimeList || project.stageTimeList || [],
+    rawAiData: ai,
+  }
+}
+
 // 报告/函件生成 —— header 按钮 emit 过来
-function handleGenerateReportFromHeader(proj) {
-  if (proj) selectedProject.value = proj
+async function handleGenerateReportFromHeader(proj) {
+  const target = proj || selectedProject.value
+  if (!target?.id) {
+    ElMessage.warning('请先选择项目，再生成报告')
+    return
+  }
+  selectedProject.value = await resolveReportProject(target)
   reportModalInitialMode.value = ''
   showGenerateModal.value = true
 }
@@ -1120,8 +1149,12 @@ async function openSiteMapDetailPanel(project, tab = 'main') {
   showProjectDrawer.value = false
   const p = allMapProjects.value.find(item => item.id === project.id) || project
   await onProjectClick(p.id)
-  
-  selectedProject.value = p
+
+  // 阶段操作面板也使用完整 AI 项目数据，确保报告生成接口拿到 aiProjectId。
+  selectedProject.value = await resolveReportProject({
+    ...(selectedProject.value || {}),
+    ...p,
+  })
   // 简版面板使用自己的 tab key（material / meeting），不能套用全量面板映射。
   const validTabs = ['main', 'support', 'material', 'meeting', 'invest-material', 'request-file', 'project-proposal', 'competitive-allocation']
   detailPanelTab.value = validTabs.includes(tab) ? tab : 'main'
@@ -2330,7 +2363,7 @@ async function handleWizardSubmit(payload) {
       return
     }
     ElMessage.success('后评价报告任务创建成功')
-    reportPanels.closeWizard()
+    closeWizard()
     detailRefreshKey.value++
     return
   }
@@ -2342,7 +2375,7 @@ async function handleWizardSubmit(payload) {
       return
     }
     ElMessage.success('风资源项目创建成功')
-    reportPanels.closeWizard()
+    closeWizard()
     detailRefreshKey.value++
     return
   }
@@ -2410,7 +2443,7 @@ async function handleWizardSubmit(payload) {
     ElMessage.success('项目建议书生成成功')
     generatedReportSubTab.value = 'PROJECT_PROPOSAL'
     detailPanelTab.value = 'report'
-    reportPanels.closeWizard()
+    closeWizard()
     detailRefreshKey.value++
     return
   }
