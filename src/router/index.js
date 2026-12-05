@@ -10,20 +10,6 @@ const routes = [
     meta: { title: '登录', public: true }
   },
 
-  // 测风塔分析（从风资源评估报告入口进入，使用独立分析流程）
-  {
-    path: '/anemometer/home',
-    name: 'AnemometerAnalysisCreate',
-    component: () => import('@/views/anemometer/CreateProject.vue'),
-    meta: { title: '测风塔分析' }
-  },
-  {
-    path: '/anemometer/project/result',
-    name: 'AnemometerAnalysisResult',
-    component: () => import('@/components/projectManage/anemometerProject/resultProject/ProjectResult.vue'),
-    meta: { title: '测风塔分析结果' }
-  },
-
   // ─────────────────────────────────────────────
   // 秦川智筹
   // ─────────────────────────────────────────────
@@ -32,6 +18,9 @@ const routes = [
     component: MainLayout,
     redirect: '/overview',
     children: [
+      // AI 找风资源沿用秦川智筹主框架，保证顶部 Header 和左侧导航正常显示
+      { path: 'anemometer/home', name: 'AnemometerAnalysisCreate', component: () => import('@/views/anemometer/CreateProject.vue'), meta: { title: 'AI 找风资源', module: 'qinchuan', sidebar: 'qinchuan', key: 'overview' } },
+      { path: 'anemometer/project/result', name: 'AnemometerAnalysisResult', component: () => import('@/components/projectManage/anemometerProject/resultProject/ProjectResult.vue'), meta: { title: '测风塔分析结果', module: 'qinchuan', sidebar: 'qinchuan', key: 'overview' } },
       { path: 'wind-project-detail', name: 'WindProjectDetail', component: () => import('@/views/qinchuan/WindProjectDetail.vue'), meta: { title: '项目详情', module: 'qinchuan' } },
       { path: 'overview', name: 'Overview', component: () => import('@/views/qinchuan/Overview.vue'), meta: { title: '项目总览', module: 'qinchuan', sidebar: 'qinchuan', key: 'overview' } },
       { path: 'site', name: 'SiteSelect', component: () => import('@/views/qinchuan/SiteSelect.vue'), meta: { title: '智能选址', module: 'qinchuan', sidebar: 'qinchuan', key: 'site' } },

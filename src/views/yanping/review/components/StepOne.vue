@@ -131,6 +131,15 @@
       <div v-show="showAdvanced" class="advanced-block">
         <div class="form-item">
           <label class="form-label">倾向风机类型</label>
+          <el-radio-group
+            v-model="fanDeviceSource"
+            class="fan-library-switch"
+            size="small"
+            @change="handleFanSourceChange"
+          >
+            <el-radio-button :label="1">平台库</el-radio-button>
+            <el-radio-button :label="2">个人库</el-radio-button>
+          </el-radio-group>
           <el-select
             v-model="selectedFanDeviceCode"
             class="fan-device-select"
@@ -141,7 +150,7 @@
             reserve-keyword
             :remote-method="searchFanDevices"
             :loading="loadingFanDevices"
-            placeholder="输入风机型号进行模糊搜索"
+            placeholder="请输入风机型号搜索当前库"
             no-match-text="没有找到匹配的风机设备"
             no-data-text="暂无风机设备"
             style="width: 100%; max-width: 360px"
@@ -158,7 +167,7 @@
               {{ loadingFanDevices ? '正在加载…' : '滚动到底部加载更多' }}
             </div>
           </el-select>
-          <p class="form-tip">支持按风机型号搜索，滚动下拉列表可继续加载更多设备。</p>
+          <p class="form-tip">可切换平台库和个人库；支持按风机型号搜索，滚动下拉列表可继续加载更多设备。</p>
           <p v-if="fanDeviceError" class="field-error">{{ fanDeviceError }}</p>
         </div>
 
@@ -411,9 +420,13 @@ const fanDevicePage = ref(1)
 const fanDevicePageSize = 20
 const fanDeviceTotal = ref(0)
 const fanDeviceKeyword = ref('')
-const selectedFanDeviceCode = ref(
-  String(props.project?.preferDeviceCodes || '').split(';').map((item) => item.trim()).find(Boolean) || ''
-)
+const initialFanDeviceCode = String(props.project?.preferDeviceCodes || '')
+  .split(';')
+  .map((item) => item.trim())
+  .find(Boolean) || ''
+// 兼容历史草稿：编码第三段为库来源，1=平台库，2=个人库。
+const fanDeviceSource = ref(Number(initialFanDeviceCode.split(',')[2]) === 2 ? 2 : 1)
+const selectedFanDeviceCode = ref(initialFanDeviceCode)
 let fanSearchTimer = null
 let fanRequestSequence = 0
 let fanDropdownScrollElement = null
@@ -522,7 +535,16 @@ function handleEnergyStorageChange() {
 }
 
 function buildFanDeviceCode(item) {
-  return `${item.deviceModel || ''},${item.ratedPower ?? ''},1`
+  return `${item.deviceModel || ''},${item.ratedPower ?? ''},${fanDeviceSource.value}`
+}
+
+// 切换库时清除旧库的选择，避免界面显示空值但提交仍携带另一库的机型。
+function handleFanSourceChange(source) {
+  fanDeviceSource.value = Number(source) === 2 ? 2 : 1
+  selectedFanDeviceCode.value = ''
+  fanDeviceKeyword.value = ''
+  if (fanSearchTimer) clearTimeout(fanSearchTimer)
+  void fetchFanDevices({ reset: true })
 }
 
 async function fetchFanDevices({ reset = false } = {}) {
@@ -542,7 +564,7 @@ async function fetchFanDevices({ reset = false } = {}) {
   loadingFanDevices.value = true
   try {
     const res = await getwindPowerList({
-      source: 1,
+      source: fanDeviceSource.value,
       pageNo,
       pageSize: fanDevicePageSize,
       deviceModel: fanDeviceKeyword.value.trim()
@@ -1517,6 +1539,8 @@ onMounted(() => {
 .storage-ratio-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #374151; font-size: 13px; }
 .select-input { min-width: 108px; padding: 0 8px; }
 .payment-select, .hub-height-select { width: 190px; }
+.fan-library-switch { display: flex; width: fit-content; margin: 0 0 10px; }
+.fan-library-switch :deep(.el-radio-button__inner) { min-width: 76px; }
 .fan-device-select { width: 100%; max-width: 360px; }
 .fan-device-load-more { padding: 8px 12px; color: #909399; text-align: center; font-size: 12px; }
 .select-input:disabled { cursor: not-allowed; background: #f5f6f8; }

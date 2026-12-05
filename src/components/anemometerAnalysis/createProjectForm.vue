@@ -181,15 +181,11 @@
             </a-form-item>
             <a-form-item class="form-btn-footer" :wrapperCol="{ style: { width: '100%' } }">
                 <a-button
-                    :disabled="disabled"
+                    :disabled="disabled || formLoading"
                     class="next-step"
-                    v-softDog="{
-                        callback: nextThreetStep,
-                        params: 'next',
-                        packageType: PACKAGE_TYPE_TT['anemometer'],
-                    }"
                     type="primary"
-                    >提交</a-button
+                    @click="nextThreetStep('next')"
+                    >{{ formLoading ? '提交中...' : '提交' }}</a-button
                 >
             </a-form-item>
         </a-form>
