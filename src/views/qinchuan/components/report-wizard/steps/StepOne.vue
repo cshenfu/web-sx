@@ -1368,6 +1368,7 @@ function buildProposalPayload(isDraft) {
   const projectProposalReqDTO = {
     itemType: 3,
     step: 1,
+    proposalStep: 1,
     projectAdjustOneStepFlag: true,
     projectAdjustFlag: Boolean(proposalProjectId.value),
     uniqueIdentification: proposalUniqueIdentification.value,
@@ -1439,9 +1440,15 @@ async function submitStep(isDraft) {
   if (form.fieldAreaSource === 'custom' && fieldInputMode.value === 'manual') await syncManualFieldPoints()
   if (!isDistributedMode.value && form.boosterLocationSource === 'custom' && boosterInputMode.value === 'manual') await syncManualBoosterPoints()
 
-  if (!isDraft && !validateForm()) { submitError.value = '请先完善页面中标红的必填项，再进入下一步'; return }
-  if (!isDraft && isProposalMode.value && !(await validateProposalMesoscale())) { submitError.value = errors.mesoscale; return }
-  if (isDraft) clearErrors()
+  if (isProposalMode.value) {
+    if (!validateForm()) { submitError.value = '请先完善页面中标红的必填项'; return }
+    if (!(await validateProposalMesoscale())) { submitError.value = errors.mesoscale; return }
+  } else if (!isDraft && !validateForm()) {
+    submitError.value = '请先完善页面中标红的必填项，再进入下一步'
+    return
+  } else if (isDraft) {
+    clearErrors()
+  }
 
   submitting.value = true
   submitMode.value = isDraft ? 'draft' : 'next'
