@@ -819,7 +819,7 @@ const popoverAltCount = computed(() => {
 function handleOpenAddReport(payload = {}) {
   reportModalVisible.value = false
   reportModalInitialMode.value = ''
-  addReportType.value = ''
+  addReportType.value = payload.subTab === 'REQUEST_DOCUMENT' ? 'REQUEST_DOCUMENT' : ''
   if (payload.project) activeProjectDetail.value = { ...(activeProjectDetail.value || {}), ...payload.project }
   generatedReportSubTab.value = payload.subTab || 'FEASIBILITY_STUDY'
   detailPanelTab.value = 'report'
