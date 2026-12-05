@@ -1466,9 +1466,20 @@ async function submitStep(isDraft) {
   if (form.fieldAreaSource === 'custom' && fieldInputMode.value === 'manual') await syncManualFieldPoints()
   if (!isDistributedMode.value && form.boosterLocationSource === 'custom' && boosterInputMode.value === 'manual') await syncManualBoosterPoints()
 
-  if (!isDraft && !validateForm()) {
-    submitError.value = '请先完善页面中标红的必填项，再进入下一步'
-    return
+  if (!isDraft) {
+    if (!selectedProjectId.value || !selectedReportId.value) {
+      submitError.value = '请先选择项目和已完成的可研报告'
+      return
+    }
+    const selectedCompletedReport = reportList.value.find((item) => String(item.id) === String(selectedReportId.value))
+    if (!selectedCompletedReport) {
+      submitError.value = '当前选择的可研报告尚未确认完成，请刷新报告列表并选择已完成的报告'
+      return
+    }
+    if (!validateForm()) {
+      submitError.value = '请先完善页面中标红的必填项，再进入下一步'
+      return
+    }
   }
   if (isDraft) clearErrors()
 
@@ -1553,6 +1564,14 @@ onMounted(() => {
     form.projectName = props.project.projectName || ''
     form.currentProjectCapacity = props.project.currentProjectCapacity || ''
     emit('project-selected', props.project)
+    if (selectedProjectId.value) {
+      const savedReportId = selectedReportId.value
+      void handleProjectChange(selectedProjectId.value).then(() => {
+        if (savedReportId && reportList.value.some((item) => String(item.id) === String(savedReportId))) {
+          selectedReportId.value = savedReportId
+        }
+      })
+    }
     setTimeout(() => syncMapDataToParent(), 0)
   } else {
     fetchProjects()
