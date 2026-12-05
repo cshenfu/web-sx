@@ -55,14 +55,14 @@
         }
     };
     // 预览报告
-    const wordPreview = (item) => {
-        console.log(item);
-        if (item.data) {
-            sessionStorage.setItem('wordReportObjectKey', item.data || '');
-            window.open(location.origin + '/wordPreview');
-        } else {
+    const wordPreview = async (item) => {
+        if (!item?.data) {
             message.error('暂无生成报告');
+            return;
         }
+        const url = await ossUpload.getFileUrl(item.data);
+        if (url) window.open(url, '_blank', 'noopener');
+        else message.error('获取报告地址失败，请稍后重试');
     };
 </script>
 <style scoped lang="scss">
