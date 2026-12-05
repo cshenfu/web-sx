@@ -599,6 +599,11 @@ function flyToCenter(point) {
 }
 
 
+function resizeMapView() {
+  if (!map) return
+  map.resize()
+}
+
 function zoomMap(direction) {
   if (!map) return
   if (direction > 0) map.zoomIn()
@@ -840,6 +845,7 @@ function drawLineMeasureGraphics(type) {
 defineExpose({
   flyToCenter,
   zoomMap,
+  resizeMapView,
   addPolygonData,
   changeMapMode,
   drawLineMeasureGraphics,
