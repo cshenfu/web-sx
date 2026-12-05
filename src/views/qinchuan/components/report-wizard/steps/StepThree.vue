@@ -234,6 +234,7 @@ function buildParams(isDraft) {
   if (isProposal && !projectId) throw new Error('未获取到项目建议书第一步保存后的项目ID')
   // 项目建议书第二步沿用 TJ 的 step3 保存结构：项目 ID 与投资参数平铺提交。
   const params = { itemType: isProposal ? 3 : projectMode, projectId }
+  if (isProposal) params.isDraft = Boolean(isDraft)
 
   const list = editTableRef.value?.dataList || visibleSource.value
   list.forEach((ele) => {
