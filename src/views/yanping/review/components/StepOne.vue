@@ -349,7 +349,7 @@ async function handleFeasibilityReportUpload(event) {
       remark: '智能评审创建时上传可研报告',
       reportType: 'FEASIBILITY_STUDY',
     })
-    if (Number(response?.code) !== 200 && response?.success !== true) {
+    if (![0, 200].includes(Number(response?.code)) && response?.success !== true) {
       throw new Error(response?.msg || '可研报告记录上传失败')
     }
     ElMessage.success('可研报告上传成功，解析完成后请刷新列表并选择已完成报告')
