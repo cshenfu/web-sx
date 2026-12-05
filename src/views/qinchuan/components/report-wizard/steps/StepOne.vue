@@ -426,7 +426,7 @@ const boosterGeometryOptions = [{ label: '中心点', value: 'point' }, { label:
 const boosterPointCounts = [1, 2]
 const fanLocationOptions = [{ label: '引用项目数据', value: 'reference' }, { label: '自定义', value: 'custom' }, { label: '自动布机', value: 'auto' }]
 const boosterLocationOptions = [{ label: '引用项目数据', value: 'reference' }, { label: '自定义', value: 'custom' }, { label: '自动选址', value: 'auto' }]
-const fanTypeModeOptions = [{ label: '倾向', value: 'prefer' }, { label: '系统自动比选', value: 'auto' }]
+const fanTypeModeOptions = [{ label: '有', value: 'prefer' }, { label: '系统自动比选', value: 'auto' }]
 const hubTypeOptions = [{ label: '倾向', value: 0 }, { label: '指定', value: 1 }]
 const preferHubHeightOptions = [100, 110, 120, 130, 140, 150, 160].map(v => ({ label: `${v}m`, value: v }))
 
@@ -1176,7 +1176,7 @@ function validateForm() {
 
   const total = Number(form.totalProjectCapacity)
   const current = Number(form.currentProjectCapacity)
-  if (!isDistributedMode.value) {
+  if (isProposalMode.value || !isDistributedMode.value) {
     const [min, max] = isBaseMode.value ? [200, 500] : [30, 500]
     if (!Number.isFinite(total)) fail('totalProjectCapacity', '请输入总规划装机容量')
     else if (total < min || total > max) fail('totalProjectCapacity', `总装机容量范围为${min}~${max}MW`)
@@ -1185,7 +1185,7 @@ function validateForm() {
   if (!Number.isFinite(current)) fail('currentProjectCapacity', '请输入本期装机容量')
   else {
     if (current < currentMin || current > currentMax) fail('currentProjectCapacity', `本期装机容量范围为${currentMin}~${currentMax}MW`)
-    if (!isDistributedMode.value && Number.isFinite(total)) {
+    if ((isProposalMode.value || !isDistributedMode.value) && Number.isFinite(total)) {
       if (current > total) fail('currentProjectCapacity', '本期装机容量不能大于总装机容量')
       else if (total - current > 0 && total - current <= 50) fail('currentProjectCapacity', '总规划容量与本期规划容量的差值需为0或大于50MW')
     }
@@ -1211,7 +1211,7 @@ function validateForm() {
     if (fieldInputMode.value === 'manual') {
       const complete = manualFieldPoints.value.length > 0 &&
         manualFieldPoints.value.every((point) => point.lng !== '' && point.lat !== '' && isTjCoordinateValid({ longitude: point.lng, latitude: point.lat }))
-      if (!complete || !uploadState.field.points.length) fail('field', '请完整录入有效的场区坐标，至少需要3个点')
+      if (!complete || !uploadState.field.points.length) fail('field', '请完整录入有效的场区坐标')
     } else if (!uploadState.field.points.length || !uploadState.field.files.length) fail('field', '请上传并解析场区范围文件')
   }
   if (form.fieldAreaSource === 'custom' && uploadState.field.points.some((point) => !isTjCoordinateValid(point))) fail('field', '场区坐标格式有误，请检查经纬度')
