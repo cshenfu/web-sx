@@ -673,7 +673,7 @@ const {
   }
 
 function handleOpenAddReport(payload = {}) {
-  addReportType.value = payload.subTab === 'REQUEST_DOCUMENT' ? 'REQUEST_DOCUMENT' : ''
+  addReportType.value = payload.subTab === 'REQUEST' ? 'REQUEST' : ''
   showGenerateModal.value = false
   reportModalInitialMode.value = ''
   showProjectDrawer.value = false
@@ -1225,7 +1225,7 @@ const PROJECT_REPORT_TYPE_KEYS = new Set([
   'PROJECT_PROPOSAL',
   'WIND_RESOURCE_ASSESSMENT',
   'FEASIBILITY_STUDY',
-  'REQUEST_DOCUMENT',
+  'REQUEST',
   'COMPETITIVE_ALLOCATION',
   'POST_EVALUATION',
 ])
@@ -2460,7 +2460,7 @@ async function handleWizardSubmit(payload) {
 // 请示文件生成后保留弹窗中的多文件预览，不要立即关闭整个生成页面。
 function handleGenerateRequest(payload = {}) {
   console.log('[site-map] 请示文件生成并自动归档完成:', payload)
-  generatedReportSubTab.value = 'REQUEST_DOCUMENT'
+  generatedReportSubTab.value = 'REQUEST'
   detailPanelTab.value = 'report'
   detailRefreshKey.value++
 }
