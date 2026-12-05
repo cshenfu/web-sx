@@ -1,7 +1,7 @@
 <template>
   <div v-if="visible" class="add-report-drawer">
     <header class="drawer-header">
-      <h1>添加报告</h1>
+      <h1>{{ reportType === 'REQUEST_DOCUMENT' ? '添加请示文件' : '添加报告' }}</h1>
       <div class="drawer-actions">
         <button type="button" class="btn-cancel" @click="$emit('close')">取消</button>
         <button type="button" class="btn-save" :disabled="saving" @click="handleSave">
@@ -87,7 +87,7 @@ const reportTypeOptions = [
   { key: 'WIND_RESOURCE_ASSESSMENT', label: '风资源评估' },
   { key: 'COMPETITIVE_ALLOCATION', label: '竞配申请报告' },
   { key: 'POST_EVALUATION', label: '后评价报告' },
-  { key: 'PROJECT_INITIATION', label: '请示文件' },
+  { key: 'REQUEST_DOCUMENT', label: '请示文件' },
 ]
 
 const activeReportTab = ref('FEASIBILITY_STUDY')

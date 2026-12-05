@@ -9,7 +9,7 @@ const REPORT_CONFIG = {
   PROJECT_PROPOSAL: { packageType: 'default', maxStep: 1, title: '一键生成项目建议书' },
   FEASIBILITY_STUDY: { packageType: 'default', maxStep: 2, title: '一键生成风电场可行性研究报告' },
   COMPETITIVE_ALLOCATION: { packageType: 'default', maxStep: 2, title: '一键生成竞配申报报告' },
-  PROJECT_INITIATION: { packageType: 'default', maxStep: 2, title: '一键生成请示文件' },
+  REQUEST_DOCUMENT: { packageType: 'default', maxStep: 2, title: '一键生成请示文件' },
   POST_EVALUATION: { packageType: 'default', maxStep: 2, title: '一键生成后评价报告' },
 }
 
@@ -118,7 +118,7 @@ export function useReportPanelController(packageType) {
         maxStep: 0,
       })
     }
-    if (subTab === 'PROJECT_INITIATION') {
+    if (subTab === 'REQUEST_DOCUMENT') {
       // 请示文件应进入请示文件专属类型选择与生成页面，不走立项报告生成流程。
       beforeOpen?.('request')
       return

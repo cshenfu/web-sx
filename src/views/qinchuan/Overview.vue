@@ -619,7 +619,7 @@ const PROJECT_REPORT_TYPE_KEYS = new Set([
   'PROJECT_PROPOSAL',
   'WIND_RESOURCE_ASSESSMENT',
   'FEASIBILITY_STUDY',
-  'PROJECT_INITIATION',
+  'REQUEST_DOCUMENT',
   'COMPETITIVE_ALLOCATION',
   'POST_EVALUATION',
 ])
@@ -819,7 +819,7 @@ const popoverAltCount = computed(() => {
 function handleOpenAddReport(payload = {}) {
   reportModalVisible.value = false
   reportModalInitialMode.value = ''
-  addReportType.value = ''
+  addReportType.value = payload.subTab === 'REQUEST_DOCUMENT' ? 'REQUEST_DOCUMENT' : ''
   if (payload.project) activeProjectDetail.value = { ...(activeProjectDetail.value || {}), ...payload.project }
   generatedReportSubTab.value = payload.subTab || 'FEASIBILITY_STUDY'
   detailPanelTab.value = 'report'
@@ -831,6 +831,14 @@ function handleOpenAddReport(payload = {}) {
   // 上传抽屉覆盖当前入口面板即可：从通用面板进入就保留通用面板，
   // 从阶段操作面板进入就保留阶段面板，不要在这里强制切换面板类型。
   reportPanels.openAddReport()
+}
+
+function handleGenerateRequest(payload = {}) {
+  // 请示文件生成完成并自动上传后，刷新专属请示文件分类；保留生成预览页面。
+  generatedReportSubTab.value = 'REQUEST_DOCUMENT'
+  detailPanelTab.value = 'report'
+  pendingGeneratedReport.value = null
+  detailRefreshKey.value++
 }
 
 function handleOpenCompetitivePanel(project) {
@@ -846,7 +854,7 @@ function handleUploadRequest(payload = {}) {
     selectedProject.value = resolveMapProject(targetProject)
   }
   reportModalVisible.value = false
-  addReportType.value = 'PROJECT_INITIATION'
+  addReportType.value = 'REQUEST_DOCUMENT'
   reportPanels.openAddReport()
 }
 

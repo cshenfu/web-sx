@@ -376,6 +376,7 @@
       :assign-project="assignTargetProject"
       :reserve-project="selectedProject"
       :report-project="selectedProject"
+      :report-type="addReportType"
       :report-id="confirmReportId"
       :verify-mounted="showVerifyPanelFlag"
       @close-verify="showVerifyPanel = false"
@@ -384,7 +385,7 @@
       @assign-success="onAssignSuccess"
       @update:reserve="showReserveDialog = $event"
       @reserve-saved="onReserveSaved"
-      @close-add-report="showAddReportPanel = false"
+      @close-add-report="showAddReportPanel = false; addReportType = ''"
       @report-success="handleReportPanelSuccess"
       @close-confirm="showConfirmPanel = false"
       @confirm-success="handleConfirmSuccess"
@@ -591,6 +592,7 @@ const SMART_SITE_STAGES = ['PRELIMINARY_SELECTION']
 // 报告与面板状态
 const showGenerateModal = ref(false)
 const reportModalInitialMode = ref('')
+const addReportType = ref('')
 const reportKeyToWizardMode = {
   'feasibility-centralized': PACKAGE_TYPE.default,
   'feasibility-distributed': PACKAGE_TYPE.distributedDefault,
@@ -670,7 +672,8 @@ const {
     })
   }
 
-function handleOpenAddReport() {
+function handleOpenAddReport(payload = {}) {
+  addReportType.value = payload.subTab === 'REQUEST_DOCUMENT' ? 'REQUEST_DOCUMENT' : ''
   showGenerateModal.value = false
   reportModalInitialMode.value = ''
   showProjectDrawer.value = false
@@ -1222,7 +1225,7 @@ const PROJECT_REPORT_TYPE_KEYS = new Set([
   'PROJECT_PROPOSAL',
   'WIND_RESOURCE_ASSESSMENT',
   'FEASIBILITY_STUDY',
-  'PROJECT_INITIATION',
+  'REQUEST_DOCUMENT',
   'COMPETITIVE_ALLOCATION',
   'POST_EVALUATION',
 ])
@@ -2455,8 +2458,11 @@ async function handleWizardSubmit(payload) {
 }
 
 // 请示文件生成后保留弹窗中的多文件预览，不要立即关闭整个生成页面。
-function handleGenerateRequest(payload) {
-  console.log('[site-map] 请示文件生成完成:', payload)
+function handleGenerateRequest(payload = {}) {
+  console.log('[site-map] 请示文件生成并自动归档完成:', payload)
+  generatedReportSubTab.value = 'REQUEST_DOCUMENT'
+  detailPanelTab.value = 'report'
+  detailRefreshKey.value++
 }
 </script>
 
