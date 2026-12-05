@@ -34,6 +34,7 @@ import {
   submitThreeStepParam,
   getThreeStepDynamicParam,
   getProposalStep3DefaultParam,
+  getProposalStep3UserParam,
   saveProposalStep3,
 } from '@/api/modules/project'
 import { PACKAGE_TYPE } from '../../../js/Reportwizardmockdata'
@@ -224,6 +225,31 @@ async function initParam() {
           ele.default = detail[ele.dataIndex] == null ? '系统自动计算' : detail[ele.dataIndex]
         }
       })
+
+      // 与 TJ 一致：项目建议书回显用户已保存的调整值，避免再次进入时丢失。
+      if (isProposal) {
+        try {
+          const userRes = await getProposalStep3UserParam(getProposalProjectId())
+          let saved = userRes?.data
+          if (typeof saved === 'string') {
+            try { saved = JSON.parse(saved) } catch { saved = null }
+          }
+          if (saved && typeof saved === 'object') {
+            if (saved.data && typeof saved.data === 'object') saved = saved.data
+            proposalDataSource.value.forEach((ele) => {
+              if (Object.prototype.hasOwnProperty.call(saved, ele.dataIndex)) {
+                ele.price = saved[ele.dataIndex]
+                if (ele.price == ele.default) ele.price = null
+                if ((ele.dataIndex === 'unitStaticInvestment' || ele.dataIndex === 'investmentEnergyStorageUnits') && !saved[ele.dataIndex]) {
+                  ele.price = ele.default
+                }
+              }
+            })
+          }
+        } catch (echoError) {
+          console.warn('回显项目建议书投资调整值失败:', echoError)
+        }
+      }
     }
   } catch (error) {
     console.error('获取第三步默认值失败:', error)
@@ -256,7 +282,7 @@ function buildParams(isDraft) {
   const projectId = isProposal ? getProposalProjectId() : getProjectId()
   if (isProposal && !projectId) throw new Error('未获取到项目建议书第一步保存后的项目ID')
   // 项目建议书第二步沿用 TJ 的 step3 保存结构：项目 ID 与投资参数平铺提交。
-  const params = { itemType: isProposal ? 3 : projectMode, projectId }
+  const params = { itemType: isProposal ? 3 : projectMode, projectId, ...(isProposal ? { id: projectId } : {}) }
   if (isProposal) params.isDraft = Boolean(isDraft)
 
   const list = editTableRef.value?.dataList || visibleSource.value
@@ -272,7 +298,9 @@ function buildParams(isDraft) {
   })
 
   if (isDraft && !isProposal) params.isDraft = true
-  if (!isProposal) params.obsPath = sessionStorage.getItem('obsFilePath')
+  params.obsPath = isProposal
+    ? (sessionStorage.getItem('proposalObsPath') || sessionStorage.getItem('obsFilePath'))
+    : sessionStorage.getItem('obsFilePath')
   return params
 }
 
@@ -281,9 +309,8 @@ async function submitStep(isDraft) {
   submitMode.value = isDraft ? 'draft' : 'submit'
   submitError.value = ''
 
-  const params = buildParams(isDraft)
-
   try {
+    const params = buildParams(isDraft)
     // type：草稿 0，提交 1
     const response = props.reportType === 'PROJECT_PROPOSAL'
       ? await saveProposalStep3(params)
