@@ -79,7 +79,8 @@ import { getIntelligentReviewReportCalc } from '@/api/modules/report'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
-  projectRow: { type: Object, default: () => ({}) }
+  projectRow: { type: Object, default: () => ({}) },
+  autoDownload: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['close'])
@@ -246,6 +247,10 @@ watch(
         if (mapRef.value?.getMap()) mapRef.value.getMap().resize()
       }, 300)
       await fetchAndRenderReport()
+      if (props.autoDownload && hasGenerated.value) {
+        await nextTick()
+        handleDownload()
+      }
     }
   },
   { immediate: true }
