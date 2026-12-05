@@ -118,7 +118,6 @@
         :project="project"
         :file-code="activeTabConfig.fileCode"
         :secondary-business-title="meetingUploadConfig.subCode"
-        :stage-code="activeTabConfig.stageCode || stage"
         :record="meetingUploadConfig.record"
         @close="showMeetingUpload = false"
         @saved="handleMeetingUploadSaved"
