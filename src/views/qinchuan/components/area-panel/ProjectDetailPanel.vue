@@ -142,6 +142,7 @@
       :project="project"
       :file-code="supportUploadFileCode"
       :secondary-business-title="supportSelectedStageCode"
+      :project-stage="supportUploadProjectStage"
       :record="supportUploadRecord"
       :append-mode="supportUploadAppendMode"
       @close="supportUploadVisible = false"
@@ -225,6 +226,7 @@ const supportCurrentStageNode = ref(null)
 const supportAddDialogVisible = ref(false)
 const supportSelectedDisplayStage = ref('')
 const supportSelectedStageCode = ref('')
+const supportUploadProjectStage = ref('')
 const supportSelectedFileCode = ref('')
 const supportAddStageLocked = ref(false)
 const supportUploadAppendMode = ref(false)
@@ -271,10 +273,15 @@ async function handleSupportStageChange(stageName) {
       const types = Array.isArray(res?.data) ? res.data : Array.isArray(res?.data?.list) ? res.data.list : []
       return { node, types }
     }))
+    const projectStageByNodeId = new Map(await Promise.all(selectedNodes.map(async (node) => [
+      String(node.id),
+      await fileApi.getProjectStageCode(getSupportDisplayStage(node)),
+    ])))
     const allStageTypes = stageTypeGroups.flatMap(({ node, types }) => types.map((item) => ({
       ...item,
       _stageNode: node,
       _stageDisplayName: getSupportDisplayStage(node),
+      _projectStage: projectStageByNodeId.get(String(node.id)) || '',
       fileCode: item.fileCode || item.name || item.detailName,
       fileDesc: item.fileDesc || item.detailName || item.name,
     })))
@@ -296,13 +303,14 @@ async function handleSupportStageChange(stageName) {
         firstStageByFileCode.set(String(type.fileCode), String(type._stageNode?.id || ''))
       }
     })
-    const queryTypes = allStageTypes
+    const queryTypes = allStageTypes.filter((type) => type._projectStage)
     const queried = await Promise.all(queryTypes.map(async (type) => {
       const fileCode = type.fileCode
       const stageCode = String(type._stageNode?.id || '')
       if (!fileCode) return { type, records: [] }
       const res = await fileApi.getFileListByProjectid({
         aiProjectId: props.project.id,
+        projectStage: type._projectStage,
         firstBusinessTitle: fileCode,
         secondaryBusinessTitle: stageCode,
       })
@@ -331,6 +339,7 @@ async function handleSupportStageChange(stageName) {
           id: record.id,
           stage: type._stageDisplayName || requestStage,
           stageCode: String(type._stageNode?.id || ''),
+          projectStage: type._projectStage,
           fileCode: type.fileCode,
           tag: record.fileTypeTag || type.fileDesc || '其他文件',
           name: file.fileName || file.name || '-',
@@ -375,6 +384,7 @@ async function loadSupportDocs() {
 function resetSupportAddSelection() {
   supportSelectedDisplayStage.value = ''
   supportSelectedStageCode.value = ''
+  supportUploadProjectStage.value = ''
   supportSelectedFileCode.value = ''
   supportAddStageLocked.value = false
 }
@@ -402,6 +412,11 @@ async function confirmSupportAddType() {
   supportUploadRecord.value = existingRecords[0] || null
   supportUploadFileCode.value = type.fileCode
   supportSelectedStageCode.value = type._stageCode
+  supportUploadProjectStage.value = type._projectStage || ''
+  if (!supportUploadProjectStage.value) {
+    ElMessage.warning('该项目阶段暂未接入支持性文件接口')
+    return
+  }
   supportUploadTag.value = type.fileDesc || '-'
   supportUploadAppendMode.value = true
   supportAddDialogVisible.value = false
@@ -479,8 +494,11 @@ async function loadReviewInfo() {
   reviewLoading.value = true
   try {
     const queried = await Promise.all(queryStages.map(async (stage) => {
+      const projectStage = await fileApi.getProjectStageCode(stage.stageCode)
+      if (!projectStage) return { key: stage.stageCode, stage: stage.label, date: '', items: [] }
       const res = await fileApi.getFileListByProjectid({
         aiProjectId: projectId,
+        projectStage,
         firstBusinessTitle: stage.fileCode,
       })
       const records = Array.isArray(res?.data)
@@ -535,7 +553,7 @@ async function loadReviewInfo() {
 }
 
 
-function handleSupportFileAction(action, file) {
+async function handleSupportFileAction(action, file) {
   const record = file?.record || {}
   if (action === 'download') {
     const path = file?.filePath
@@ -559,6 +577,11 @@ function handleSupportFileAction(action, file) {
     supportUploadAppendMode.value = false
     supportUploadRecord.value = { ...record }
     supportUploadFileCode.value = file.fileCode || record.firstBusinessTitle || ''
+    supportUploadProjectStage.value = file.projectStage || record.projectStage || await fileApi.getProjectStageCode(file.stage)
+    if (!supportUploadProjectStage.value) {
+      ElMessage.warning('该项目阶段暂未接入支持性文件接口')
+      return
+    }
     supportUploadTag.value = file.tag || record.fileTypeTag || '文件'
     supportUploadVisible.value = true
     return
@@ -578,6 +601,7 @@ function handleSupportFileAction(action, file) {
         await fileApi.updateFile({
           id: record.id,
           aiProjectId: record.aiProjectId ?? props.project?.id,
+          projectStage: file.projectStage || record.projectStage || await fileApi.getProjectStageCode(file.stage),
           firstBusinessTitle: record.firstBusinessTitle || file.fileCode,
           secondaryBusinessTitle: record.secondaryBusinessTitle || '',
           fileTypeTag: record.fileTypeTag,
