@@ -52,6 +52,7 @@ const submitError = ref('')
 const columns = ref([])
 
 const projectMode = props.createProjectMode
+const isProposal = props.reportType === 'PROJECT_PROPOSAL'
 const isDistributed = projectMode === PACKAGE_TYPE.distributedDefault
 
 // 优先取向导里的项目数据，取不到回退 sessionStorage（原组件来源）
@@ -128,10 +129,31 @@ const dataSource = ref([
   r('用地', '耕地占用面积', 'farmlandOccupiedArea', '亩', '系统自动计算', 0, 10000000, { desc: AREA_DESC }),
 ])
 
-// 隐藏的行不显示，也不提交
-const visibleSource = computed(() =>
-  dataSource.value.filter((ele) => ele.show == null || ele.show)
-)
+// TJ 项目建议书专属投资参数。可研报告继续使用上方通用参数表。
+const proposalDataSource = ref([
+  r('投资设置', '项目资金比例', 'fundingRatio', '%', 20, 20, 100, { codeNum: '0000001' }),
+  r('投资设置', '长期贷款利率', 'longLoanRate', '%', 4.9, 0, 20, { codeNum: '000002' }),
+  r('投资设置', '短期贷款利率', 'shortLoanRate', '%', 3.2, 0, 20, { codeNum: '000003' }),
+  r('投资设置', '单位千瓦静态投资(不含储能)', 'unitStaticInvestment', '元/kW', null, 4000, 10000, { isParseInt: true, isShow: true }),
+  r('投资设置', '储能单位静态投资', 'investmentEnergyStorageUnits', '元/kW', null, 700, 1200, { isParseInt: true, show: selfBuildStorage }),
+  r('运维', '定员人数', 'fixNumPerson', '人', 12, 1, 100, { isParseInt: true }),
+  r('运维', '人工工资（不含福利）', 'wages', '人/年', 80000, 50000, 1000000),
+  r('运维', '风机质保期', 'deviceWarranty', '年', 5, 1, 50),
+  r('运维', '材料费（质保期内）', 'warrantyInMaterial', '元/kM', 5, 0, 1000),
+  r('运维', '材料费（质保期外）', 'warrantyOutMaterial', '元/kM', 11, 0, 1000),
+  r('运维', '其他费', 'otherFee', '元/kM', 30, 0, 1000),
+  r('运维', '保险费率', 'safeRate', '%', 0.25, 0, 1),
+  r('运维', '修理费（质保期内）', 'warrantyInFix', '元/kM', 16, 0, 1000),
+  r('运维', '修理费（质保期外）', 'warrantyOutFix', '元/kM', 40, 0, 1000),
+  r('运维', '折旧年限', 'depreciationPeriod', '年', 20, 5, 20),
+  r('运维', '折旧残值', 'depreciationResidual', '%', 5, 0, 5),
+])
+
+// 隐藏的行不显示，也不提交；项目建议书使用 TJ 专属参数表。
+const visibleSource = computed(() => {
+  const source = props.reportType === 'PROJECT_PROPOSAL' ? proposalDataSource.value : dataSource.value
+  return source.filter((ele) => ele.show == null || ele.show)
+})
 
 function computedRowSpan(data, key) {
   const spans = Array(data.length).fill(1)
@@ -190,7 +212,8 @@ async function initParam() {
         : (res.data?.projectDetailRespDTO || {})
       const dynamicList = res.data?.projectCostRespDTOList || res.data?.projectCostList || []
 
-      dataSource.value.forEach((ele) => {
+      const targetSource = isProposal ? proposalDataSource : dataSource
+      targetSource.value.forEach((ele) => {
         const dyn = ele.codeNum && dynamicList.find((item) => item.code == ele.codeNum)
         if (dyn) {
           ele.default = dyn.defaultValue
