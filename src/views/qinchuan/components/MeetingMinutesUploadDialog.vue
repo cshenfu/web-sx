@@ -103,7 +103,6 @@
     fileParse,
     updateFile,
     addFileType,
-    getProjectStageCode,
   } from '@/api/modules/projectFile'
   import { useOssUpload } from '@/components/ossClient/index'
   
@@ -113,7 +112,6 @@
     project: { type: Object, default: null },
     fileCode: { type: String, default: '' },
     secondaryBusinessTitle: { type: String, default: '' },
-    stageCode: { type: String, default: '' },
     record: { type: Object, default: null },
   })
   
@@ -279,12 +277,6 @@ async function handleSave() {
     recognitionContent, // 文件级
   }
 
-  const projectStage = await getProjectStageCode(props.stageCode)
-  if (!projectStage) {
-    ElMessage.warning('当前项目阶段暂未接入支持性文件接口')
-    return
-  }
-
   saving.value = true
   try {
     let res
@@ -292,7 +284,6 @@ async function handleSave() {
       const payload = {
         id: props.record.id,
         aiProjectId: props.project?.id,
-        projectStage,
         firstBusinessTitle: props.record.firstBusinessTitle || props.fileCode,
         secondaryBusinessTitle: props.record.secondaryBusinessTitle || props.secondaryBusinessTitle,
         fileTypeTag: props.record.fileTypeTag || props.tagName,
