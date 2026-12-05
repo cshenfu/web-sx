@@ -232,14 +232,15 @@
             <div v-if="!generating && !generated" class="preview-empty">
               点击「开始生成」后预览文件
             </div>
-            <div v-else-if="generating" class="preview-loading">
-              <el-skeleton :rows="10" animated />
-              <div class="loading-tip">正在生成文件并上传，请稍候...</div>
-            </div>
+            <!-- 生成内容一旦就绪，立即挂载预览容器；此时 OSS 上传/落库可能仍在进行 -->
             <div v-else-if="generated" class="preview-content">
               <div class="preview-word-wrap">
                 <div ref="wordContainer" class="docx-preview-container"></div>
               </div>
+            </div>
+            <div v-else-if="generating" class="preview-loading">
+              <el-skeleton :rows="10" animated />
+              <div class="loading-tip">正在生成文件，请稍候...</div>
             </div>
           </div>
         </div>
