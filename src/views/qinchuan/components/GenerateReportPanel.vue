@@ -744,7 +744,13 @@ function injectWordTable(documentXml, marker, tableXml) {
 
   // 只替换 marker 所在的 w:p，不能使用跨段落的非贪婪正则，
   // 否则正则可能从文档开头一直匹配到 marker，破坏前面的 Word XML。
-  const paragraphStart = documentXml.lastIndexOf('<w:p', markerIndex)
+  let paragraphStart = markerIndex
+  while (paragraphStart >= 0) {
+    paragraphStart = documentXml.lastIndexOf('<w:p', paragraphStart - 1)
+    if (paragraphStart < 0) break
+    const nextChar = documentXml.charAt(paragraphStart + 4)
+    if (nextChar === '>' || /\\s/.test(nextChar)) break
+  }
   const paragraphEnd = documentXml.indexOf('</w:p>', markerIndex)
   if (paragraphStart < 0 || paragraphEnd < 0) {
     throw new Error('Word 表格占位符所在段落结构不完整：' + marker)
