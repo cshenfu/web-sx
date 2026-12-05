@@ -18,7 +18,7 @@ import eventBus from '@/utils/eventBus.js'
 import { ElMessage } from 'element-plus'
 import isInChina from '@/utils/checkPointInChinaMainland'
 
-import { satelliteStyle, SX_OVERLAY_ANCHOR_ID } from './mapConfig'
+import { satelliteStyle, SX_OVERLAY_ANCHOR_ID, shaanxiBoundary } from './mapConfig'
 import { attachSxLayers } from '@/components/site-map/attachSxLayers'
 import { WHLN_LAYER_IDS } from '@/components/site-map/layerPanelConfig'
 import { addShaanxiStarMask, raiseShaanxiStarMask } from '@/utils/shaanxiStarMask'
@@ -56,7 +56,11 @@ const isDrawing = ref(false)
 let provinceBoundaryPromise = null
 
 function loadProvinceBoundary() {
-  if (!props.provinceBoundaryUrl) return Promise.resolve(null)
+  // 创建页等场景未单独传入省界 URL 时，直接使用项目内置的陕西省 GeoJSON。
+  // 避免无 URL 时返回 null，导致地图初始化被误判为边界数据为空。
+  if (!props.provinceBoundaryUrl) {
+    return Promise.resolve(shaanxiBoundary)
+  }
 
   if (!provinceBoundaryPromise) {
     const baseUrl = new URL(import.meta.env.BASE_URL || '/', window.location.origin)
