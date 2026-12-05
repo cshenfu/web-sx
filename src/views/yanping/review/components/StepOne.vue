@@ -11,14 +11,20 @@
         </el-form-item>
 
         <el-form-item label="选择可研报告" required>
-          <el-select v-model="selectedReportId" placeholder="请选择可研报告" :disabled="!selectedProjectId" :loading="loadingReport" style="width: 100%">
+          <el-select v-model="selectedReportId" placeholder="请选择已完成的可研报告" :disabled="!selectedProjectId || loadingReport" :loading="loadingReport" style="width: 100%">
             <el-option
               v-for="item in reportList"
               :key="item.id"
-              :label="item.fileName"
+              :label="`${item.reportProjectName || item.fileName} (${item.reportProjectCode || '-'})`"
               :value="item.id"
             />
           </el-select>
+          <div class="report-select-actions">
+            <span v-if="!loadingReport && selectedProjectId && !reportList.length" class="form-tip">当前项目暂无已完成的可研报告，请上传或生成一份，完成后刷新列表再选择。</span>
+            <el-button link type="primary" :disabled="!selectedProjectId || loadingReport" @click="handleProjectChange(selectedProjectId)">刷新报告列表</el-button>
+            <el-button link type="primary" :disabled="!selectedProjectId || uploadingFeasibilityReport" :loading="uploadingFeasibilityReport" @click="triggerFeasibilityReportUpload">上传可研报告</el-button>
+          </div>
+          <input ref="feasibilityReportInput" class="hidden-file-input" type="file" accept=".pdf,.doc,.docx" @change="handleFeasibilityReportUpload" />
         </el-form-item>
       </el-form>
       <div class="action-btns">
@@ -262,7 +268,7 @@ import * as newApi from '@/api/modules/project'
 
 // 💡 新增的接口
 import { getPageList } from '@/api/modules/project'
-import { pageReport } from '@/api/modules/aiProject'
+import { pageReport, uploadReport } from '@/api/modules/aiProject'
 import { createZNPSReport } from '@/api/modules/report'
 import { getAiProjectData } from '@/api/modules/project' // 💡 引入接口
 
@@ -286,11 +292,13 @@ const selectedProjectId = ref(props.project?.aiProjectId ?? null)
 
 const reportList = ref([])
 const loadingReport = ref(false)
-const selectedReportId = ref(props.project?.originalProjectId ?? null)
+const feasibilityReportInput = ref(null)
+const uploadingFeasibilityReport = ref(false)
+const selectedReportId = ref(props.project?.isReviewEntry ? null : props.project?.originalProjectId ?? null)
 
-const selectedProjectInfo = ref(props.project?.sourceProjectInfo ?? null)
+const selectedProjectInfo = ref(props.project?.sourceProjectInfo ?? (props.project?.isReviewEntry ? props.project.rawProject : null))
 const selectedReportInfo = ref(
-  props.project?.originalProjectId
+  !props.project?.isReviewEntry && props.project?.originalProjectId
     ? { reportProjectId: props.project.originalProjectId }
     : null
 )
@@ -303,6 +311,55 @@ const fetchProjects = async (keyword = '') => {
   } catch (e) { console.error(e) } finally { loadingProject.value = false }
 }
 const searchProjects = (query) => fetchProjects(query)
+
+function triggerFeasibilityReportUpload() {
+  if (!selectedProjectId.value || uploadingFeasibilityReport.value) return
+  feasibilityReportInput.value?.click()
+}
+
+async function handleFeasibilityReportUpload(event) {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  if (!file) return
+  const fileSuffix = String(file.name.split('.').pop() || '').toLowerCase()
+  if (!['pdf', 'doc', 'docx'].includes(fileSuffix)) {
+    ElMessage.error('可研报告仅支持 PDF、DOC、DOCX 格式')
+    return
+  }
+  if (file.size > 100 * 1024 * 1024) {
+    ElMessage.error('文件大小不能超过100M')
+    return
+  }
+  if (!selectedProjectId.value) {
+    ElMessage.error('请先选择项目')
+    return
+  }
+  uploadingFeasibilityReport.value = true
+  try {
+    const uploadResult = await ossUpload.uploadFile(file)
+    const fileUrl = uploadResult?.obsPath || uploadResult?.url
+    if (!fileUrl) throw new Error(uploadResult?.msg || '文件上传失败，未获取到文件地址')
+    const response = await uploadReport({
+      aiProjectId: selectedProjectId.value,
+      fileName: file.name,
+      fileSize: file.size,
+      fileSuffix,
+      fileUrl,
+      remark: '智能评审创建时上传可研报告',
+      reportType: 'FEASIBILITY_STUDY',
+    })
+    if (Number(response?.code) !== 200 && response?.success !== true) {
+      throw new Error(response?.msg || '可研报告记录上传失败')
+    }
+    ElMessage.success('可研报告上传成功，解析完成后请刷新列表并选择已完成报告')
+    await handleProjectChange(selectedProjectId.value)
+  } catch (error) {
+    console.error('上传可研报告失败:', error)
+    ElMessage.error(error?.message || '上传可研报告失败')
+  } finally {
+    uploadingFeasibilityReport.value = false
+  }
+}
 
 const handleProjectChange = async (projectId) => {
   selectedReportId.value = null
@@ -1479,7 +1536,14 @@ onMounted(() => {
   void loadSimpleCapacityList()
   const selectedNames = fanTypeRows.filter((row) => Number(row.dataType) === 2 && row.classify).map((row) => row.classify)
   void loadFanDeviceSettings(selectedNames.join(','))
-  if (props.project?.id) {
+  if (props.project?.isReviewEntry && selectedProjectId.value) {
+    const sourceProject = props.project.sourceProjectInfo || props.project.rawProject || {}
+    projectList.value = [sourceProject]
+    selectedProjectInfo.value = sourceProject
+    hasSelectedProject.value = false
+    form.projectName = sourceProject.projectName || sourceProject.name || ''
+    void handleProjectChange(selectedProjectId.value)
+  } else if (props.project?.id) {
     hasSelectedProject.value = true
     form.projectName = props.project.projectName || ''
     form.currentProjectCapacity = props.project.currentProjectCapacity || ''
@@ -1496,6 +1560,8 @@ onMounted(() => {
 .project-selector-area { padding: 20px 0; }
 .form-tip { color: #909399; font-size: 12px; line-height: 1.5; margin-top: 8px; }
 .action-btns { text-align: right; margin-top: 10px; }
+.report-select-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.hidden-file-input { display: none; }
 .selected-header { display: flex; justify-content: space-between; align-items: center; background-color: #f0f7ff; padding: 10px 16px; border-radius: 4px; margin-bottom: 20px; }
 .selected-header .label { color: #606266; font-size: 14px; }
 .selected-header .value { color: #2f8dff; font-weight: 600; font-size: 15px; }
