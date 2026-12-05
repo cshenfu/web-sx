@@ -294,7 +294,8 @@ import Docxtemplater from 'docxtemplater'
 import PizZip from 'pizzip'
 import { reportTypeOptions } from '../../js/areaPanelMockData'
 import { createQXReport } from '@/api/modules/report'
-import { pageReport } from '@/api/modules/aiProject' // 引入接口
+import { pageReport, uploadReport } from '@/api/modules/aiProject'
+import { useOssUpload } from '@/components/ossClient/index'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -303,6 +304,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['close', 'add-report', 'confirm', 'generate-request', 'generate-competitive', 'open-add-report'])
+const ossUpload = useOssUpload()
 
 /* ---------------- 报告类型（保持原样） ---------------- */
 const options = reportTypeOptions
@@ -453,6 +455,10 @@ function handleSelect(option) {
 
 function handleAddReport() {
   emit('open-add-report', { subTab: 'FEASIBILITY_STUDY', project: props.project })
+}
+
+function handleAddRequestFile() {
+  emit('open-add-report', { subTab: 'REQUEST_DOCUMENT', project: props.project })
 }
 
 async function openRequestForm() {
@@ -652,7 +658,41 @@ async function handleStartGeneration() {
     activeGeneratedIndex.value = 0
     await nextTick()
     await renderGeneratedDocument(0)
-    ElMessage.success(`请示文件生成成功，共生成 ${docs.length} 份`)
+
+    // 参数渲染完成后自动上传生成的 Word 文件，统一归档为 REQUEST_DOCUMENT。
+    const projectId = props.project?.aiProjectId || props.project?.id || props.project?.projectId
+    if (!projectId) throw new Error('缺少项目 ID，无法保存生成的请示文件')
+    if (!ossUpload || typeof ossUpload.uploadFile !== 'function') {
+      throw new Error('OSS 上传组件未正确初始化')
+    }
+    let uploadedCount = 0
+    for (let index = 0; index < docs.length; index++) {
+      const doc = docs[index]
+      const baseName = String(doc.reportType || `请示文件${index + 1}`)
+        .replace(/[\\\\/:*?"<>|]/g, '_')
+        .trim() || `请示文件${index + 1}`
+      const fileName = baseName.toLowerCase().endsWith('.docx') ? baseName : `${baseName}.docx`
+      const file = new File([doc.blob], fileName, {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      })
+      const uploadRes = await ossUpload.uploadFile(file)
+      const fileUrl = uploadRes?.obsPath || uploadRes?.url || ''
+      if (!fileUrl) throw new Error(`“${fileName}”上传后未获取到文件地址`)
+      const saveRes = await uploadReport({
+        aiProjectId: projectId,
+        fileName,
+        fileSize: file.size,
+        fileSuffix: 'docx',
+        fileUrl,
+        remark: '',
+        reportType: 'REQUEST_DOCUMENT',
+      })
+      if (!(saveRes?.code === 0 || saveRes?.code === 200 || saveRes?.code === '200' || saveRes?.success)) {
+        throw new Error(saveRes?.msg || `“${fileName}”保存失败`)
+      }
+      uploadedCount++
+    }
+    ElMessage.success(`请示文件生成并自动归档成功，共 ${uploadedCount} 份`)
 
     emit('generate-request', {
       options: selectedOptions.value,
