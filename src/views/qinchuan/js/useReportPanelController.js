@@ -7,7 +7,7 @@ import { ref } from 'vue'
  */
 const REPORT_CONFIG = {
   PROJECT_PROPOSAL: { packageType: 'default', maxStep: 1, title: '一键生成项目建议书' },
-  FEASIBILITY_STUDY: { packageType: 'default', maxStep: 0, title: '一键生成风电场可行性研究报告' },
+  FEASIBILITY_STUDY: { packageType: 'default', maxStep: 2, title: '一键生成风电场可行性研究报告' },
   COMPETITIVE_ALLOCATION: { packageType: 'default', maxStep: 2, title: '一键生成竞配申报报告' },
   PROJECT_INITIATION: { packageType: 'default', maxStep: 2, title: '一键生成请示文件' },
   POST_EVALUATION: { packageType: 'default', maxStep: 2, title: '一键生成后评价报告' },
@@ -106,7 +106,7 @@ export function useReportPanelController(packageType) {
       return openWizard('FEASIBILITY_STUDY', project, {
         packageType: 'default',
         title: '一键生成集中式可行性研究报告',
-        maxStep: 0,
+        maxStep: 2,
       })
     }
     if (subTab === 'PROJECT_INITIATION') {
