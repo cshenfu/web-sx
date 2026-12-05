@@ -1484,7 +1484,7 @@ function extractSavedProjectId(response) {
 async function submitStep(isDraft) {
   submitError.value = ''
   if (anyUploadProcessing.value) { submitError.value = '文件仍在解析或上传中，请稍候再提交'; return }
-  if (isProposalMode.value && form.fanTypeMode === 'prefer' && !simpleCapacityList.value.length) await loadSimpleCapacityList()
+  if (form.fanTypeMode === 'prefer' && !simpleCapacityList.value.length) await loadSimpleCapacityList()
   if (form.fieldAreaSource === 'custom' && fieldInputMode.value === 'manual') await syncManualFieldPoints()
   if (!isDistributedMode.value && form.boosterLocationSource === 'custom' && boosterInputMode.value === 'manual') await syncManualBoosterPoints()
 
