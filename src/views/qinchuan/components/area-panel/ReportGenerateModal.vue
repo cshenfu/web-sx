@@ -487,6 +487,32 @@ async function createRequestDocumentBlob(params) {
   })
 }
 
+async function renderGeneratedDocument(index) {
+  const item = generatedDocs.value[index]
+  if (!item || !requestTemplateRef.value) return
+
+  activeGeneratedIndex.value = index
+  templateLoading.value = true
+  templateError.value = ''
+
+  try {
+    requestTemplateRef.value.innerHTML = ''
+    await renderAsync(item.blob, requestTemplateRef.value, undefined, {
+      className: 'docx-preview',
+      inWrapper: true,
+      ignoreLastRenderedPageBreak: true,
+      experimental: true,
+      useBase64URL: true,
+      breakPages: true,
+    })
+  } catch (error) {
+    console.error('[ReportGenerateModal] 请示文件预览失败:', error)
+    templateError.value = error?.message || '请示文件预览失败'
+  } finally {
+    templateLoading.value = false
+  }
+}
+
 async function downloadRequestTemplate() {
   try {
     const response = await fetch(REQUEST_TEMPLATE_URL)
