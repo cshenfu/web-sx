@@ -370,15 +370,15 @@ const companyLabel2 = computed(() => (props.actionKey === 'gen-invest-commitment
 const selectedReportId = ref('')
 const form = reactive({
   reportType: 'FEASIBILITY_STUDY',
-  applyCompany: { id: 2001, name: '陕西华电永寿新能源有限公司' },
-  requestCompany: { id: 2002, name: '华电陕西能源有限公司' },
+  applyCompany: null,
+  requestCompany: null,
   approvalDate: '',
   reviewDate: '',
   decisionDate: '',
   applyFee: '',
   estimateFee: '',
-  contactName: '张三',
-  contactPhone: '18900009876',
+  contactName: '',
+  contactPhone: '',
 })
 
 // 2. 竞配表单
@@ -426,6 +426,8 @@ watch(() => props.visible, (val) => {
     reportOptions.value = []
     form.applyCompany = null
     form.requestCompany = null
+    form.contactName = ''
+    form.contactPhone = ''
     void fetchCompanyOptions().then(() => {
       form.applyCompany = companyOptions.value[0] || null
       form.requestCompany = companyOptions.value[1] || companyOptions.value[0] || null
