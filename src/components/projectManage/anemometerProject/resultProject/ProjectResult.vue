@@ -56,7 +56,9 @@
     import { getProjectDetail } from '@/api/modules/wind/anemometer/project.js';
     import { useRouter } from 'vue-router';
     import { message } from 'ant-design-vue';
+    import { useOssUpload } from '@/components/ossClient/modifytUpload.js';
     const router = useRouter();
+    const ossUpload = useOssUpload();
     const tdMapNewRef = ref(null);
     const projectId = ref(null);
     const projectName = ref('--');
