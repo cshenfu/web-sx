@@ -526,51 +526,37 @@ async function renderGeneratedDocument(index) {
   }
 }
 
-async function downloadGeneratedRequests() {
+function downloadGeneratedRequests() {
   if (!generatedDocs.value.length) {
     ElMessage.warning('请先生成请示文件')
     return
   }
 
-  try {
-    const zip = new PizZip()
-    const usedNames = new Set()
-
-    for (let index = 0; index < generatedDocs.value.length; index++) {
-      const doc = generatedDocs.value[index]
-      const baseName = String(doc.reportType || `请示文件${index + 1}`)
-        .replace(/[\\\\/:*?"<>|]/g, '_')
-        .trim() || `请示文件${index + 1}`
-      let fileName = baseName.toLowerCase().endsWith('.docx') ? baseName : `${baseName}.docx`
-      if (usedNames.has(fileName.toLowerCase())) {
-        const nameWithoutSuffix = fileName.replace(/\.docx$/i, '')
-        fileName = `${nameWithoutSuffix}_${index + 1}.docx`
-      }
-      usedNames.add(fileName.toLowerCase())
-
-      const fileData = new Uint8Array(await doc.blob.arrayBuffer())
-      zip.file(fileName, fileData)
-    }
-
-    const zipBlob = await zip.generateAsync({
-      type: 'blob',
-      mimeType: 'application/zip',
-    })
-    const blobUrl = URL.createObjectURL(zipBlob)
-    const link = document.createElement('a')
-    const projectLabel = String(projectName.value || '项目')
-      .replace(/[\\\\/:*?"<>|]/g, '_')
-      .trim() || '项目'
-    link.href = blobUrl
-    link.download = `${projectLabel}-请示文件.zip`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500)
-  } catch (error) {
-    console.error('[ReportGenerateModal] 请示文件打包下载失败:', error)
-    ElMessage.error(error?.message || '请示文件下载失败')
+  // 每次只下载当前预览的文件，避免浏览器拦截批量下载。
+  const index = Math.min(
+    Math.max(Number(activeGeneratedIndex.value) || 0, 0),
+    generatedDocs.value.length - 1,
+  )
+  const doc = generatedDocs.value[index]
+  if (!doc?.blob) {
+    ElMessage.warning('当前请示文件内容为空，请重新生成')
+    return
   }
+
+  const baseName = String(doc.reportType || `请示文件${index + 1}`)
+    .replace(/[\\\\/:*?"<>|]/g, '_')
+    .trim() || `请示文件${index + 1}`
+  const fileName = baseName.toLowerCase().endsWith('.docx')
+    ? baseName
+    : `${baseName}.docx`
+  const blobUrl = URL.createObjectURL(doc.blob)
+  const link = document.createElement('a')
+  link.href = blobUrl
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500)
 }
 
 function backToChooser() {
