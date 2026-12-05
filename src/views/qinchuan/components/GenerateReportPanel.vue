@@ -725,7 +725,7 @@ function buildWordTableXml(sourceRows, options = {}) {
       const width = widths[colIndex] || 900
       const tcPr = '<w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + shading + mergeXml + '</w:tcPr>'
       const align = isHeader || (options.centerColumns || []).includes(colIndex) ? 'center' : 'left'
-      const paragraph = '<w:p><w:pPr><w:jc w:val="' + align + '"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:rPr>' + bold + '<w:sz w:val="18"/></w:rPr>' + wordCellText(value) + '</w:r></w:p>'
+      const paragraph = '<w:p><w:pPr><w:jc w:val="' + align + '"/><w:spacing w:before="40" w:after="40"/></w:pPr>' + (isHeader ? '<w:r><w:rPr><w:b/><w:sz w:val="18"/></w:rPr><w:t>' + wordXmlEscape(value) + '</w:t></w:r>' : wordCellText(value)) + '</w:p>'
       return '<w:tc>' + tcPr + paragraph + '</w:tc>'
     }).join('')
     const headerFlag = rowIndex === headerRowIndex ? '<w:trPr><w:tblHeader/></w:trPr>' : ''
