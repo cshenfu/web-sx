@@ -210,29 +210,17 @@
         }
     };
     // 报告在线预览pdf
-    const pdfPreview = () => {
-        const index = masterData.value.findIndex((ele) => ele.dataIndex == 'pdfReportPath');
-        const wordIndex = masterData.value.findIndex((ele) => ele.dataIndex == 'wordReportPath');
-        if (index > -1 && masterData.value[index].data || wordIndex > -1 && masterData.value[wordIndex].data) {
-            if (index > -1) {
-                sessionStorage.setItem('pdfReportObjectKey', masterData.value[index].data || '');
-                window.open(location.origin + '/pdfPreview');
-            } else {
-                sessionStorage.setItem('wordReportObjectKey', masterData.value[wordIndex].data || '');
-                window.open(location.origin + '/wordPreview');
-            }
-        } else {
+    const pdfPreview = async () => {
+        const pdfItem = masterData.value.find((item) => item.dataIndex === 'pdfReportPath' && item.data);
+        const wordItem = masterData.value.find((item) => item.dataIndex === 'wordReportPath' && item.data);
+        const reportPath = pdfItem?.data || wordItem?.data;
+        if (!reportPath) {
             message.error('暂无报告可预览！');
+            return;
         }
-        // const fields = ['label', 'lng', 'lat'];
-        // const headers = ['标签', 'X', 'Y'];
-        // exportExcel(
-        //     fanExcelData.value,
-        //     fields,
-        //     headers,
-        //     `${projectName.value}风机点位.xlsx`,
-        //     '风机点位',
-        // );
+        const url = await ossUpload.getFileUrl(reportPath);
+        if (url) window.open(url, '_blank', 'noopener');
+        else message.error('获取报告地址失败，请稍后重试');
     };
     onBeforeMount(() => {
         projectId.value = sessionStorage.getItem('projectId');
