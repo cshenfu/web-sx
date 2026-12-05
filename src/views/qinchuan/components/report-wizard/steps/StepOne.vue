@@ -160,7 +160,7 @@
 
         <div v-if="isProposalMode" class="form-item mesoscale-form-item">
           <label class="form-label required">中尺度数据</label>
-          <RadioOptionGroup v-model="form.isMesoscaleFile" :options="mesoscaleOptions" name="isMesoscaleFile" @change="handleMesoscaleModeChange" />
+          <RadioOptionGroup v-model="form.isMesoscaleFile" :options="mesoscaleOptions" name="isMesoscaleFile" @update:modelValue="handleMesoscaleModeChange" />
           <div v-if="form.isMesoscaleFile === 1" class="mesoscale-upload-panel">
             <MesoscaleTip />
             <MesoscalePoint ref="mesoscalePointRef" @upMesoscaleFiles="handleMesoscaleFiles" />
@@ -1506,6 +1506,9 @@ onMounted(() => {
 .custom-coordinate-row .text-input { min-width: 0; }
 .booster-best-row { margin-top: 12px; }
 .form-tip { color: #909399; font-size: 12px; line-height: 1.6; }
+.company-profile { min-height: 88px; height: auto; padding: 8px 12px; resize: vertical; }
+.mesoscale-upload-panel { margin-top: 10px; padding: 12px; border-radius: 4px; background: #fafafa; }
+.mesoscale-upload-panel :deep(.climate-tip) { width: auto; padding: 0; margin: 0 0 10px; color: #7c8294; font-size: 12px; line-height: 1.6; }
 @media (max-width: 600px) { .booster-coordinate-row { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr); } .booster-coordinate-row .select-input { grid-column: 2 / 4; width: 100%; } }
 .footer-actions { display: flex; justify-content: center; gap: 12px; margin-top: 24px; }
 .btn { min-width: 100px; padding: 9px 20px; border: 1px solid #d1d5db; border-radius: 20px; cursor: pointer; color: #374151; background: #fff; font-size: 13px; }
