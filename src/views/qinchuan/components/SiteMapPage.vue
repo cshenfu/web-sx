@@ -385,7 +385,7 @@
       @assign-success="onAssignSuccess"
       @update:reserve="showReserveDialog = $event"
       @reserve-saved="onReserveSaved"
-      @close-add-report="showAddReportPanel = false"
+      @close-add-report="showAddReportPanel = false; addReportType = ''"
       @report-success="handleReportPanelSuccess"
       @close-confirm="showConfirmPanel = false"
       @confirm-success="handleConfirmSuccess"
@@ -673,7 +673,7 @@ const {
   }
 
 function handleOpenAddReport(payload = {}) {
-  addReportType.value = payload.subTab || ''
+  addReportType.value = payload.subTab === 'REQUEST_DOCUMENT' ? 'REQUEST_DOCUMENT' : ''
   showGenerateModal.value = false
   reportModalInitialMode.value = ''
   showProjectDrawer.value = false
