@@ -2996,6 +2996,9 @@ function findReportIdInResult(value, depth = 0) {
 }
 
 async function handleWizardSubmit(payload) {
+  console.log('[可研] 第三步提交结果:', payload?.data?.[2])
+console.log('[可研] 第三步接口响应:', payload?.data?.[2]?.response)
+console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data)
   const subTab = wizardReportSubTab.value
   const label = wizardTitleLabel.value || '报告'
   console.log(`[overview][wizard] submit subTab=${subTab}`, payload)
