@@ -80,14 +80,26 @@
         <label class="form-label">配置容量</label>
         <div class="storage-ratio-row">
           <span>占本期比例</span>
-          <select v-model="form.capacityProportion" class="select-input" :disabled="form.energyStorage === 1 && isBaseMode">
-            <option value="">请选择</option>
-            <option v-for="option in capacityProportionOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-          </select>
-          <select v-model="form.storageHours" class="select-input">
-            <option value="">请选择</option>
-            <option v-for="option in storageHoursOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
-          </select>
+          <template v-if="isProposalMode">
+            <div class="input-with-suffix compact-number-input">
+              <input v-model="form.capacityProportion" class="text-input" inputmode="numeric" placeholder="请输入配置比例" @blur="normalizeNumber('capacityProportion')" />
+              <span class="suffix">%</span>
+            </div>
+            <div class="input-with-suffix compact-number-input">
+              <input v-model="form.storageHours" class="text-input" inputmode="numeric" placeholder="请输入储电小时" @blur="normalizeNumber('storageHours')" />
+              <span class="suffix">小时</span>
+            </div>
+          </template>
+          <template v-else>
+            <select v-model="form.capacityProportion" class="select-input" :disabled="form.energyStorage === 1 && isBaseMode">
+              <option value="">请选择</option>
+              <option v-for="option in capacityProportionOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
+            <select v-model="form.storageHours" class="select-input">
+              <option value="">请选择</option>
+              <option v-for="option in storageHoursOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+            </select>
+          </template>
           <span>个小时储电</span>
         </div>
         <p v-if="errors.storage" class="field-error">{{ errors.storage }}</p>
@@ -275,7 +287,7 @@ import { getAiProjectData } from '@/api/modules/project'
 import MesoscalePoint from '@/components/steps/components/mesoscalePoint/mesoscalePoint.vue'
 import MesoscaleTip from '@/components/steps/components/MesoscaleTip.vue'
 import { generateWindProfile } from '@/utils/generateWind.js'
-import { getCustomer } from '@/api/modules/base.js'
+import { getCustomer, getDictionary } from '@/api/modules/base.js'
 import { templatePath } from '@/assets/js/static.js'
 
 const props = defineProps({
@@ -398,8 +410,8 @@ const form = reactive({
   boosterLocationSource: 'reference',
   hubType: toNumber(props.project?.hubType, 0),
   preferHubHeight: props.project?.preferHubHeight ?? 140,
-  terrainType: toNumber(props.project?.terrainType, 1),
-  isMesoscaleFile: toNumber(props.project?.isMesoscaleFile, 0),
+  terrainType: toNumber(props.project?.terrainType ?? props.project?.rawProject?.terrainType, 1),
+  isMesoscaleFile: toNumber(props.project?.isMesoscaleFile ?? props.project?.rawProject?.isMesoscaleFile, 0),
   eachHeightSpeed: [],
 })
 
@@ -417,7 +429,7 @@ let nextFanTypeId = 2
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
 const capacityProportionOptions = [{ label: '10%', value: 10 }, { label: '15%', value: 15 }, { label: '20%', value: 20 }, { label: '30%', value: 30 }]
 const storageHoursOptions = [{ label: '1', value: 1 }, { label: '2', value: 2 }, { label: '4', value: 4 }]
-const payTypeOptions = [{ label: '每年支付', value: 1 }, { label: '每5年支付', value: 2 }, { label: '每10年支付', value: 3 }, { label: '一次性全部支付', value: 4 }]
+const payTypeOptions = ref([{ label: '每年支付', value: 1 }, { label: '每5年支付', value: 2 }, { label: '每10年支付', value: 3 }, { label: '一次性全部支付', value: 4 }])
 const fieldAreaOptions = [{ label: '引用项目数据', value: 'reference' }, { label: '自定义', value: 'custom' }]
 const fieldInputModeOptions = [{ label: '批量导入', value: 'upload' }, { label: '手动录入', value: 'manual' }]
 const manualFieldPointCounts = [1, 3, 4]
@@ -515,6 +527,17 @@ function parseMesoscaleValue(value) {
     try { return JSON.parse(value) } catch { return null }
   }
   return null
+}
+
+async function loadProposalPayTypes() {
+  try {
+    const response = await getDictionary({ dictType: 'rental_pay_type' })
+    if (Number(response?.code) === 200 && Array.isArray(response.data) && response.data.length) {
+      payTypeOptions.value = response.data
+    }
+  } catch (error) {
+    console.warn('获取储能费用支付方式失败:', error)
+  }
 }
 
 function handleMesoscaleModeChange(value) {
@@ -1196,13 +1219,20 @@ function validateForm() {
 
   const storageMode = Number(form.energyStorage)
   if (![1, 2, 3].includes(storageMode)) fail('energyStorage', '请选择储能系统配置方式')
-  if (storageMode === 1) {
+  if (!isProposalMode.value && storageMode === 1) {
     if (Number.isFinite(current) && current <= 40) fail('energyStorage', '本期装机容量小于等于40MW时暂不支持自建储能')
     if (!isDistributedMode.value && !isBaseMode.value && Number.isFinite(total) && total > 200) fail('energyStorage', '总装机容量大于200MW时暂不支持自建储能')
   }
   if (storageMode === 1 || storageMode === 2) {
-    if (form.capacityProportion === '' || form.capacityProportion == null) fail('storage', '请选择配置容量占本期比例')
-    if (form.storageHours === '' || form.storageHours == null) fail('storage', '请选择储电小时')
+    if (isProposalMode.value) {
+      const ratio = Number(form.capacityProportion)
+      const hours = Number(form.storageHours)
+      if (!Number.isInteger(ratio) || ratio <= 0 || ratio >= 100) fail('storage', '配置比例范围为0~100之间的正整数')
+      if (!Number.isInteger(hours) || hours <= 0 || hours > 24) fail('storage', '配置小时数为0~24的正整数')
+    } else {
+      if (form.capacityProportion === '' || form.capacityProportion == null) fail('storage', '请选择配置容量占本期比例')
+      if (form.storageHours === '' || form.storageHours == null) fail('storage', '请选择储电小时')
+    }
   }
   if (storageMode === 2) {
     if (!Number.isFinite(Number(form.rentalUnitPrice)) || Number(form.rentalUnitPrice) <= 0) fail('rentalUnitPrice', '请输入有效的储能租借单价')
@@ -1462,6 +1492,7 @@ onMounted(() => {
   if (isProposalMode.value) {
     ensureProposalObsPath()
     loadProposalCompanyProfile()
+    loadProposalPayTypes()
     const source = props.project?.rawProject || props.project || {}
     const savedMesoscaleFile = parseMesoscaleValue(source.mesoscaleFilePath)
     const savedMesoscalePoint = parseMesoscaleValue(source.mesoscalePoint)
@@ -1540,6 +1571,8 @@ onMounted(() => {
 .booster-best-row { margin-top: 12px; }
 .form-tip { color: #909399; font-size: 12px; line-height: 1.6; }
 .company-profile { min-height: 88px; height: auto; padding: 8px 12px; resize: vertical; }
+.compact-number-input { width: 112px; }
+.compact-number-input .text-input { padding-right: 34px; }
 .mesoscale-upload-panel { margin-top: 10px; padding: 12px; border-radius: 4px; background: #fafafa; }
 .mesoscale-upload-panel :deep(.climate-tip) { width: auto; padding: 0; margin: 0 0 10px; color: #7c8294; font-size: 12px; line-height: 1.6; }
 @media (max-width: 600px) { .booster-coordinate-row { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr); } .booster-coordinate-row .select-input { grid-column: 2 / 4; width: 100%; } }
