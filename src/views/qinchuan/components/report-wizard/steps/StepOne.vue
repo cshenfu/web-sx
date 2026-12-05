@@ -388,7 +388,7 @@ const boosterGeometryOptions = [{ label: '中心点', value: 'point' }, { label:
 const boosterPointCounts = [1, 2]
 const fanLocationOptions = [{ label: '引用项目数据', value: 'reference' }, { label: '自定义', value: 'custom' }, { label: '自动布机', value: 'auto' }]
 const boosterLocationOptions = [{ label: '引用项目数据', value: 'reference' }, { label: '自定义', value: 'custom' }, { label: '自动选址', value: 'auto' }]
-const fanTypeModeOptions = [{ label: '倾向', value: 'prefer' }, { label: '系统自动配机', value: 'auto' }]
+const fanTypeModeOptions = [{ label: '倾向', value: 'prefer' }, { label: '系统自动比选', value: 'auto' }]
 const hubTypeOptions = [{ label: '倾向', value: 0 }, { label: '指定', value: 1 }]
 const preferHubHeightOptions = [100, 110, 120, 130, 140, 150, 160].map(v => ({ label: `${v}m`, value: v }))
 
