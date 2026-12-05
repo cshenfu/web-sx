@@ -16,14 +16,6 @@
           <span class="count">({{ tab.count }})</span>
         </button>
       </div>
-      <button
-        v-if="activeSubTab === 'PROJECT_INITIATION'"
-        type="button"
-        class="upload-request-btn"
-        @click="$emit('upload-request', { project })"
-      >
-        添加请示文件
-      </button>
     </div>
 
     <div class="table-wrap" v-loading="loading">
