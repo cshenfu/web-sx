@@ -13,14 +13,14 @@
             <div class="report-title"> 测风塔分析 </div>
             <createProjectForm></createProjectForm>
         </div>
-        <tdMapNew
+        <maplibreMap
             :isResult="false"
-            ref="tdMapNewRef"
+            ref="maplibreMapRef"
             :class="isFull ? 'tdMap-template tdMap-full-template' : 'tdMap-template'"
         >
             <div
                 class="handle-icon-template"
-                @click="(isFull = !isFull), (isMouseOver = false), tdMapNewRef.resizeMapView()"
+                @click="(isFull = !isFull), (isMouseOver = false), maplibreMapRef.resizeMapView()"
                 @mouseenter="isMouseOver = true"
                 @mouseleave="isMouseOver = false"
             >
@@ -50,7 +50,7 @@
                 </span>
             </div>
             <div class="tdmap-control-header">
-                <span @click="tdMapNewRef.zoomMap(1)">
+                <span @click="maplibreMapRef.zoomMap(1)">
                     <iconpark-icon size="14" name="jia"></iconpark-icon>
                 </span>
                 <span @click="tdMapNewRef.zoomMap(-1)">
@@ -60,7 +60,7 @@
                     <iconpark-icon size="14" name="huidaoyuandian"></iconpark-icon>
                 </span>
             </div>
-        </tdMapNew>
+        </maplibreMap>
     </div>
 </template>
 
@@ -68,7 +68,7 @@
     import { onBeforeMount, onMounted, watchEffect, onBeforeUnmount, ref } from 'vue';
     import { useRouter } from 'vue-router';
     import useUserStore from '@/pinia/modules/login';
-    import tdMapNew from '@/components/polyMap/tdMapNew.vue';
+    import maplibreMap from '@/components/polyMap/maplibreMap.vue';
     import usePublicDataStore from '@/pinia/modules/public.js';
     import createProjectForm from '@/components/anemometerAnalysis/createProjectForm.vue';
     import { PACKAGE_TYPE } from '@/assets/js/static.js';
