@@ -226,15 +226,19 @@ async function loadNecessaryFiles() {
     return
   }
   try {
-    const projectStage = await fileApi.getProjectStageCode(props.stage)
-    if (!projectStage) {
+    const fileCode = advanceConfig.value.fileCode || 'PROJECT_INITIATION_MATERIALS'
+    const shouldSendProjectStage = fileApi.shouldSendProjectStage(props.stage, fileCode)
+    const projectStage = shouldSendProjectStage
+      ? await fileApi.getProjectStageCode(props.stage)
+      : ''
+    if (shouldSendProjectStage && !projectStage) {
       necessaryFilesDone.value = false
       return
     }
     const res = await fileApi.getFileListByProjectid({
       aiProjectId: props.project.id,
-      projectStage,
-      firstBusinessTitle: advanceConfig.value.fileCode || 'PROJECT_INITIATION_MATERIALS',
+      ...(projectStage ? { projectStage } : {}),
+      firstBusinessTitle: fileCode,
     })
     const list = (res?.data || []).map(normalizeRecord)
     const required = list.filter(isRequired)
@@ -352,8 +356,11 @@ function handleSettingSave(data) {
 
 async function handleUpload(item) {
   const stage = activeTabConfig.value.stageCode || props.stage
-  uploadProjectStage.value = await fileApi.getProjectStageCode(stage)
-  if (!uploadProjectStage.value) {
+  const fileCode = activeTabConfig.value.fileCode
+  uploadProjectStage.value = fileApi.shouldSendProjectStage(stage, fileCode)
+    ? await fileApi.getProjectStageCode(stage)
+    : ''
+  if (fileApi.shouldSendProjectStage(stage, fileCode) && !uploadProjectStage.value) {
     ElMessage.warning('当前项目阶段暂未接入支持性文件接口')
     return
   }
