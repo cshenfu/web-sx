@@ -223,13 +223,10 @@
     const extractOssPath = (value) => {
         if (!value) return '';
         const raw = String(value).trim();
-        if (!/^https?:\\/\\//i.test(raw)) return raw.split('?')[0];
+        if (!/^https?:\/\//i.test(raw)) return raw.split('?')[0];
         try {
             const parsed = new URL(raw);
-            const host = parsed.hostname;
-            const path = decodeURIComponent(parsed.pathname.replace(/^\\/+/, ''));
-            const bucketPrefix = host.includes('aliyuncs.com') ? '' : '';
-            return (bucketPrefix + path).split('?')[0];
+            return decodeURIComponent(parsed.pathname.replace(/^\/+/, '')).split('?')[0];
         } catch (error) {
             return raw.split('?')[0];
         }
