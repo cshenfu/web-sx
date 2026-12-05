@@ -867,7 +867,10 @@ async function renderTemplateToBlob(data) {
   } else {
     // Docxtemplater 不会递归解析替换值，因此这些字符串会原样留在普通报告中。
     ;['selfScoreTable', 'domPerfTbl', 'provPerfTbl'].forEach(key => {
-      renderData[key] = `${'
+      renderData[key] = '$' + '{' + key + '}'
+    })
+    doc.render(renderData)
+  }
   return doc.getZip().generate({
     type: 'blob',
     mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
