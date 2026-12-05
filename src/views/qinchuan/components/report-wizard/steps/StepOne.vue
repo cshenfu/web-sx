@@ -286,7 +286,7 @@ const props = defineProps({
 })
 
 const uniqueIdentification = computed(() => props.project?.uniqueIdentification || 'report-step-one-' + (props.project?.id || 'new'))
-const proposalUniqueIdentification = sessionStorage.getItem('proposalUniqueIdentification') || createProposalUniqueIdentification()
+const proposalUniqueIdentification = ref(sessionStorage.getItem('proposalUniqueIdentification') || createProposalUniqueIdentification())
 const proposalProjectId = ref(props.project?.proposalProjectId == null ? '' : String(props.project.proposalProjectId))
 const emit = defineEmits(['save-draft', 'next', 'project-selected', 'map-data-updated', 'report-data-loaded'])
 
@@ -1121,8 +1121,11 @@ onMounted(async () => {
     sessionStorage.removeItem('proposalProjectID')
     sessionStorage.removeItem('proposalUniqueIdentification')
     sessionStorage.removeItem('proposalObsPath')
+    sessionStorage.removeItem('obsFilePath')
+    proposalUniqueIdentification.value = createProposalUniqueIdentification()
   } else if (props.reportType === 'PROJECT_PROPOSAL' && proposalProjectId.value) {
     sessionStorage.setItem('proposalProjectID', proposalProjectId.value)
+    sessionStorage.setItem('proposalUniqueIdentification', proposalUniqueIdentification.value)
   }
   if (props.project?.id != null || props.project?.aiProjectId != null) {
     const aiProjectId = props.project.aiProjectId ?? props.project.id
@@ -1313,6 +1316,8 @@ function buildPayload(isDraft) {
 let proposalObsPath = ''
 function ensureProposalObsPath() {
   if (proposalObsPath) return proposalObsPath
+  proposalObsPath = sessionStorage.getItem('proposalObsPath') || (proposalProjectId.value ? sessionStorage.getItem('obsFilePath') : '') || ''
+  if (proposalObsPath) return proposalObsPath
   const userName = sessionStorage.getItem('userName') || 'sx-user'
   const random = Math.floor(Math.random() * 900000) + 100000
   proposalObsPath = `${userName}/zdbj/pro-${random}/${Date.now()}${Math.floor(Math.random() * 900000) + 100000}/od/`
@@ -1329,7 +1334,7 @@ function buildProposalPayload(isDraft) {
     step: 1,
     projectAdjustOneStepFlag: true,
     projectAdjustFlag: Boolean(proposalProjectId.value),
-    uniqueIdentification: proposalUniqueIdentification,
+    uniqueIdentification: proposalUniqueIdentification.value,
     projectName: normalizedName,
     totalProjectCapacity: Number(form.totalProjectCapacity || form.currentProjectCapacity) || 0,
     currentProjectCapacity: Number(form.currentProjectCapacity) || 0,
