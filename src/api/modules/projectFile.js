@@ -50,10 +50,8 @@ export async function getProjectStageCode(stage) {
     if (directMatch?.stageCode) return directMatch.stageCode
 
     const normalized = raw.replace(/\s/g, '')
-    const stageDesc = normalized === 'PROJECT_RESERVE' || normalized.includes('储备')
+    const stageDesc = normalized === 'PROJECT_RESERVE' || normalized.includes('储备') || normalized.includes('立项')
       ? '项目立项'
-      : normalized.includes('立项')
-        ? '项目立项'
       : normalized.includes('可研')
         ? '可研审查'
         : normalized.includes('投资决策') || normalized.includes('投决')
