@@ -128,13 +128,19 @@
           <label class="form-label">倾向风机类型</label>
           <RadioOptionGroup v-model="form.fanTypeMode" :options="fanTypeModeOptions" name="fanTypeMode" />
           <div v-if="form.fanTypeMode === 'prefer'" class="fan-type-box">
-            <div class="fan-type-head"><span>风机型号</span><span>额定功率</span><span>来源</span><button type="button" class="icon-add" @click="addFanTypeRow">+</button></div>
+            <div class="fan-type-head"><span>机型来源</span><span>风机型号</span><span>额定功率</span><button type="button" class="icon-add" @click="addFanTypeRow">+</button></div>
             <div v-for="(row, index) in fanTypeRows" :key="row.id" class="fan-type-row">
-              <input v-model.trim="row.model" class="table-input" placeholder="请输入型号" />
-              <input v-model="row.power" class="table-input" placeholder="请输入功率" />
-              <select v-model="row.source" class="table-input"><option value="1">平台</option><option value="2">用户</option></select>
+              <select v-model="row.source" class="table-input" @change="handleFanSourceChange(row)"><option value="1">平台机型库</option><option value="2">我的机型库</option></select>
+              <input v-if="row.source === '1'" v-model.trim="row.model" class="table-input" placeholder="请输入品牌/型号" />
+              <select v-else v-model="row.model" class="table-input" @change="handleUserFanChange(row)">
+                <option value="">请选择机型</option>
+                <option v-for="device in userDeviceList" :key="device.name" :value="device.name">{{ device.name }} | {{ device.brand }} | {{ device.capacity }}MW</option>
+              </select>
+              <input v-model="row.power" class="table-input" :disabled="row.source === '2'" placeholder="请输入功率" />
               <button v-if="fanTypeRows.length > 1" type="button" class="row-remove" @click="removeFanTypeRow(index)">×</button>
             </div>
+            <p v-if="fanDeviceLoading" class="form-tip">正在加载机型库…</p>
+            <p v-else-if="!userDeviceList.length && fanTypeRows.some(row => row.source === '2')" class="form-tip">我的机型库暂无可选机型</p>
           </div>
         </div>
 
@@ -232,7 +238,7 @@ import UploadBox from '@/views/qinchuan/components/shared/UploadBox.vue'
 import Upload from '@/components/steps/components/upload/Upload.vue'
 import JSZip from 'jszip'
 import * as XLSX from 'xlsx'
-import { checkAreaPointData, coverPoints } from '@/api/modules/wind/firstStep'
+import { checkAreaPointData, coverPoints, getDeviceSetting } from '@/api/modules/wind/firstStep'
 import { formatKMLFileEvent } from '@/utils/formatKMLFile'
 import { useOssUpload } from '@/components/ossClient/index'
 import { PACKAGE_TYPE } from '@/views/qinchuan/js/Reportwizardmockdata'
@@ -352,7 +358,7 @@ const form = reactive({
   capacityProportion: props.project?.capacityProportion ?? '',
   storageHours: props.project?.storageHours ?? '',
   fieldAreaSource: 'reference',
-  fanTypeMode: 'prefer',
+  fanTypeMode: 'auto',
   fanLocationSource: 'reference',
   boosterLocationSource: 'reference',
   hubType: toNumber(props.project?.hubType, 0),
@@ -366,6 +372,8 @@ const uploadState = reactive({
   terrain: { files: [], points: [], polygons: [] },
 })
 const fanTypeRows = reactive([{ id: 1, model: '', power: '', source: '1' }])
+const userDeviceList = ref([])
+const fanDeviceLoading = ref(false)
 let nextFanTypeId = 2
 
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
@@ -380,7 +388,7 @@ const boosterGeometryOptions = [{ label: '中心点', value: 'point' }, { label:
 const boosterPointCounts = [1, 2]
 const fanLocationOptions = [{ label: '引用项目数据', value: 'reference' }, { label: '自定义', value: 'custom' }, { label: '自动布机', value: 'auto' }]
 const boosterLocationOptions = [{ label: '引用项目数据', value: 'reference' }, { label: '自定义', value: 'custom' }, { label: '自动选址', value: 'auto' }]
-const fanTypeModeOptions = [{ label: '倾向', value: 'prefer' }, { label: '系统自动配机', value: 'auto' }]
+const fanTypeModeOptions = [{ label: '倾向', value: 'prefer' }, { label: '系统自动比选', value: 'auto' }]
 const hubTypeOptions = [{ label: '倾向', value: 0 }, { label: '指定', value: 1 }]
 const preferHubHeightOptions = [100, 110, 120, 130, 140, 150, 160].map(v => ({ label: `${v}m`, value: v }))
 
@@ -469,6 +477,36 @@ function handleHubTypeChange() {
   if (form.hubType === 1 && Number(form.preferHubHeight) < 115) {
     form.preferHubHeight = ''
   }
+}
+async function loadFanDeviceSettings(deviceNames = '') {
+  fanDeviceLoading.value = true
+  try {
+    const params = { itemType: Number(props.createProjectMode) || 1 }
+    if (deviceNames) params.deviceNames = deviceNames
+    const response = await getDeviceSetting(params)
+    if (Number(response?.code) === 200) {
+      userDeviceList.value = Array.isArray(response.data?.userDeviceList) ? response.data.userDeviceList : []
+      const heights = response.data?.hubHeightList
+      if (Array.isArray(heights) && heights.length) {
+        preferHubHeightOptions.splice(0, preferHubHeightOptions.length, ...heights.map(value => ({ label: `${value}m`, value: Number(value) })))
+      }
+    }
+  } catch (error) {
+    console.error('获取风机机型库失败:', error)
+    ElMessage.error('获取风机机型库失败，请稍后重试')
+  } finally {
+    fanDeviceLoading.value = false
+  }
+}
+function handleFanSourceChange(row) {
+  row.model = ''
+  row.power = ''
+  if (row.source === '2') loadFanDeviceSettings()
+}
+function handleUserFanChange(row) {
+  const device = userDeviceList.value.find(item => String(item.name) === String(row.model))
+  row.power = device?.capacity == null ? '' : String(device.capacity)
+  if (row.model) loadFanDeviceSettings(row.model)
 }
 function addFanTypeRow() { fanTypeRows.push({ id: nextFanTypeId++, model: '', power: '', source: '1' }) }
 function removeFanTypeRow(index) { if (fanTypeRows.length > 1) fanTypeRows.splice(index, 1) }
@@ -1225,9 +1263,11 @@ async function submitStep(isDraft) {
       reportRelationResponse,
       savedProjectId,
       selectedReport: selectedReportInfo.value || null,
-      project: savedProjectId
-        ? { ...(props.project || {}), id: savedProjectId, proposalProjectId: savedProjectId, proposalUniqueIdentification: payload.projectProposalReqDTO.uniqueIdentification, aiProjectId: props.project?.aiProjectId ?? props.project?.id, sxProjectId: props.project?.sxProjectId ?? props.project?.id }
-        : (isProposalMode ? { ...(props.project || {}), proposalUniqueIdentification: payload.projectProposalReqDTO.uniqueIdentification } : props.project),
+      project: isProposalMode
+        ? (savedProjectId
+          ? { ...(props.project || {}), id: savedProjectId, proposalProjectId: savedProjectId, proposalUniqueIdentification: payload.projectProposalReqDTO.uniqueIdentification, aiProjectId: props.project?.aiProjectId ?? props.project?.id, sxProjectId: props.project?.sxProjectId ?? props.project?.id }
+          : { ...(props.project || {}), proposalUniqueIdentification: payload.projectProposalReqDTO.uniqueIdentification })
+        : (savedProjectId ? { ...(props.project || {}), id: savedProjectId } : props.project),
     }
     if (isDraft) emit('save-draft', result)
     else emit('next', result)
@@ -1238,6 +1278,7 @@ async function submitStep(isDraft) {
 }
 
 onMounted(() => {
+  loadFanDeviceSettings()
   if (props.project?.id) {
     hasSelectedProject.value = true
     form.projectName = props.project.projectName || ''
