@@ -131,7 +131,11 @@
       <div v-show="showAdvanced" class="advanced-block">
         <div class="form-item">
           <label class="form-label">倾向风机类型</label>
-          <div class="fan-type-box">
+          <el-radio-group v-model="fanPreferenceMode" class="fan-preference-mode">
+            <el-radio-button label="1">有倾向机型</el-radio-button>
+            <el-radio-button label="0">系统自动比选</el-radio-button>
+          </el-radio-group>
+          <div v-if="fanPreferenceMode === '1'" class="fan-type-box">
             <div class="fan-type-head"><span>机型来源</span><span>风机型号</span><span>额定功率（MW）</span><button type="button" class="icon-add" :disabled="fanTypeRows.length >= 5" @click="addFanTypeRow">+</button></div>
             <div v-for="(row, index) in fanTypeRows" :key="row.id" class="fan-type-row">
               <select v-model.number="row.dataType" class="table-input" @change="handleFanSourceChange(row)">
@@ -410,6 +414,7 @@ const restoredFanRows = parseSavedFanRows(props.project?.preferDeviceCodes)
 const fanTypeRows = reactive(restoredFanRows.length
   ? restoredFanRows
   : [{ id: nextFanTypeId++, classify: '', power: '', dataType: 1, errorMsg: '' }])
+const fanPreferenceMode = ref(restoredFanRows.length ? '1' : '0')
 
 // 下拉选项常量
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
@@ -1170,23 +1175,29 @@ function validateForm() {
     }
   }
 
-  const selectedFanRows = fanTypeRows.filter((row) => row.classify || row.power)
-  if (selectedFanRows.length > 5) {
-    submitError.value = '最多只能添加5组倾向风机类型'
-    valid = false
-  }
-  if (selectedFanRows.some((row) => !row.classify || !row.power || !Number.isFinite(Number(row.power)) || Number(row.power) <= 0)) {
-    submitError.value = '请完善每组风机型号和额定功率'
-    valid = false
-  }
-  if (selectedFanRows.some((row) => !validateFanPower(row))) {
-    submitError.value = '风机额定功率暂未收录，请调整额定功率或联系平台客服处理'
-    valid = false
-  }
-  const fanKeys = selectedFanRows.map((row) => `${row.classify}|${row.power}|${row.dataType}`)
-  if (new Set(fanKeys).size !== fanKeys.length) {
-    submitError.value = '风机类型信息中存在重复项'
-    valid = false
+  if (fanPreferenceMode.value === '1') {
+    const selectedFanRows = fanTypeRows.filter((row) => row.classify || row.power)
+    if (!selectedFanRows.length) {
+      submitError.value = '请至少添加一组倾向风机类型，或选择系统自动比选'
+      valid = false
+    }
+    if (selectedFanRows.length > 5) {
+      submitError.value = '最多只能添加5组倾向风机类型'
+      valid = false
+    }
+    if (selectedFanRows.some((row) => !row.classify || !row.power || !Number.isFinite(Number(row.power)) || Number(row.power) < 5)) {
+      submitError.value = '请完善每组风机型号和额定功率（额定功率不得低于5MW）'
+      valid = false
+    }
+    if (selectedFanRows.some((row) => !validateFanPower(row))) {
+      submitError.value = '风机额定功率暂未收录，请调整额定功率或联系平台客服处理'
+      valid = false
+    }
+    const fanKeys = selectedFanRows.map((row) => `${row.classify}|${row.power}|${row.dataType}`)
+    if (new Set(fanKeys).size !== fanKeys.length) {
+      submitError.value = '风机类型信息中存在重复项'
+      valid = false
+    }
   }
 
   if (form.hubType === 1 && (
@@ -1230,6 +1241,7 @@ function normalizeItemType() {
 }
 
 function buildPreferDeviceCodes() {
+  if (fanPreferenceMode.value !== '1') return ''
   return fanTypeRows
     .filter((row) => String(row.classify || '').trim() && row.power !== '' && row.power !== null && row.power !== undefined)
     .map((row) => `${String(row.classify).trim()},${Number(row.power)},${Number(row.dataType) === 2 ? 2 : 1}`)
@@ -1446,7 +1458,7 @@ async function submitStep(isDraft) {
     }
 
     const result = {
-      form: { ...form, preferDeviceCodes: buildPreferDeviceCodes() },
+      form: { ...form, fanPreferenceMode: fanPreferenceMode.value, preferDeviceCodes: buildPreferDeviceCodes() },
       request: payload, response, savedProjectId,
       project: savedProjectId ? { ...(props.project || {}), id: savedProjectId } : props.project,
     }
@@ -1489,6 +1501,18 @@ onMounted(() => {
 .selected-header .value { color: #2f8dff; font-weight: 600; font-size: 15px; }
 
 /* 以下为原有样式 */
+.fan-preference-mode { margin: 8px 0 12px; }
+.fan-type-box { margin-top: 10px; padding: 10px; border: 1px solid #edf0f4; border-radius: 4px; background: #fafbfc; }
+.fan-type-head, .fan-type-row { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(110px, 1.2fr) minmax(100px, 1fr) 22px; align-items: start; gap: 8px; }
+.fan-type-head { padding: 0 2px 8px; color: #9ca3af; font-size: 11px; }
+.fan-type-row + .fan-type-row { margin-top: 8px; }
+.table-input { box-sizing: border-box; width: 100%; min-width: 0; height: 32px; padding: 0 7px; border: 1px solid #d7dce3; border-radius: 3px; color: #374151; background: #fff; font-size: 12px; }
+.table-input:disabled { background: #f5f6f8; cursor: not-allowed; }
+.fan-power-cell { min-width: 0; }
+.icon-add, .row-remove { border: 0; color: #2f8dff; background: transparent; cursor: pointer; font-size: 18px; line-height: 1; }
+.icon-add:disabled { color: #c0c4cc; cursor: not-allowed; }
+.row-remove { color: #9ca3af; }
+.fan-type-box .field-error { display: block; margin-top: 4px; }
 .form-item { margin-bottom: 18px; }
 .form-item.sub-item { margin-top: -8px; padding-left: 0; }
 .form-label { display: block; margin-bottom: 8px; color: #1f2937; font-size: 13px; }
