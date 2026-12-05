@@ -686,6 +686,12 @@ function handleReportPanelSuccess(payload = {}) {
   fetchProjectList()
 
   const reportType = String(payload?.reportType || '').trim()
+  if (showSiteMapDetailPanel.value) {
+    showAddReportPanel.value = false
+    addReportType.value = ''
+    detailRefreshKey.value++
+    return
+  }
   if (!PROJECT_REPORT_TYPE_KEYS.has(reportType)) return
 
   const project = payload.project || selectedProject.value
@@ -1232,6 +1238,11 @@ const PROJECT_REPORT_TYPE_KEYS = new Set([
 
 function onReportGenerated(payload = {}) {
   const reportType = String(payload.reportType || '').trim()
+  if (showSiteMapDetailPanel.value) {
+    pendingGeneratedReport.value = null
+    nextTick(() => { detailRefreshKey.value++ })
+    return
+  }
   if (!PROJECT_REPORT_TYPE_KEYS.has(reportType)) {
     pendingGeneratedReport.value = null
     return
@@ -2446,8 +2457,10 @@ async function handleWizardSubmit(payload) {
       return
     }
     ElMessage.success('项目建议书生成成功')
-    generatedReportSubTab.value = 'PROJECT_PROPOSAL'
-    detailPanelTab.value = 'report'
+    if (!showSiteMapDetailPanel.value) {
+      generatedReportSubTab.value = 'PROJECT_PROPOSAL'
+      detailPanelTab.value = 'report'
+    }
     closeWizard()
     detailRefreshKey.value++
     return
@@ -2460,6 +2473,10 @@ async function handleWizardSubmit(payload) {
 // 请示文件生成后保留弹窗中的多文件预览，不要立即关闭整个生成页面。
 function handleGenerateRequest(payload = {}) {
   console.log('[site-map] 请示文件生成并自动归档完成:', payload)
+  if (showSiteMapDetailPanel.value) {
+    detailRefreshKey.value++
+    return
+  }
   generatedReportSubTab.value = 'REQUEST'
   detailPanelTab.value = 'report'
   detailRefreshKey.value++
