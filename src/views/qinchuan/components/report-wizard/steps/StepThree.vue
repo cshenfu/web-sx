@@ -33,9 +33,10 @@ import EditTable from '@/components/editTable/EditTable.vue'
 import {
   submitThreeStepParam,
   getThreeStepDynamicParam,
+  getProposalStep3DefaultParam,
+  saveProposalStep3,
 } from '@/api/modules/project'
 import { PACKAGE_TYPE } from '../../../js/Reportwizardmockdata'
-import { getStepParam as getTJProposalStepParam, addOrAdjustSX } from '@/api/modules/light/proposalStep'
 
 const props = defineProps({
   project: { type: Object, default: () => null },
@@ -181,11 +182,13 @@ async function initParam() {
   }
   try {
     const res = props.reportType === 'PROJECT_PROPOSAL'
-      ? await getTJProposalStepParam(getProposalProjectId())
+      ? await getProposalStep3DefaultParam(getProposalProjectId())
       : await getThreeStepDynamicParam(projectMode, getProjectId())
     if (res && res.code == 200) {
-      const detail = props.reportType === 'PROJECT_PROPOSAL' ? (res.data || {}) : (res.data?.projectDetailRespDTO || {})
-      const dynamicList = res.data?.projectCostRespDTOList || []
+      const detail = props.reportType === 'PROJECT_PROPOSAL'
+        ? (res.data?.projectDetailRespDTO || res.data?.projectDetail || res.data || {})
+        : (res.data?.projectDetailRespDTO || {})
+      const dynamicList = res.data?.projectCostRespDTOList || res.data?.projectCostList || []
 
       dataSource.value.forEach((ele) => {
         const dyn = ele.codeNum && dynamicList.find((item) => item.code == ele.codeNum)
@@ -229,26 +232,8 @@ function buildParams(isDraft) {
   const isProposal = props.reportType === 'PROJECT_PROPOSAL'
   const projectId = isProposal ? getProposalProjectId() : getProjectId()
   if (isProposal && !projectId) throw new Error('未获取到项目建议书第一步保存后的项目ID')
-  const projectDetail = isProposal ? { projectId } : {}
-  const projectProposalReqDTO = isProposal
-    ? {
-        id: projectId,
-        itemType: 3,
-        step: 2,
-        uniqueIdentification: props.project?.proposalUniqueIdentification || sessionStorage.getItem('proposalUniqueIdentification'),
-        projectAdjustOneStepFlag: false,
-        projectAdjustFlag: false,
-        isDraft: Boolean(isDraft),
-        obsPath: sessionStorage.getItem('proposalObsPath') || sessionStorage.getItem('obsFilePath'),
-      }
-    : null
-  const params = isProposal
-    ? {
-        projectProposalReqDTO,
-        projectDetail,
-        sxProjectId: props.project?.sxProjectId ?? props.project?.id ?? undefined,
-      }
-    : { itemType: projectMode, projectId }
+  // 项目建议书第二步沿用 TJ 的 step3 保存结构：项目 ID 与投资参数平铺提交。
+  const params = { itemType: isProposal ? 3 : projectMode, projectId }
 
   const list = editTableRef.value?.dataList || visibleSource.value
   list.forEach((ele) => {
@@ -259,8 +244,7 @@ function buildParams(isDraft) {
       : typeof ele.default == 'string'
         ? null
         : ele.default * 1
-    if (isProposal) projectDetail[ele.dataIndex] = value
-    else params[ele.dataIndex] = value
+    params[ele.dataIndex] = value
   })
 
   if (isDraft && !isProposal) params.isDraft = true
@@ -278,7 +262,7 @@ async function submitStep(isDraft) {
   try {
     // type：草稿 0，提交 1
     const response = props.reportType === 'PROJECT_PROPOSAL'
-      ? await addOrAdjustSX(params)
+      ? await saveProposalStep3(params)
       : await submitThreeStepParam(isDraft ? 0 : 1, params)
     if (response?.code !== undefined && response.code !== 200) {
       throw new Error(response.msg || '项目保存失败')
