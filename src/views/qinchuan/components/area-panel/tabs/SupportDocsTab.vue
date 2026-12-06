@@ -37,7 +37,12 @@
       <FileListItem
         v-for="(file, idx) in filteredFiles"
         :key="idx"
-        :file="{ ...file, actions: readonly ? ['download'] : ['download', 'edit', 'delete'] }"
+        :file="{
+          ...file,
+          actions: readonly
+            ? (file.isEmptyRecord ? [] : ['download'])
+            : (file.isEmptyRecord ? ['edit'] : ['download', 'edit', 'delete'])
+        }"
         @action="(action, f) => $emit('file-action', action, f)"
         @preview="(file) => $emit('file-preview', file)"
       />
