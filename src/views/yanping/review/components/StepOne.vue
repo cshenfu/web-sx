@@ -1637,13 +1637,11 @@ watch(
 async function updateFeasibilityReviewFileTag(aiProjectId) {
   if (!props.project?.isReviewEntry || !aiProjectId) return false
 
-  const projectStage = await projectFileApi.getProjectStageCode('FEASIBILITY_REVIEW')
-  if (!projectStage) throw new Error('未获取到可研审查阶段编码，无法更新智能评审材料标记')
-
+  // 可研审查材料的真实一级标题为 FEASIBILITY_REVIEW；
+  // 该记录当前标签为“人工审查报告”，更新时必须使用查询返回的材料记录 id。
   const response = await projectFileApi.getFileListByProjectid({
     aiProjectId: Number(aiProjectId),
-    projectStage,
-    firstBusinessTitle: 'PROJECT_FEASIBILITY_MATERIALS',
+    firstBusinessTitle: 'FEASIBILITY_REVIEW',
   })
   if (response?.code !== undefined && ![0, 200].includes(Number(response.code))) {
     throw new Error(response.msg || '查询可研审查材料记录失败')
@@ -1652,27 +1650,36 @@ async function updateFeasibilityReviewFileTag(aiProjectId) {
   const records = Array.isArray(response?.data)
     ? response.data
     : Array.isArray(response?.data?.list) ? response.data.list : []
-  const target = records.find((item) => String(item.fileTypeTag || '').trim() === '可研审查' && item.id)
+  const target = records.find((item) =>
+    String(item.firstBusinessTitle || '').trim() === 'FEASIBILITY_REVIEW' &&
+    String(item.fileTypeTag || '').trim() === '人工审查报告' &&
+    item.id
+  )
 
   if (!target) {
-    console.warn('[review] 未找到 fileTypeTag 为“可研审查”的材料记录，跳过智能评审标记更新')
+    console.warn('[review] 未找到“可研审查 / 人工审查报告”材料记录，跳过智能评审标记更新', records)
     return false
   }
 
   const updatePayload = {
     id: Number(target.id),
     aiProjectId: Number(aiProjectId),
-    projectStage: target.projectStage || projectStage,
-    firstBusinessTitle: target.firstBusinessTitle || 'PROJECT_FEASIBILITY_MATERIALS',
-    secondaryBusinessTitle: target.secondaryBusinessTitle || '',
+    firstBusinessTitle: target.firstBusinessTitle,
+    secondaryBusinessTitle: target.secondaryBusinessTitle == null ? '' : String(target.secondaryBusinessTitle),
     fileTypeTag: '智能评审',
-    isRequiredUpload: Boolean(target.isRequiredUpload),
+    isRequiredUpload: Number(target.isRequiredUpload) === 1,
   }
+  if (target.projectStage) updatePayload.projectStage = target.projectStage
+  if (target.notes != null) updatePayload.notes = target.notes
+  if (target.fileUrlList) updatePayload.fileUrlList = target.fileUrlList
+  if (target.reportId != null) updatePayload.reportId = target.reportId
+
+  console.log('[review] 准备更新智能评审材料标记:', updatePayload)
   const updateResult = await projectFileApi.updateFile(updatePayload)
   if (updateResult?.code !== undefined && ![0, 200].includes(Number(updateResult.code))) {
     throw new Error(updateResult.msg || '智能评审材料标记更新失败')
   }
-  console.log('[review] 已更新可研审查材料标记为“智能评审”', target.id)
+  console.log('[review] 已更新材料标记为“智能评审”', target.id)
   return true
 }
 
