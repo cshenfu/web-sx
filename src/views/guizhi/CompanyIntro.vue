@@ -787,7 +787,13 @@ async function fillEditForm(data = {}) {
   const filled = { ...empty, ...data, companyId: COMPANY_ID, registrationDate: formatDate(data.registrationDate), financialDate: formatDate(data.financialDate) }
   
   if (data.fileRespDTO && data.fileRespDTO.filePath) {
-    filled.companyFileReqDTO = { ...data.fileRespDTO }
+    const { id: detailFileId, ...fileInfo } = data.fileRespDTO
+    filled.companyFileReqDTO = {
+      ...fileInfo,
+      companyId: fileInfo.companyId || COMPANY_ID,
+      fileCategoryCode: fileInfo.fileCategoryCode || 'BASIC_INFO',
+      fileId: fileInfo.fileId || detailFileId
+    }
     filled.licensePreviewUrl = data.fileRespDTO.filePath.startsWith('http') ? data.fileRespDTO.filePath : await obsUpload.getFileUrl(data.fileRespDTO.filePath)
   } else {
     filled.companyFileReqDTO = null
@@ -831,7 +837,27 @@ async function handleSaveBasic() {
   try {
     const payload = JSON.parse(JSON.stringify(editForm))
     delete payload.licensePreviewUrl
-    
+
+    // 详情中已有文件记录时复用 fileId；新上传的文件先创建企业文件记录
+    if (payload.companyFileReqDTO) {
+      const fileInfo = { ...payload.companyFileReqDTO }
+      delete fileInfo.id
+      if (!fileInfo.fileId) {
+        const fileResponse = await api.addCompanyFile({
+          ...fileInfo,
+          companyId: fileInfo.companyId || COMPANY_ID,
+          fileCategoryCode: fileInfo.fileCategoryCode || 'BASIC_INFO'
+        })
+        const fileData = unwrapResponse(fileResponse)
+        const fileId = fileData?.id ?? fileData?.fileId
+        if (!fileId) throw new Error('企业文件记录创建成功，但未获取到文件ID')
+        payload.companyFileReqDTO = { ...fileInfo, fileId }
+        editForm.companyFileReqDTO = { ...payload.companyFileReqDTO }
+      } else {
+        payload.companyFileReqDTO = { ...fileInfo, fileId: fileInfo.fileId }
+      }
+    }
+
     let response = editForm.id ? await api.updateCompanyBasicInfo(payload) : await api.createCompanyBasicInfo(payload)
     unwrapResponse(response)
     ElMessage.success(editForm.id ? '更新成功' : '新增成功')
@@ -855,6 +881,7 @@ async function handleLicenseFileChange(e) {
   licenseUploading.value = true
   try {
     const uploadResult = await obsUpload.uploadFile(file)
+    // 这里只上传 OSS 文件；保存基本信息时再创建企业文件记录并获取 fileId
     editForm.companyFileReqDTO = { companyId: COMPANY_ID, fileCategoryCode: 'BASIC_INFO', fileName: file.name, filePath: uploadResult.obsPath, fileSuffix: '.' + file.name.split('.').pop().toLowerCase(), fileType: 0 }
     editForm.licensePreviewUrl = await obsUpload.getFileUrl(uploadResult.obsPath)
   } catch (error) {
