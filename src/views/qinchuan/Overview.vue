@@ -3182,6 +3182,9 @@ console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data
           secondaryBusinessTitle: existingRecord?.secondaryBusinessTitle || '',
           fileTypeTag: '可研报告',
           isRequiredUpload: true,
+          notes: existingRecord?.notes || '',
+          recognitionContent: existingRecord?.recognitionContent || {},
+          fileUrlList: existingRecord?.fileUrlList || [],
           reportId,
         }
         const saveRes = existingRecord?.id
