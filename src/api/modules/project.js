@@ -1,4 +1,4 @@
-import { publicService3, publicService4, publicService5 } from '@/api/base';
+import { publicService3, publicService4 } from '@/api/base';
 
 // TJ 同源校验接口：可研/项目建议书第二步的文件、气象、测风塔及点位关系校验
 export async function checkWindTowerFileData(data) {
@@ -64,12 +64,12 @@ export async function getStageList() {
 
 // 生成保存风电项目
 export async function saveUpdateProject(data) {
-    return await publicService5.post(`/web/shanxi/project/save_update_project`,data);
+    return await publicService3.post(`/web/shanxi/project/save_update_project`,data);
 }
 
 // 第三步生成
 export async function submitThreeStepParam(type, data) {
-    return await publicService5.post('/web/shanxi/project/detail/step3/sx_save/' + type, data);
+    return await publicService3.post('/web/shanxi/project/detail/step3/sx_save/' + type, data);
 }
 
 // 项目建议书第二步：获取投资参数、保存投资参数（与 TJ 项目建议书流程一致）
