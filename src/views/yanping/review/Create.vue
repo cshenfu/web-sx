@@ -581,7 +581,8 @@ function handleNext(stepIndex, data) {
   if (stepIndex === 0 && isFeasibilityReviewEntry.value) {
     const sourceProjectId = String(route.query.sourceProjectId || workingProject.value.aiProjectId || '')
     if (sourceProjectId) {
-      sessionStorage.setItem(`feasibilityReviewReturnProject:${sourceProjectId}`, JSON.stringify({
+      sessionStorage.setItem('feasibilityReviewReturnProject', JSON.stringify({
+        projectId: sourceProjectId,
         savedAt: Date.now(),
         panelTab: 'main',
       }))
