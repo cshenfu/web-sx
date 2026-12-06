@@ -32,13 +32,6 @@
           <div v-if="isFeasibilityGenerating" class="feasibility-generating">
             <el-icon class="is-loading"><Loading /></el-icon>
             <span>可研报告正在生成中</span>
-            <el-button
-              link
-              type="danger"
-              size="small"
-              :loading="feasibilityDeleting"
-              @click.stop="deleteFeasibilityReport"
-            >删除</el-button>
           </div>
           <div v-else class="file-card-top">
             <span class="file-icon">📄</span>
@@ -52,13 +45,16 @@
                 :loading="feasibilityDownloading"
                 @click="downloadFeasibilityReport"
               >下载</el-button>
-              <el-button
-                v-if="!feasibilityReportRecord?.reportId"
-                link type="danger" size="small"
-                :loading="feasibilityDeleting"
-                @click="deleteFeasibilityReport"
-              >删除</el-button>
             </div>
+          </div>
+          <div class="feasibility-report-card-actions">
+            <el-button
+              link
+              type="danger"
+              size="small"
+              :loading="feasibilityDeleting"
+              @click.stop="deleteFeasibilityReport"
+            >删除</el-button>
           </div>
         </div>
         <div v-else class="feasibility-empty">暂未上传或生成可研报告</div>
