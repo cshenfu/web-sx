@@ -319,14 +319,26 @@ function buildParams(isDraft) {
   delete projectInfo.costRows
   delete projectInfo.form
 
-  // 接口要求 boosterStationLocations 为 JSON 字符串；已有字符串保持原样，避免二次序列化。
-  if (
-    projectInfo.boosterStationLocations !== undefined &&
-    projectInfo.boosterStationLocations !== null &&
-    typeof projectInfo.boosterStationLocations !== 'string'
-  ) {
-    projectInfo.boosterStationLocations = JSON.stringify(projectInfo.boosterStationLocations)
-  }
+  // TJ 第一步接口约定：以下坐标、区域和文件列表字段均以 JSON 字符串提交。
+  // 项目详情回显可能是数组/对象，也可能已经是 JSON 字符串；只序列化非字符串值，
+  // 避免二次 stringify。null/undefined 保持原值，不擅自改变接口语义。
+  const jsonStringFields = [
+    'coordinate',
+    'regionFilePath',
+    'devicePoints',
+    'devicePointsPlane',
+    'deviceWindFilePath',
+    'boosterStationLocations',
+    'userBoosterStationAreaPoint',
+    'boosterStationFilePath',
+    'terrainImageFile',
+  ]
+  jsonStringFields.forEach((field) => {
+    const value = projectInfo[field]
+    if (value !== undefined && value !== null && typeof value !== 'string') {
+      projectInfo[field] = JSON.stringify(value)
+    }
+  })
 
   const rawSxProjectId = projectInfo.sxProjectId ?? projectInfo.aiProjectId ?? projectInfo.id
   const numericSxProjectId = Number(rawSxProjectId)
