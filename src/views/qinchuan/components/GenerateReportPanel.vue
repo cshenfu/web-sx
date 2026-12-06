@@ -1144,11 +1144,15 @@ async function handleGenerate() {
       resData = unwrapGeneratedParams(res, title.value)
     } else if (props.actionKey === 'gen-audit-notice') {
       if (!fsProjectId) throw new Error('所选可研报告缺少 reportProjectId，无法生成投审会通知文件')
-      const meetingTime = meetingForm.meetingDate
-        ? `${meetingForm.meetingDate} ${meetingForm.startTime} 至 ${meetingForm.endTime}`
+      const meetingDateParts = meetingForm.meetingDate?.split('-')
+      const formattedMeetingDate = meetingDateParts?.length === 3
+        ? `${meetingDateParts[0]}年${Number(meetingDateParts[1])}月${Number(meetingDateParts[2])}日`
+        : ''
+      const meetingTime = formattedMeetingDate
+        ? `${formattedMeetingDate} ${meetingForm.startTime}至${meetingForm.endTime}`
         : undefined
       const attendees = meetingForm.attendees
-        .split(/[、，,\\n\\r]+/)
+        .split(/[、，,\n\r]+/)
         .map(item => item.trim())
         .filter(Boolean)
         .join('、')
