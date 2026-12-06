@@ -321,10 +321,15 @@ async function submitStep(isDraft) {
 
   try {
     const params = buildParams(isDraft)
-    // 项目建议书第三步走 sx_save；可研报告第三步走 save_update_project。
-    const response = isProposal
-      ? await saveShanxiStep3(isDraft ? 0 : 1, params)
-      : await saveUpdateProject(params)
+    // 项目建议书第三步走 sx_save；可研报告第三步只走 save_update_project。
+    let response
+    if (props.reportType === 'PROJECT_PROPOSAL') {
+      response = await saveShanxiStep3(isDraft ? 0 : 1, params)
+    } else if (props.reportType === 'FEASIBILITY_STUDY') {
+      response = await saveUpdateProject(params)
+    } else {
+      throw new Error(`第三步暂不支持当前报告类型：${props.reportType || '未传入'}`)
+    }
     if (response?.code !== undefined && response.code !== 200) {
       throw new Error(response.msg || '项目保存失败')
     }
