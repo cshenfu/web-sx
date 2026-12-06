@@ -1011,6 +1011,10 @@ async function handleGenerate() {
   try {
     // ========== ② 获取 Word 渲染参数 ==========
     let resData = null
+    const selectedFeasibilityReport =
+      reportOptions.value.find(item => String(item.id) === String(selectedReportId.value)) || {}
+    // 投决相关接口统一使用可研报告的长 ID，而不是列表记录的短 id。
+    const fsProjectId = selectedFeasibilityReport.reportProjectId
 
     if (isCompetitive.value) {
       resData = { params: compResParams.value }
@@ -1028,12 +1032,14 @@ async function handleGenerate() {
       const res = await createLXReport(submitData)
       resData = unwrapGeneratedParams(res, title.value)
     } else if (props.actionKey === 'gen-invest-commitment') {
-      const submitData = { aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value, constructProjectName: form.applyCompany?.name }
+      if (!fsProjectId) throw new Error('所选可研报告缺少 reportProjectId，无法生成项目承诺书')
+      const submitData = { aiProjectId: aiProjectId.value, fsProjectId, constructProjectName: form.applyCompany?.name }
       const res = await createCNSReport(submitData)
       resData = unwrapGeneratedParams(res, title.value)
     } else if (props.actionKey === 'gen-audit-notice') {
+      if (!fsProjectId) throw new Error('所选可研报告缺少 reportProjectId，无法生成投审会通知文件')
       const submitData = {
-        aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value,
+        aiProjectId: aiProjectId.value, fsProjectId,
         companyName: form.applyCompany?.name, requestCompanyId: String(form.requestCompany?.id),
         requestCompanyName: form.requestCompany?.name, nickname: form.contactName,
         mobile: form.contactPhone, toNode: getToNodeLabel(),
@@ -1041,11 +1047,11 @@ async function handleGenerate() {
       const res = await createTSHReport(submitData)
       resData = unwrapGeneratedParams(res, title.value)
     } else {
-      const selectedFeasibilityReport = reportOptions.value.find(item => String(item.id) === String(selectedReportId.value)) || {}
+      if (!fsProjectId) throw new Error('所选可研报告缺少 reportProjectId，无法生成投资决策报告')
       const submitData = {
         // aiProjectId 使用当前 AI 项目 ID；fsProjectId 使用所选可研报告的 reportProjectId
         aiProjectId: aiProjectId.value,
-        fsProjectId: selectedFeasibilityReport.reportProjectId,
+        fsProjectId,
         companyName: form.applyCompany?.name, requestCompanyId: String(form.requestCompany?.id),
         requestCompanyName: form.requestCompany?.name, nickname: form.contactName,
         mobile: form.contactPhone, toNode: getToNodeLabel(),
