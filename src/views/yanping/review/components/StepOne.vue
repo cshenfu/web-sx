@@ -272,6 +272,7 @@ import { getPageList } from '@/api/modules/project'
 import { pageReport, uploadReport } from '@/api/modules/aiProject'
 import { createZNPSReport } from '@/api/modules/report'
 import { getAiProjectData } from '@/api/modules/project' // 💡 引入接口
+import * as projectFileApi from '@/api/modules/projectFile'
 
 
 const props = defineProps({
@@ -1633,6 +1634,48 @@ watch(
 // =========================================================
 
 // 💡 重写 submitStep（串联了生成报告接口）
+async function updateFeasibilityReviewFileTag(aiProjectId) {
+  if (!props.project?.isReviewEntry || !aiProjectId) return false
+
+  const projectStage = await projectFileApi.getProjectStageCode('FEASIBILITY_REVIEW')
+  if (!projectStage) throw new Error('未获取到可研审查阶段编码，无法更新智能评审材料标记')
+
+  const response = await projectFileApi.getFileListByProjectid({
+    aiProjectId: Number(aiProjectId),
+    projectStage,
+    firstBusinessTitle: 'PROJECT_FEASIBILITY_MATERIALS',
+  })
+  if (response?.code !== undefined && ![0, 200].includes(Number(response.code))) {
+    throw new Error(response.msg || '查询可研审查材料记录失败')
+  }
+
+  const records = Array.isArray(response?.data)
+    ? response.data
+    : Array.isArray(response?.data?.list) ? response.data.list : []
+  const target = records.find((item) => String(item.fileTypeTag || '').trim() === '可研审查' && item.id)
+
+  if (!target) {
+    console.warn('[review] 未找到 fileTypeTag 为“可研审查”的材料记录，跳过智能评审标记更新')
+    return false
+  }
+
+  const updatePayload = {
+    id: Number(target.id),
+    aiProjectId: Number(aiProjectId),
+    projectStage: target.projectStage || projectStage,
+    firstBusinessTitle: target.firstBusinessTitle || 'PROJECT_FEASIBILITY_MATERIALS',
+    secondaryBusinessTitle: target.secondaryBusinessTitle || '',
+    fileTypeTag: '智能评审',
+    isRequiredUpload: Boolean(target.isRequiredUpload),
+  }
+  const updateResult = await projectFileApi.updateFile(updatePayload)
+  if (updateResult?.code !== undefined && ![0, 200].includes(Number(updateResult.code))) {
+    throw new Error(updateResult.msg || '智能评审材料标记更新失败')
+  }
+  console.log('[review] 已更新可研审查材料标记为“智能评审”', target.id)
+  return true
+}
+
 async function submitStep(isDraft) {
   submitError.value = ''
   if (anyUploadProcessing.value) {
@@ -1699,6 +1742,14 @@ async function submitStep(isDraft) {
           throw new Error(znpsRes.msg || '生成智能评审报告失败')
         }
         console.log('生成报告成功:', znpsRes)
+        // 仅从可研审查入口创建时，将来源项目对应材料记录标记为“智能评审”。
+        try {
+          const updated = await updateFeasibilityReviewFileTag(aiProjectId)
+          if (!updated) ElMessage.warning('智能评审已创建，但未找到可更新的可研审查材料记录，已跳过材料标记更新')
+        } catch (updateError) {
+          console.error('[review] 智能评审材料标记更新失败:', updateError)
+          ElMessage.warning(`智能评审已创建，但材料标记更新失败：${updateError?.message || '请稍后重试'}`)
+        }
       } else {
         // 如果没有报告参数，抛出错误防止静默失败
         throw new Error(`缺少生成报告的必要参数: aiProjectId=${aiProjectId}, originalProjectId=${originalProjectId}`)

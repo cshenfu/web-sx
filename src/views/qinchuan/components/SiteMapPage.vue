@@ -2327,6 +2327,26 @@ async function onMapReady() {
   map.on('styledata', syncLowLevelBase)
 }
 
+const reviewReturnHandled = ref(false)
+watch([mapReady, allMapProjects], async ([ready, projects]) => {
+  if (!ready || reviewReturnHandled.value || !Array.isArray(projects) || !projects.length) return
+  let marker = null
+  try {
+    marker = JSON.parse(sessionStorage.getItem('feasibilityReviewReturnProject') || 'null')
+  } catch (error) {
+    console.warn('[site-map] 读取智能评审返回标记失败:', error)
+  }
+  if (!marker?.projectId || Date.now() - Number(marker.savedAt || 0) > 30 * 60 * 1000) {
+    if (marker) sessionStorage.removeItem('feasibilityReviewReturnProject')
+    return
+  }
+  const sourceProject = projects.find((item) => String(item.id) === String(marker.projectId))
+  if (!sourceProject) return
+  reviewReturnHandled.value = true
+  sessionStorage.removeItem('feasibilityReviewReturnProject')
+  await openSiteMapDetailPanel(sourceProject, marker.panelTab || 'main')
+}, { immediate: true })
+
 onMounted(() => {
   void loadShaanxiBoundary()
   void loadCityGeoJSON()

@@ -578,6 +578,18 @@ function handleSaveDraft(stepIndex, data) {
 
 function handleNext(stepIndex, data) {
   updateWorkingProject(data)
+  if (stepIndex === 0 && isFeasibilityReviewEntry.value) {
+    const sourceProjectId = String(route.query.sourceProjectId || workingProject.value.aiProjectId || '')
+    if (sourceProjectId) {
+      sessionStorage.setItem('feasibilityReviewReturnProject', JSON.stringify({
+        projectId: sourceProjectId,
+        savedAt: Date.now(),
+        panelTab: 'main',
+      }))
+      router.back()
+      return
+    }
+  }
   const lastStepIndex = Math.min(props.maxStep, steps.length - 1)
   if (stepIndex >= lastStepIndex) {
     router.push('/yanping/review/project')
