@@ -1037,10 +1037,11 @@ async function handleGenerate() {
       const res = await createTSHReport(submitData)
       resData = unwrapGeneratedParams(res, title.value)
     } else {
+      const selectedFeasibilityReport = reportOptions.value.find(item => String(item.id) === String(selectedReportId.value)) || {}
       const submitData = {
-        // 投决报告接口的 aiProjectId 要求可研项目 ID；fsProjectId 要求报告列表记录 ID
-        aiProjectId: reportOptions.value.find(item => String(item.id) === String(selectedReportId.value))?.reportProjectId,
-        fsProjectId: selectedReportId.value,
+        // aiProjectId 使用当前 AI 项目 ID；fsProjectId 使用所选可研报告的 reportProjectId
+        aiProjectId: aiProjectId.value,
+        fsProjectId: selectedFeasibilityReport.reportProjectId,
         companyName: form.applyCompany?.name, requestCompanyId: String(form.requestCompany?.id),
         requestCompanyName: form.requestCompany?.name, nickname: form.contactName,
         mobile: form.contactPhone, toNode: getToNodeLabel(),
