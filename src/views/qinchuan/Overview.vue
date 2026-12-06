@@ -2566,7 +2566,7 @@ function onProjectStageSelect(row) {
   selectedStage.value = row ? (row.key || null) : null
 
   // 阶段选择同时驱动列表查询；推进中下拉选择时采用其真实子阶段编码。
-  filters.stage = row ? (row.dropdownKey || row.key || '') : ''
+  filters.stage = overviewStageFilter.value
   pagination.page = 1
   fetchProjectList()
 
