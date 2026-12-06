@@ -310,7 +310,8 @@ function buildParams(isDraft) {
     return params
   }
 
-  // 可研 save_update_project 按 SxEditProjectWindReqDTO 的嵌套结构提交。
+  // 可研 save_update_project 按接口示例组装：projectDetail 嵌套在 editProjectWindReqDTO 内，
+  // sxProjectId 与 editProjectWindReqDTO 平级；step 属于 editProjectWindReqDTO。
   // itemType 固定为 1；isDraft 和 obsPath 按当前接口约定不传。
   const projectInfo = { ...(props.project || {}) }
   delete projectInfo.rawProject
@@ -318,20 +319,28 @@ function buildParams(isDraft) {
   delete projectInfo.costRows
   delete projectInfo.form
 
+  const rawSxProjectId = projectInfo.sxProjectId ?? projectInfo.aiProjectId ?? projectInfo.id
+  const numericSxProjectId = Number(rawSxProjectId)
+  const sxProjectId = rawSxProjectId === '' || rawSxProjectId === null || rawSxProjectId === undefined
+    ? undefined
+    : (Number.isSafeInteger(numericSxProjectId) ? numericSxProjectId : String(rawSxProjectId))
+
   return {
     editProjectWindReqDTO: {
       ...projectInfo,
       id: projectId,
       itemType: 1,
-    },
-    projectDetail: {
-      ...detailParams,
-      projectId,
       step: 3,
-      ...(Number.isFinite(unitStaticInvestment.value)
-        ? { unitStaticInvestment: unitStaticInvestment.value }
-        : {}),
+      projectDetail: {
+        ...detailParams,
+        id: projectId,
+        projectId,
+        ...(Number.isFinite(unitStaticInvestment.value)
+          ? { unitStaticInvestment: unitStaticInvestment.value }
+          : {}),
+      },
     },
+    ...(sxProjectId !== undefined ? { sxProjectId } : {}),
   }
 }
 
