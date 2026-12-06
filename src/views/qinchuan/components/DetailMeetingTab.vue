@@ -205,7 +205,8 @@ const ACTION_TO_FILE_TAG = {
   'gen-letter': '立项请示函',
   'gen-report': '可研审查报告',
   'upload-minutes': '会议纪要',
-  'upload-approval': '批复文件',
+  // 立项批复在接口记录中的实际 fileTypeTag 为“立项批复文件”
+  'upload-approval': '立项批复文件',
   'upload-manual-review': '人工审查报告',
   'intelligent-review': '智能评审',
   // 投决新增
@@ -355,10 +356,13 @@ async function loadMeeting() {
       }
     })
 
+    // 投决上会阶段先开放全部生成/上传入口，便于联调后续流程；
+    // 其他阶段仍按前置步骤完成情况逐步解锁。
+    const isInvestmentMeeting = props.fileCode === 'INVESTMENT_DECISION_MEETING_MATERIALS'
     let allPrevDone = true
     steps.value = rawSteps.map(step => {
       const done = isStepDone(step)
-      const unlocked = allPrevDone
+      const unlocked = isInvestmentMeeting || allPrevDone
       allPrevDone = allPrevDone && done
       return { ...step, done, unlocked }
     })
