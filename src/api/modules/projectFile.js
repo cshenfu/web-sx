@@ -31,7 +31,7 @@ export function shouldSendProjectStage(stageCode, fileCode) {
   return (
     (stage === 'PROJECT_RESERVE' && file === 'PROJECT_INITIATION_MATERIALS') ||
     (stage === 'PROJECT_INITIATION' && file === 'PROJECT_INITIATION_MATERIALS') ||
-    (stage === 'FEASIBILITY_REVIEW' && file === 'INVESTMENT_DECISION_MATERIALS')
+    (stage === 'FEASIBILITY_REVIEW' && file === 'INVESTMENT_DECISION_MATERIALS') ||
     (stage === 'INVESTMENT_DECISION' && file === 'INVESTMENT_DECISION_MATERIALS')
   )
 }
