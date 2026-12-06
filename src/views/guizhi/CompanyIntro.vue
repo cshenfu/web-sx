@@ -851,7 +851,7 @@ async function handleSaveBasic() {
       }
 
       if (existingFileId) {
-        await api.updateCompanyFile({ ...filePayload, id: existingFileId })
+        unwrapResponse(await api.updateCompanyFile({ ...filePayload, id: existingFileId }))
         payload.companyFileReqDTO = { ...filePayload, fileId: existingFileId }
       } else {
         const fileResponse = await api.addCompanyFile(filePayload)
