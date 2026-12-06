@@ -118,7 +118,7 @@ const filteredFiles = computed(() => {
   border: 1px solid rgba(255, 255, 255, 0.4);
   background: rgba(255, 255, 255, 0.6);
   border-radius: 4px;
-  color: #000;
+  color: #334155;
   font-size: 14px;
   cursor: pointer;
   white-space: nowrap;
@@ -149,8 +149,8 @@ const filteredFiles = computed(() => {
   padding: 4px 12px;
   border-radius: 999px;
   cursor: pointer;
-  color: #374151;
-  font-size: 12px;
+  color: #334155;
+  font-size: 13px;
   background: rgba(255, 255, 255, 0.6);
   border: 1px solid rgba(255, 255, 255, 0.4);
   transition: all 0.2s;
@@ -205,5 +205,5 @@ const filteredFiles = computed(() => {
 .add-icon { width: 12px; height: 12px; }
 
 .file-list { margin-top: 12px; }
-.empty-state { padding: 24px 0; color: #9CA3AF; font-size: 12px; text-align: center; }
+.empty-state { padding: 24px 0; color: #64748B; font-size: 12px; text-align: center; }
 </style>
