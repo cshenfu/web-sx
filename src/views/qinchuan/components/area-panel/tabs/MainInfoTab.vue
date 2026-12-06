@@ -178,7 +178,7 @@ function onFileClick(block) {
 }
 .timeline-step { flex: 1; text-align: center; }
 
-.step-label { color: #6B7280; font-size: 12px; }
+.step-label { color: #475569; font-size: 13px; }
 .timeline-step.active .step-label { color: #1D4ED8; font-weight: 600; }
 .timeline-step.current .step-label { font-weight: 700; }
 
@@ -217,8 +217,8 @@ function onFileClick(block) {
 
 .step-date {
   margin-top: 6px;
-  color: #9CA3AF;
-  font-size: 11px;
+  color: #64748B;
+  font-size: 12px;
 }
 .timeline-step.active .step-date { color: #1D4ED8; }
 .timeline-step.current .step-date { font-weight: 600; }
@@ -237,7 +237,7 @@ function onFileClick(block) {
   background: rgba(255, 255, 255, 0.5);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
-.metric-label { color: #6B7280; font-size: 13px; }
+.metric-label { color: #475569; font-size: 13px; }
 .metric-value {
   margin-top: 8px;
   color: #111827;
@@ -248,7 +248,7 @@ function onFileClick(block) {
 .metric-value.highlight { color: #1D4ED8; }
 .metric-unit {
   margin-left: 4px;
-  color: #6B7280;
+  color: #64748B;
   font-size: 12px;
   font-weight: 400;
 }
@@ -283,11 +283,11 @@ function onFileClick(block) {
   display: flex;
   justify-content: space-between;
   padding: 6px 0;
-  color: #6B7280;
+  color: #475569;
   font-size: 13px;
   line-height: 1.5;
 }
-.plan-row-label { color: #6B7280; }
+.plan-row-label { color: #475569; }
 .plan-row-value {
   color: #374151;
   text-align: right;
@@ -352,13 +352,13 @@ function onFileClick(block) {
   font-size: 13px;
   line-height: 1.7;
 }
-.kv-label { color: #6B7280; }
+.kv-label { color: #475569; font-weight: 500; }
 .kv-value { color: #374151; }
 .kv-file { color: #2563EB; text-decoration: none; cursor: pointer; }
 .kv-file:hover { text-decoration: underline; }
 
 .indent-list { padding: 4px 0 4px 8px; }
-.indent-line { padding: 2px 0; color: #6B7280; font-size: 12px; line-height: 1.7; }
+.indent-line { padding: 2px 0; color: #475569; font-size: 12px; line-height: 1.7; }
 
 .table-block { margin-top: 6px; }
 .table-title { margin-bottom: 12px; color: #1F2937; font-size: 14px; font-weight: 600; }
