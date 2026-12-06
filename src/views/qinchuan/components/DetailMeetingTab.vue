@@ -88,30 +88,20 @@
         </div>
       </div>
 
-      <!-- 已创建但尚无附件的智能评审记录显示生成中状态，并临时提供删除入口 -->
+      <!-- 智能评审无附件时，沿用可研报告材料卡片的生成中样式 -->
       <div
-        v-if="step.records.some(record => !(record.fileUrlList || []).length)"
+        v-if="step.records.some(record => record.fileTypeTag === '智能评审' && !(record.fileUrlList || []).length)"
         class="empty-record-list"
       >
         <div
-          v-for="record in step.records.filter(record => !(record.fileUrlList || []).length)"
+          v-for="record in step.records.filter(record => record.fileTypeTag === '智能评审' && !(record.fileUrlList || []).length)"
           :key="record.id"
-          class="empty-record-item"
-          :class="{ 'is-generating': record.fileTypeTag === '智能评审' }"
+          class="file-card feasibility-report-card"
         >
-          <span class="file-type-tag">{{ record.fileTypeTag || '材料' }}</span>
-          <span v-if="record.fileTypeTag === '智能评审'" class="generating-status">
-            <i class="generating-spinner" />
-            正在生成中
-          </span>
-          <span v-else class="empty-record-status">暂无附件</span>
-          <el-button
-            v-if="record.fileTypeTag === '智能评审'"
-            link
-            type="danger"
-            size="small"
-            @click.stop="handleRemoveEmptyRecord(record, step)"
-          >删除</el-button>
+          <div class="feasibility-generating">
+            <el-icon class="is-loading"><Loading /></el-icon>
+            <span>智能评审正在生成中</span>
+          </div>
         </div>
       </div>
 
@@ -135,7 +125,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { CircleCheckFilled, CircleClose, Delete } from '@element-plus/icons-vue'
+import { CircleCheckFilled, CircleClose, Delete, Loading } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as fileApi from '@/api/modules/projectFile'
 import { useOssUpload } from '@/components/ossClient/index'
@@ -419,34 +409,6 @@ async function handleDownload(group) {
   }
 }
 
-async function handleRemoveEmptyRecord(record, step) {
-  if (!record?.id) {
-    ElMessage.warning('缺少智能评审记录 ID，无法删除')
-    return
-  }
-  try {
-    await ElMessageBox.confirm(
-      `确认删除这条智能评审记录（ID：${record.id}）吗？`,
-      '删除智能评审记录',
-      {
-        type: 'warning',
-        confirmButtonText: '确定删除',
-        cancelButtonText: '取消',
-      }
-    )
-  } catch { return }
-
-  try {
-    await fileApi.delFileType(record.id)
-    ElMessage.success('智能评审记录删除成功')
-    await loadMeeting()
-    emit('deleted', step)
-  } catch (err) {
-    console.error('[meeting] 删除智能评审记录失败:', err)
-    ElMessage.error(err?.message || '删除智能评审记录失败')
-  }
-}
-
 async function handleRemoveFile(group, step) {
   const record = group?.record
   if (!record?.id) {
@@ -645,37 +607,22 @@ defineExpose({ loadMeeting })
   margin: 8px 0 10px;
   padding-left: 24px;
 }
-.empty-record-item {
+/* 与 DetailMaterialTab.vue 中可研报告生成卡片保持一致 */
+.feasibility-report-card {
+  padding: 10px 12px;
+  background: #f7f8fa;
+  border: 0;
+  border-radius: 4px;
+}
+.feasibility-generating {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 34px;
-  padding: 6px 10px;
-  background: #fff;
-  border: 1px solid #ebeef5;
-  border-radius: 4px;
-}
-.empty-record-item.is-generating {
-  background: #f5faff;
-  border-color: #d9ecff;
-}
-.generating-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+  min-height: 42px;
   color: #409eff;
-  font-size: 12px;
+  font-size: 13px;
 }
-.generating-spinner {
-  width: 12px;
-  height: 12px;
-  border: 2px solid #c6e2ff;
-  border-top-color: #409eff;
-  border-radius: 50%;
-  animation: review-spin 0.8s linear infinite;
-}
-.empty-record-status { color: #909399; font-size: 12px; }
-@keyframes review-spin { to { transform: rotate(360deg); } }
+.feasibility-generating .el-icon { font-size: 17px; }
 .step-actions {
   display: flex;
   flex-wrap: wrap;
