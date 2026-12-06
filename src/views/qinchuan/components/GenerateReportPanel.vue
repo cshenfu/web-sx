@@ -9,6 +9,18 @@
     @change="onAuditTopicFileChange"
     @cancel="emit('close')"
   />
+  <div
+    v-if="visible && props.actionKey === 'gen-audit-topic' && generating"
+    class="audit-topic-upload-mask"
+  >
+    <div class="audit-topic-upload-card">
+      <div class="audit-topic-upload-title">正在上传投审议题材料</div>
+      <div class="audit-topic-upload-filename">{{ auditTopicFileName }}</div>
+      <el-progress :percentage="auditTopicProgress" :stroke-width="10" />
+      <div class="audit-topic-upload-status">{{ auditTopicStatusText }}</div>
+      <div class="audit-topic-upload-tip">请保持页面开启，上传完成后会自动保存文件记录</div>
+    </div>
+  </div>
   <transition name="slide-up">
     <div v-if="visible && props.actionKey !== 'gen-audit-topic'" class="generate-panel">
       <!-- 顶部 Header -->
@@ -506,12 +518,19 @@ const wordContainer = ref(null)
 const generatedFilePath = ref('')
 const compFileInputRef = ref(null)
 const auditTopicFileInputRef = ref(null)
+const auditTopicUploadService = useOssUpload()
+const auditTopicProgress = auditTopicUploadService.processSize
+const auditTopicFileName = ref('')
+const auditTopicStatusText = ref('正在上传文件...')
 
 watch(() => props.visible, (val) => {
   if (val) {
     generated.value = false
     generating.value = false
     generatedFilePath.value = ''
+    auditTopicFileName.value = ''
+    auditTopicStatusText.value = '正在上传文件...'
+    auditTopicProgress.value = 0
 
     if (props.actionKey === 'gen-audit-topic') {
       nextTick(() => auditTopicFileInputRef.value?.click())
@@ -665,12 +684,16 @@ async function onAuditTopicFileChange(event) {
   }
 
   generating.value = true
+  auditTopicFileName.value = file.name
+  auditTopicStatusText.value = '正在上传 ZIP 文件...'
+  auditTopicProgress.value = 0
   try {
-    const ossUpload = useOssUpload()
-    const uploadResult = await ossUpload.uploadFile(file)
+    const uploadResult = await auditTopicUploadService.uploadFile(file)
     const fileUrl = uploadResult?.obsPath || uploadResult?.url
-    if (!fileUrl) throw new Error('ZIP 文件上传失败，未获取到文件地址')
+    if (!fileUrl) throw new Error(uploadResult?.msg || 'ZIP 文件上传失败，未获取到文件地址')
 
+    auditTopicProgress.value = 100
+    auditTopicStatusText.value = '文件上传完成，正在保存文件记录...'
     const recognitionContent = {}
     const saveRes = await fileApi.addFileType({
       aiProjectId: aiProjectId.value,
@@ -1381,6 +1404,48 @@ function handleClose() {
 </script>
 
 <style scoped>
+.audit-topic-upload-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.28);
+}
+.audit-topic-upload-card {
+  width: min(440px, 100%);
+  padding: 28px 30px 24px;
+  border: 1px solid #e5eaf1;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.16);
+}
+.audit-topic-upload-title {
+  margin-bottom: 12px;
+  color: #303133;
+  font-size: 16px;
+  font-weight: 600;
+}
+.audit-topic-upload-filename {
+  margin-bottom: 18px;
+  overflow: hidden;
+  color: #606266;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.audit-topic-upload-status {
+  margin-top: 12px;
+  color: #606266;
+  font-size: 13px;
+}
+.audit-topic-upload-tip {
+  margin-top: 8px;
+  color: #909399;
+  font-size: 12px;
+}
 /* ===== 原有基础样式 ===== */
 .generate-panel { position: fixed; top: 65px; left: 0; right: 0; bottom: 0; z-index: 300; display: flex; flex-direction: column; background: #fff; }
 .gp-header { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 20px; border-bottom: 1px solid #ebeef5; flex-shrink: 0; }
