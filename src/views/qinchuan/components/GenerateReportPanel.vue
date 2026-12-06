@@ -1237,7 +1237,8 @@ async function handleGenerate() {
       const res = await createCNSReport(submitData)
       resData = unwrapGeneratedParams(res, title.value)
     } else if (props.actionKey === 'gen-audit-notice') {
-      if (!fsProjectId) throw new Error('所选可研报告缺少 reportProjectId，无法生成投审会通知文件')
+      const feasibilityProjectId = selectedFeasibilityReport.id
+      if (!feasibilityProjectId) throw new Error('所选可研报告缺少项目 ID，无法生成投审会通知文件')
       const meetingDateParts = meetingForm.meetingDate?.split('-')
       const formattedMeetingDate = meetingDateParts?.length === 3
         ? `${meetingDateParts[0]}年${Number(meetingDateParts[1])}月${Number(meetingDateParts[2])}日`
@@ -1252,7 +1253,7 @@ async function handleGenerate() {
         .join('、')
       const submitData = {
         aiProjectId: aiProjectId.value,
-        reportProjectId: fsProjectId,
+        id: feasibilityProjectId,
         attendees: attendees || undefined,
         generateDate: meetingForm.generateDate || undefined,
         meetingLocation: meetingForm.meetingLocation || undefined,
