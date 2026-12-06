@@ -172,6 +172,7 @@ import { CircleCheckFilled, CircleClose, Delete, Loading } from '@element-plus/i
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as fileApi from '@/api/modules/projectFile'
 import { useOssUpload } from '@/components/ossClient/index'
+import { useStageConfig } from '../js/useStageConfig'
 
 const props = defineProps({
   project: { type: Object, default: null },
@@ -182,6 +183,7 @@ const props = defineProps({
 const emit = defineEmits(['open-setting', 'upload', 'deleted', 'generate-feasibility-report'])
 
 const ossUpload = useOssUpload()
+const { getStageIdByCode, getFileItemsByStageId } = useStageConfig()
 const isFeasibilityStage = computed(() => props.stageCode === 'FEASIBILITY_REVIEW' && props.fileCode === 'PROJECT_FEASIBILITY_MATERIALS')
 const shouldSendProjectStage = computed(() => fileApi.shouldSendProjectStage(props.stageCode, props.fileCode))
 
@@ -409,6 +411,53 @@ function formatTime(t) {
   return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
+const DEFAULT_OTHER_MATERIAL_NAMES = ['地质灾害', '应急管理']
+
+async function ensureDefaultMaterialRecords(existingRecords = [], stageOptions = [], projectStage = '') {
+  const existingNames = new Set(
+    existingRecords.map(record => String(record.fileTypeTag || '').trim()).filter(Boolean)
+  )
+  const defaults = [
+    ...stageOptions
+      .map(item => String(item.name || '').trim())
+      .filter(Boolean)
+      .map(name => ({ name, required: true })),
+    ...DEFAULT_OTHER_MATERIAL_NAMES.map(name => ({ name, required: false })),
+  ]
+
+  for (const item of defaults) {
+    if (existingNames.has(item.name)) continue
+    try {
+      const result = await fileApi.addFileType({
+        aiProjectId: props.project.id,
+        ...(projectStage ? { projectStage } : {}),
+        firstBusinessTitle: props.fileCode,
+        secondaryBusinessTitle: '',
+        fileTypeTag: item.name,
+        isRequiredUpload: item.required,
+      })
+      if (result?.code !== 200) {
+        console.warn('[material] 默认材料初始化失败:', item.name, result?.msg)
+        continue
+      }
+
+      const record = {
+        id: result.data ?? null,
+        aiProjectId: props.project.id,
+        projectStage,
+        firstBusinessTitle: props.fileCode,
+        fileTypeTag: item.name,
+        isRequiredUpload: item.required,
+        fileUrlList: [],
+      }
+      fileList.value.push(normalizeRecord(record))
+      existingNames.add(item.name)
+    } catch (error) {
+      console.error('[material] 默认材料初始化失败:', item.name, error)
+    }
+  }
+}
+
 async function loadFiles() {
   if (!props.project?.id || !props.fileCode) {
     fileList.value = []
@@ -428,7 +477,16 @@ async function loadFiles() {
       ...(projectStage ? { projectStage } : {}),
       firstBusinessTitle: props.fileCode,
     })
-    fileList.value = (res?.data || []).map(normalizeRecord)
+    const records = Array.isArray(res?.data) ? res.data : []
+    fileList.value = records.map(normalizeRecord)
+
+    // 首次加载材料页时自动创建阶段字典中的必要支持文件，并补齐默认其他材料。
+    if (!isFeasibilityStage.value) {
+      const stageId = await getStageIdByCode(props.stageCode)
+      const stageOptions = stageId ? await getFileItemsByStageId(stageId) : []
+      await ensureDefaultMaterialRecords(records, stageOptions, projectStage)
+    }
+
     const reportRecord = fileList.value.find(r => String(r.fileTypeTag || '').trim() === '可研报告')
     await loadFeasibilityReportStatus(reportRecord)
     console.log('[material] 上传记录:', fileList.value)
@@ -441,7 +499,7 @@ async function loadFiles() {
 }
 
 watch(
-  () => [props.project?.id, props.fileCode],
+  () => [props.project?.id, props.fileCode, props.stageCode],
   () => loadFiles(),
   { immediate: true }
 )
