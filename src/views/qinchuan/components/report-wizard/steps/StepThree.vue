@@ -32,6 +32,7 @@ import { ref, computed, onMounted } from 'vue'
 import EditTable from '@/components/editTable/EditTable.vue'
 import {
   submitThreeStepParam,
+  saveShanxiStep3,
   getThreeStepDynamicParam,
   getProposalStep3DefaultParam,
   getProposalStep3UserParam,
@@ -322,9 +323,8 @@ async function submitStep(isDraft) {
   try {
     const params = buildParams(isDraft)
     // type：草稿 0，提交 1
-    const response = props.reportType === 'PROJECT_PROPOSAL'
-      ? await saveProposalStep3(isDraft ? 0 : 1, params)
-      : await submitThreeStepParam(isDraft ? 0 : 1, params)
+    // 陕西平台的可研与项目建议书第三步统一走陕西专用保存接口。
+    const response = await saveShanxiStep3(isDraft ? 0 : 1, params)
     if (response?.code !== undefined && response.code !== 200) {
       throw new Error(response.msg || '项目保存失败')
     }
