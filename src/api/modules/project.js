@@ -52,7 +52,7 @@ export async function deletProject(id) {
 
 // // 删除项目列表
 // export async function getPageList(data) {
-//     return await publicService4.post(`/ai/api/aiProject/page`,data);
+    // return await publicService4.post(`/ai/api/aiProject/page`,data);
 // }
 // 获取项目阶段列表
 export async function getStageList() {
@@ -67,9 +67,9 @@ export async function saveUpdateProject(data) {
     return await publicService3.post(`/web/shanxi/project/save_update_project`,data);
 }
 
-// 第三步生成
+// 第三步生成：与 TJ windFarmStep/threeStep/ThreeStep.vue 保持一致
 export async function submitThreeStepParam(type, data) {
-    return await publicService3.post('/web/shanxi/project/detail/step3/sx_save/' + type, data);
+    return await publicService3.post('/web/project/detail/step3/save/' + type, data);
 }
 
 // 项目建议书第二步：获取投资参数、保存投资参数（与 TJ 项目建议书流程一致）
@@ -104,6 +104,7 @@ export async function getAiProjectData(projectId) {
 export async function updateProjectStage(data) {
     return await publicService4.put(`/ai/api/aiProject/update-stage`,data);
 }
+
 
 
 
