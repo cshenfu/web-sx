@@ -1383,6 +1383,55 @@ function validateForm() {
     valid = false
   }
 
+  if (!valid) {
+    const selectedField = getSelectedData('field')
+    const selectedFan = getSelectedData('fan')
+    const selectedBooster = getSelectedData('booster')
+    console.groupCollapsed('[智能审查第一步] 下一步校验未通过')
+    console.table(
+      Object.entries(errors)
+        .filter(([, message]) => Boolean(message))
+        .map(([field, message]) => ({ field, message }))
+    )
+    console.warn('校验状态快照：', {
+      createProjectMode: props.createProjectMode,
+      isDistributedMode: isDistributedMode.value,
+      isBaseMode: isBaseMode.value,
+      showAdvanced: showAdvanced.value,
+      projectName: form.projectName,
+      totalProjectCapacity: form.totalProjectCapacity,
+      currentProjectCapacity: form.currentProjectCapacity,
+      energyStorage: form.energyStorage,
+      rentalUnitPrice: form.rentalUnitPrice,
+      rentalPayType: form.rentalPayType,
+      capacityProportion: form.capacityProportion,
+      storageHours: form.storageHours,
+      fieldAreaSource: form.fieldAreaSource,
+      fieldPointsCount: selectedField?.points?.length || 0,
+      fieldFilesCount: selectedField?.files?.length || 0,
+      fieldInputMode: fieldInputMode.value,
+      manualFieldPointCount: manualFieldPoints.value.length,
+      manualFieldPointsComplete: manualFieldPoints.value.every((point) => point.lng !== '' && point.lat !== ''),
+      fanLocationSource: form.fanLocationSource,
+      fanPointsCount: selectedFan?.points?.length || 0,
+      fanFilesCount: selectedFan?.files?.length || 0,
+      boosterLocationSource: form.boosterLocationSource,
+      boosterPointsCount: selectedBooster?.points?.length || 0,
+      boosterFilesCount: selectedBooster?.files?.length || 0,
+      boosterInputMode: boosterInputMode.value,
+      fanPreferenceMode: fanPreferenceMode.value,
+      fanTypeRows: fanTypeRows.map(({ classify, power, dataType, errorMsg }) => ({ classify, power, dataType, errorMsg })),
+      simpleCapacityListCount: simpleCapacityList.value.length,
+      hubType: form.hubType,
+      preferHubHeight: form.preferHubHeight,
+      selectedProjectId: selectedProjectId.value,
+      selectedReportId: selectedReportId.value,
+      reportListCount: reportList.value.length,
+      submitError: submitError.value,
+    })
+    console.groupEnd()
+  }
+
   return valid
 }
 
