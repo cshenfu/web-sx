@@ -347,23 +347,37 @@ async function handleSupportStageChange(stageName) {
           : []
       }
 
+      const baseRow = {
+        id: record.id,
+        stage: getSupportDisplayStage(stage) || requestStage,
+        stageCode: stageNodeId,
+        projectStage,
+        fileCode,
+        secondaryBusinessTitle: record.secondaryBusinessTitle || '',
+        tag: record.fileTypeTag || type?.fileDesc || fileCode || '其他文件',
+        updatedAt: record.updateTime || record.createTime || '',
+        operator: record.uploaderName || record.assignedUploaderName || record.creator || '-',
+        record,
+      }
+
+      // 空文件记录也必须保留：删除最后一个文件后，仍需要能从原业务分类重新上传。
+      if (!fileList.length) {
+        const rowKey = String(record.id || '') + '::empty'
+        if (seenFileRows.has(rowKey)) return []
+        seenFileRows.add(rowKey)
+        return [{ ...baseRow, name: '', filePath: '', rawFile: null, isEmptyRecord: true }]
+      }
+
       return fileList.flatMap((file) => {
-        const rowKey = `${record.id || ''}::${file.filePath || file.url || file.fileName || file.name || ''}`
+        const rowKey = String(record.id || '') + '::' + (file.filePath || file.url || file.fileName || file.name || '')
         if (seenFileRows.has(rowKey)) return []
         seenFileRows.add(rowKey)
         return [{
-          id: record.id,
-          stage: getSupportDisplayStage(stage) || requestStage,
-          stageCode: stageNodeId,
-          projectStage,
-          fileCode,
-          tag: record.fileTypeTag || type?.fileDesc || fileCode || '其他文件',
+          ...baseRow,
           name: file.fileName || file.name || '-',
           filePath: file.filePath || file.url || '',
-          updatedAt: record.updateTime || record.createTime || '',
-          operator: record.uploaderName || record.assignedUploaderName || record.creator || '-',
-          record,
           rawFile: file,
+          isEmptyRecord: false,
         }]
       })
     }))
@@ -590,7 +604,9 @@ async function handleSupportFileAction(action, file) {
   if (action === 'edit') {
     supportUploadAppendMode.value = false
     supportUploadRecord.value = { ...record }
-    supportUploadFileCode.value = file.fileCode || record.firstBusinessTitle || ''
+    supportUploadFileCode.value = record.firstBusinessTitle || file.fileCode || ''
+    // 编辑既有记录时沿用原二级业务分类，不能用阶段节点 ID 覆盖。
+    supportSelectedStageCode.value = record.secondaryBusinessTitle || file.secondaryBusinessTitle || ''
     supportUploadProjectStage.value = file.projectStage || record.projectStage || await fileApi.getProjectStageCode(file.stage)
     if (!supportUploadProjectStage.value) {
       ElMessage.warning('该项目阶段暂未接入支持性文件接口')
