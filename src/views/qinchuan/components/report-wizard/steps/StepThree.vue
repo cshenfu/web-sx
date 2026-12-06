@@ -310,20 +310,108 @@ function buildParams(isDraft) {
     return params
   }
 
-  // 可研 save_update_project 按接口示例组装：projectDetail 嵌套在 editProjectWindReqDTO 内，
-  // sxProjectId 与 editProjectWindReqDTO 平级；step 属于 editProjectWindReqDTO。
-  // itemType 固定为 1；isDraft 和 obsPath 按当前接口约定不传。
-  const projectInfo = { ...(props.project || {}) }
-  delete projectInfo.rawProject
-  delete projectInfo.aiProjectData
-  delete projectInfo.costRows
-  delete projectInfo.form
+  // 严格按 SxEditProjectWindReqDTO 白名单组装请求，禁止把页面 project 整体展开传给后端。
+  const source = props.project || {}
 
-  // 按 SxEditProjectWindReqDTO 的字段类型处理：声明为 string 的字段，
-  // 如果前端实际持有数组/对象，则序列化为 JSON 字符串；已有字符串不重复序列化。
-  // 普通文本字段（如项目名称、编码、备注）本身就是字符串，无需额外处理。
-  const jsonStringFields = [
+  // DTO 顶层字段（projectDetail 内部字段单独组装）。
+  const topLevelFields = [
     'accessSubstationName',
+    'accessSubstationPoints',
+    'anemometerTowerFile',
+    'anemometerTowerNum',
+    'avoidAreasDataJson',
+    'boosterStationFilePath',
+    'boosterStationLocations',
+    'cableLayingMethod',
+    'capacityProportion',
+    'canDeployableAreaDataJson',
+    'cftPointList',
+    'collocationMethod',
+    'companyId',
+    'coordinate',
+    'currentProjectCapacity',
+    'devicePoints',
+    'devicePointsPlane',
+    'deviceWindFilePath',
+    'dirtyLevel',
+    'eachHeightSpeed',
+    'eiaReportFile',
+    'energyStorage',
+    'finalBoosterStationAreaPoint',
+    'geologicalReportFile',
+    'geologicalReportType',
+    'hubType',
+    'iceThickness',
+    'id',
+    'isAnemometerImage',
+    'isAnemometerTowerData',
+    'isAvoidAreasData',
+    'isCanDeployableAreaData',
+    'isEiaReport',
+    'isGeologicalSurveyReport',
+    'isHaveDevicePoints',
+    'isMesoscaleFile',
+    'isSystemReport',
+    'isTerrainImage',
+    'isTopographicMap',
+    'isWaterConservationReport',
+    'isWeatherStationData',
+    'itemType',
+    'landAcquisitionType',
+    'mesoscaleFilePath',
+    'mesoscalePoint',
+    'otherTerranName',
+    'preferDeviceCodes',
+    'preferHubHeight',
+    'projectAdjustFlag',
+    'projectAdjustOneStepFlag',
+    'projectCode',
+    'step',
+    'systemReportFile',
+    'terrainImageFile',
+    'terrainType',
+    'topographicMapFile',
+    'userBoosterStationAreaPoint',
+    'waterConservationReportFile',
+    'weatherStationFile',
+    'weatherStationImageFile',
+  ]
+
+  // 文档中 projectDetail 对应“风电项目第三步详情”对象。
+  const projectDetailFields = [
+    'projectName',
+    'projectSort',
+    'regionFilePath',
+    'rentalPayType',
+    'rentalUnitPrice',
+    'sendOutType',
+    'sendOutUnitPrice',
+    'storageHours',
+    'substationRatedVoltage',
+    'totalProjectCapacity',
+    'uniqueIdentification',
+    'version',
+  ]
+
+  const pickFields = (data, fields) => fields.reduce((result, field) => {
+    if (data[field] !== undefined) result[field] = data[field]
+    return result
+  }, {})
+
+  const editProjectWindReqDTO = pickFields(source, topLevelFields)
+  const detailSource = {
+    ...(source.projectDetail && typeof source.projectDetail === 'object' ? source.projectDetail : {}),
+    ...source,
+  }
+  const projectDetail = pickFields(detailSource, projectDetailFields)
+
+  // 当前步骤及项目类型由本页面确定，覆盖项目对象中的旧值。
+  editProjectWindReqDTO.id = Number(projectId)
+  editProjectWindReqDTO.itemType = 1
+  editProjectWindReqDTO.step = 3
+
+  // 按 DTO 声明的 string 类型处理 JSON 字段；普通字符串保持原样。
+  const jsonStringFields = [
     'accessSubstationPoints',
     'anemometerTowerFile',
     'avoidAreasDataJson',
@@ -341,9 +429,6 @@ function buildParams(isDraft) {
     'geologicalReportFile',
     'mesoscaleFilePath',
     'mesoscalePoint',
-    'obsPath',
-    'otherTerranName',
-    'projectAdjustOneStepFlag',
     'regionFilePath',
     'systemReportFile',
     'terrainImageFile',
@@ -353,35 +438,27 @@ function buildParams(isDraft) {
     'weatherStationFile',
     'weatherStationImageFile',
   ]
-  jsonStringFields.forEach((field) => {
-    const value = projectInfo[field]
-    if (value !== undefined && value !== null && typeof value !== 'string') {
-      projectInfo[field] = JSON.stringify(value)
-    }
+  ;[editProjectWindReqDTO, projectDetail].forEach((target) => {
+    jsonStringFields.forEach((field) => {
+      const value = target[field]
+      if (value !== undefined && value !== null && typeof value !== 'string') {
+        target[field] = JSON.stringify(value)
+      }
+    })
   })
 
-  const rawSxProjectId = projectInfo.sxProjectId ?? projectInfo.aiProjectId ?? projectInfo.id
-  const numericSxProjectId = Number(rawSxProjectId)
+  // 接口文档中的 sxProjectId 为顶层字段；不从未声明的 aiProjectId 等字段兜底。
+  const rawSxProjectId = source.sxProjectId
   const sxProjectId = rawSxProjectId === '' || rawSxProjectId === null || rawSxProjectId === undefined
     ? undefined
-    : (Number.isSafeInteger(numericSxProjectId) ? numericSxProjectId : String(rawSxProjectId))
+    : Number(rawSxProjectId)
 
   return {
     editProjectWindReqDTO: {
-      ...projectInfo,
-      id: projectId,
-      itemType: 1,
-      step: 3,
-      projectDetail: {
-        ...detailParams,
-        id: projectId,
-        projectId,
-        ...(Number.isFinite(unitStaticInvestment.value)
-          ? { unitStaticInvestment: unitStaticInvestment.value }
-          : {}),
-      },
+      ...editProjectWindReqDTO,
+      projectDetail,
     },
-    ...(sxProjectId !== undefined ? { sxProjectId } : {}),
+    ...(Number.isFinite(sxProjectId) ? { sxProjectId } : {}),
   }
 }
 
