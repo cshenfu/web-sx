@@ -1,6 +1,16 @@
 <template>
+  <!-- 投审议题材料只弹出系统文件选择框，不展示生成页面 -->
+  <input
+    v-if="visible && props.actionKey === 'gen-audit-topic'"
+    ref="auditTopicFileInputRef"
+    type="file"
+    accept=".zip,application/zip,application/x-zip-compressed"
+    style="display: none"
+    @change="onAuditTopicFileChange"
+    @cancel="emit('close')"
+  />
   <transition name="slide-up">
-    <div v-if="visible" class="generate-panel">
+    <div v-if="visible && props.actionKey !== 'gen-audit-topic'" class="generate-panel">
       <!-- 顶部 Header -->
       <div class="gp-header">
         <div class="gp-header-left">
@@ -177,41 +187,6 @@
             </div>
           </div>
 
-          <!-- 投审议题材料：仅上传 ZIP，不调用参数生成或 Word 模板 -->
-          <div v-else-if="props.actionKey === 'gen-audit-topic'" class="gp-form-inner">
-            <div class="form-row">
-              <span class="form-label required">引用项目报告</span>
-              <div class="form-control report-ref-row">
-                <el-select v-model="form.reportType" class="report-type-select" disabled>
-                  <el-option label="可研报告" value="FEASIBILITY_STUDY" />
-                </el-select>
-                <el-select v-model="selectedReportId" class="report-ref-select" filterable remote :remote-method="fetchReportList" :loading="reportLoading" placeholder="请选择可研报告" @visible-change="(v) => handleDropdownVisibleChange(v, 'feasibility')">
-                  <el-option
-                    v-for="item in reportOptions"
-                    :key="item.id"
-                    :label="`${item.reportProjectName || item.fileName} (${item.reportProjectCode || '-'})`"
-                    :value="item.id"
-                  />
-                </el-select>
-              </div>
-            </div>
-            <div class="form-row">
-              <span class="form-label required">投审议题材料</span>
-              <div class="form-control">
-                <el-button type="primary" plain :loading="generating" @click="handleAuditTopicUpload">
-                  <el-icon><Upload /></el-icon>
-                  选择 ZIP 文件并上传
-                </el-button>
-                <div class="upload-tip">仅支持 .zip 格式，请上传完整的投审议题材料压缩包</div>
-                <div v-if="auditTopicFile" class="selected-upload-file">
-                  <el-icon><Document /></el-icon>
-                  <span>{{ auditTopicFile.name }}</span>
-                  <el-tag size="small" type="success">{{ auditTopicUploaded ? '已上传' : '待上传' }}</el-tag>
-                </div>
-              </div>
-            </div>
-          </div>
-
           <!-- ★ 情况 B：常规表单（立项、投决、请示等，这里用 item.id） -->
           <div v-else class="gp-form-inner">
             <div class="form-row">
@@ -349,14 +324,6 @@
               点击「开始生成」后预览文件
             </div>
             <!-- 生成内容一旦就绪，立即挂载预览容器；此时 OSS 上传/落库可能仍在进行 -->
-            <div v-else-if="generated && props.actionKey === 'gen-audit-topic'" class="preview-content">
-              <div class="uploaded-zip-preview">
-                <el-icon><Document /></el-icon>
-                <div class="uploaded-zip-name">{{ auditTopicFile?.name || '投审议题材料 ZIP' }}</div>
-                <el-tag type="success">上传成功</el-tag>
-                <div class="upload-tip">ZIP 文件已上传并保存，可通过右上角下载</div>
-              </div>
-            </div>
             <div v-else-if="generated" class="preview-content">
               <div class="preview-word-wrap">
                 <div ref="wordContainer" class="docx-preview-container"></div>
@@ -369,15 +336,6 @@
           </div>
         </div>
       </div>
-
-      <!-- 投审议题 ZIP 上传 -->
-      <input
-        ref="auditTopicFileInputRef"
-        type="file"
-        accept=".zip,application/zip,application/x-zip-compressed"
-        style="display: none"
-        @change="onAuditTopicFileChange"
-      />
 
       <!-- ★ 隐藏的竞配文件上传 input -->
       <input
@@ -548,16 +506,17 @@ const wordContainer = ref(null)
 const generatedFilePath = ref('')
 const compFileInputRef = ref(null)
 const auditTopicFileInputRef = ref(null)
-const auditTopicFile = ref(null)
-const auditTopicUploaded = ref(false)
 
 watch(() => props.visible, (val) => {
   if (val) {
     generated.value = false
     generating.value = false
     generatedFilePath.value = ''
-    auditTopicFile.value = null
-    auditTopicUploaded.value = false
+
+    if (props.actionKey === 'gen-audit-topic') {
+      nextTick(() => auditTopicFileInputRef.value?.click())
+      return
+    }
 
     // 重置数据
     selectedReportId.value = ''
@@ -687,11 +646,7 @@ function handleDropdownVisibleChange(visible, type) {
 }
 
 // ================= 投审议题 ZIP 上传 =================
-function handleAuditTopicUpload() {
-  if (!selectedReportId.value) return ElMessage.warning('请先选择引用的可研报告')
-  auditTopicFileInputRef.value?.click()
-}
-
+// 页面打开时直接弹出文件选择框；不关联可研报告，也不触发文件解析。
 async function onAuditTopicFileChange(event) {
   const file = event.target.files?.[0]
   if (!file) return
@@ -699,60 +654,53 @@ async function onAuditTopicFileChange(event) {
   if (ext !== 'zip') {
     ElMessage.warning('投审议题材料仅支持 ZIP 文件')
     event.target.value = ''
+    emit('close')
     return
   }
   if (!aiProjectId.value) {
     ElMessage.warning('当前项目缺少 AI 项目 ID，无法上传')
     event.target.value = ''
+    emit('close')
     return
   }
 
   generating.value = true
-  auditTopicFile.value = file
-  auditTopicUploaded.value = false
   try {
     const ossUpload = useOssUpload()
     const uploadResult = await ossUpload.uploadFile(file)
     const fileUrl = uploadResult?.obsPath || uploadResult?.url
     if (!fileUrl) throw new Error('ZIP 文件上传失败，未获取到文件地址')
 
-    const uploadRes = await uploadReport({
+    const recognitionContent = {}
+    const saveRes = await fileApi.addFileType({
       aiProjectId: aiProjectId.value,
-      fileName: file.name,
-      fileSize: file.size,
-      fileSuffix: 'zip',
-      fileUrl,
-      remark: `AI项目${aiProjectId.value} / 投审议题材料上传`,
-      reportType: 'INVESTMENT_REVIEW_NOTICE',
-      paramSourceReportId: selectedReportId.value,
+      firstBusinessTitle: props.firstBusinessTitle || '',
+      secondaryBusinessTitle: props.secondaryBusinessTitle || props.subCode || '',
+      fileTypeTag: props.fileTypeTag || title.value,
+      isRequiredUpload: false,
+      recognitionContent,
+      fileUrlList: [{
+        fileName: file.name,
+        filePath: fileUrl,
+        fileSuffix: 'zip',
+        recognitionContent,
+      }],
     })
-    if (!(Number(uploadRes?.code) === 200 || uploadRes?.success)) {
-      throw new Error(uploadRes?.msg || '投审议题材料记录保存失败')
+    if (saveRes?.code !== undefined && Number(saveRes.code) !== 200) {
+      throw new Error(saveRes?.msg || '投审议题材料记录保存失败')
     }
 
-    generatedFilePath.value = fileUrl
-    auditTopicUploaded.value = true
-    generated.value = true
     ElMessage.success('投审议题 ZIP 文件上传成功')
-    const data = uploadRes?.data
-    const reportId = data == null
-      ? null
-      : typeof data === 'number' || typeof data === 'string'
-        ? data
-        : (data.id ?? data.reportId ?? data.recordId ?? null)
     emit('generated', {
       actionKey: props.actionKey,
       subCode: props.subCode,
-      reportType: 'INVESTMENT_REVIEW_NOTICE',
-      reportId,
       project: props.project,
     })
   } catch (error) {
     console.error('[投审议题 ZIP 上传失败]', error)
-    auditTopicFile.value = null
     ElMessage.error(error.message || '投审议题 ZIP 上传失败')
+    emit('close')
   } finally {
-    generating.value = false
     event.target.value = ''
   }
 }
