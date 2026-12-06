@@ -167,10 +167,11 @@
         <div class="form-item">
           <label class="form-label required">倾向轮毂高度</label>
           <RadioOptionGroup v-model="form.hubType" :options="hubTypeOptions" name="hubType" @update:modelValue="handleHubTypeChange" />
-          <select v-model="form.preferHubHeight" class="select-input hub-height-select">
+          <select v-model="form.preferHubHeight" class="select-input hub-height-select" :class="{ 'is-error': errors.hubHeight }" @change="validateHubHeightField">
             <option value="">请选择轮毂高度</option>
             <option v-for="option in preferHubHeightOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </select>
+          <p v-if="errors.hubHeight" class="field-error">{{ errors.hubHeight }}</p>
         </div>
 
         <div class="form-item">
@@ -497,7 +498,7 @@ const referenceData = computed(() => {
     booster: { points: firstNonEmptyArray(source.boosterStationLocations), files: findProjectFiles(source, 'booster'), polygons: firstNonEmptyArray(source.userBoosterStationAreaPoint) },
   }
 })
-const errors = reactive({ projectName: '', totalProjectCapacity: '', currentProjectCapacity: '', energyStorage: '', rentalUnitPrice: '', storage: '', field: '', fan: '', booster: '' })
+const errors = reactive({ projectName: '', totalProjectCapacity: '', currentProjectCapacity: '', energyStorage: '', rentalUnitPrice: '', storage: '', field: '', fan: '', booster: '', hubHeight: '' })
 
 const form = reactive({
   projectName: props.initialProjectName || getProjectName(props.project),
@@ -1220,6 +1221,16 @@ function clearErrors() {
   submitError.value = ''
 }
 
+function validateHubHeightField() {
+  if (form.preferHubHeight === '' || form.preferHubHeight === null || !Number.isFinite(Number(form.preferHubHeight))) {
+    errors.hubHeight = '请选择轮毂高度'
+  } else if (Number(form.hubType) === 1 && Number(form.preferHubHeight) < 115) {
+    errors.hubHeight = '指定轮毂高度不能低于115m'
+  } else {
+    errors.hubHeight = ''
+  }
+}
+
 function validateForm() {
   clearErrors()
   let valid = true
@@ -1376,12 +1387,13 @@ function validateForm() {
     valid = false
   }
   if (form.preferHubHeight === '' || form.preferHubHeight === null || !Number.isFinite(Number(form.preferHubHeight))) {
-    submitError.value = '请选择轮毂高度'
+    errors.hubHeight = '请选择轮毂高度'
     valid = false
   } else if (Number(form.hubType) === 1 && Number(form.preferHubHeight) < 115) {
-    submitError.value = '指定轮毂高度不能低于115m'
+    errors.hubHeight = '指定轮毂高度不能低于115m'
     valid = false
   }
+  if (errors.hubHeight) showAdvanced.value = true
 
   if (!valid) {
     const selectedField = getSelectedData('field')
@@ -1806,6 +1818,8 @@ onMounted(() => {
 .storage-ratio-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: #374151; font-size: 13px; }
 .select-input { min-width: 108px; padding: 0 8px; }
 .payment-select, .hub-height-select { width: 190px; }
+.hub-height-select.is-error { border-color: #f04444; }
+.hub-height-select.is-error:focus { border-color: #f04444; }
 .fan-library-switch { display: flex; width: fit-content; margin: 0 0 10px; }
 .fan-library-switch :deep(.el-radio-button__inner) { min-width: 76px; }
 .fan-device-select { width: 100%; max-width: 360px; }
