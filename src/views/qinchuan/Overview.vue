@@ -3135,13 +3135,9 @@ console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data
   }
 
   if (subTab === 'FEASIBILITY_STUDY') {
-    const project = payload?.project || wizardProject.value || activeProjectDetail.value
-    const aiProjectId = project?.aiProjectId ?? project?.id
-    // 可研报告在第三步投资参数提交后生成，归档 ID 应从第三步响应中读取。
-    // 仅识别接口明确返回的 reportId，避免误把项目 ID 或关联 ID 当作报告 ID。
+    // 第三步接口已在报告中心生成可研报告记录，直接按 reportId 刷新项目报告列表；
+    // 不再调用 aiProjectFile/upload，避免把项目报告重复写入支持性文件材料。
     const thirdStepResponse = payload?.data?.[2]?.response
-    // 第三步提交接口成功时，业务响应为 { code: 200, data: "报告ID", msg: "" }；
-    // data 是报告 ID 字符串，不是包含 reportId 属性的对象。
     const thirdStepData = thirdStepResponse?.data
     const directReportId = (typeof thirdStepData === 'string' || typeof thirdStepData === 'number')
       && /^\d+$/.test(String(thirdStepData))
@@ -3154,38 +3150,18 @@ console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data
       ? String(reportIdValue)
       : null
 
-    if (!aiProjectId) {
-      ElMessage.error('缺少项目 ID，无法保存可研报告')
-      return
-    }
     if (!reportId) {
       console.error('[overview][wizard] 第三步提交结果中未找到 reportId:', payload)
-      ElMessage.error('可研项目已提交，但第三步接口未返回报告 ID，暂未保存材料记录')
+      ElMessage.error('可研报告生成接口未返回报告 ID，请检查生成结果')
       return
     }
 
-    try {
-      const saveResult = await fileApi.addFileType({
-        aiProjectId,
-        firstBusinessTitle: 'PROJECT_FEASIBILITY_MATERIALS',
-        secondaryBusinessTitle: '',
-        fileTypeTag: '可研报告',
-        isRequiredUpload: true,
-        reportId,
-      })
-      if (saveResult?.code !== undefined && saveResult.code !== 200) {
-        throw new Error(saveResult.msg || '可研报告材料记录保存失败')
-      }
-
-      ElMessage.success('可研报告生成并保存成功')
-      reportPanels.closeWizard()
-      detailRefreshKey.value++
-      return
-    } catch (error) {
-      console.error('[overview][wizard] 保存可研报告材料记录失败:', error)
-      ElMessage.error(error?.message || '可研报告生成成功，但材料记录保存失败')
-      return
-    }
+    generatedReportSubTab.value = 'FEASIBILITY_STUDY'
+    if (!showSiteMapDetailPanel.value) detailPanelTab.value = 'report'
+    ElMessage.success('可研报告生成成功，正在刷新项目报告列表')
+    reportPanels.closeWizard()
+    detailRefreshKey.value++
+    return
   }
 
   if (subTab === 'PROJECT_PROPOSAL') {
