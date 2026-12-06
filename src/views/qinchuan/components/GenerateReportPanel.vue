@@ -1,7 +1,7 @@
 <template>
   <!-- 投审议题材料只弹出系统文件选择框，不展示生成页面 -->
   <input
-    v-if="visible && props.actionKey === 'gen-audit-topic'"
+    v-if="visible && props.actionKey === 'upload-audit-topic'"
     ref="auditTopicFileInputRef"
     type="file"
     accept=".zip,application/zip,application/x-zip-compressed"
