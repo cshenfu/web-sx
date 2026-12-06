@@ -1152,4 +1152,33 @@ watch(() => props.project?.id, (id) => { if (id) refreshSurveyData() })
 .support-pdf-iframe { width: 100%; height: 100%; border: 0; }
 .support-docx-body { height: 70vh; min-height: 420px; overflow: auto; }
 .support-docx-container { min-height: 100%; padding: 16px; background: #fff; color: #222; }
+
+/* 通用面板与阶段面板共用的文字可读性增强 */
+.detail-panel { color: #1E293B; }
+.detail-panel :deep(.section-title),
+.detail-panel :deep(.table-title),
+.detail-panel :deep(.file-list-title),
+.detail-panel :deep(.plan-card-title) { color: #0F172A; }
+.detail-panel :deep(.section-desc),
+.detail-panel :deep(.section-extra),
+.detail-panel :deep(.kv-label),
+.detail-panel :deep(.plan-row-label),
+.detail-panel :deep(.step-date),
+.detail-panel :deep(.progress-date) { color: #475569; }
+.detail-panel :deep(.kv-value),
+.detail-panel :deep(.plan-row-value),
+.detail-panel :deep(.item-name),
+.detail-panel :deep(.file-item-name) { color: #1E293B; }
+.detail-panel :deep(.empty-state),
+.detail-panel :deep(.group-empty),
+.detail-panel :deep(.file-item-desc),
+.detail-panel :deep(.meta-inline),
+.detail-panel :deep(.footer-meta) { color: #64748B; }
+.detail-panel :deep(.stage-tab),
+.detail-panel :deep(.sub-tab) { color: #334155; }
+.detail-panel :deep(.stage-tab.active),
+.detail-panel :deep(.sub-tab.active),
+.detail-panel :deep(.kv-file),
+.detail-panel :deep(.extra-link) { color: #1D4ED8; }
+
 </style>
