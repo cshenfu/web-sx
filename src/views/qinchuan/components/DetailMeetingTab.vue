@@ -215,7 +215,7 @@ const ACTION_TO_FILE_TAG = {
   'upload-party-minutes': '党委会纪要',
   'gen-invest-commitment': '投资项目责任承诺书',
   'gen-audit-notice': '投审会通知文件',
-  'gen-audit-topic': '投审议题材料',
+  'upload-audit-topic': '投审议题材料',
   'gen-filing-report': '投资决策备案报告',
   'gen-approval-doc': '批复文件',
 }
