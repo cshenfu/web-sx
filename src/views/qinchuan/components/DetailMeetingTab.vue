@@ -180,7 +180,7 @@ const STEP_ACTIONS_MAP = {
   ],
   IDM_SHAANXI_COMPANY: [
     { key: 'gen-audit-notice', label: '生成投审会通知文件' },
-    { key: 'gen-audit-topic', label: '生成投审议题材料' },
+    { key: 'upload-audit-topic', label: '上传投审议题材料' },
   ],
   IDM_TO_GROUP: [
     { key: 'upload-party-minutes', label: '上传党委会纪要' },
