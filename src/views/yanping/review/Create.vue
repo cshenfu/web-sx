@@ -327,6 +327,7 @@ async function canStartFeasibilityReview() {
   try {
     const response = await getFileListByProjectid({
       aiProjectId,
+      projectStage: 'FEASIBILITY_REVIEW',
       firstBusinessTitle: 'FEASIBILITY_REVIEW',
     })
     if (response?.code !== undefined && ![0, 200].includes(Number(response.code))) {
@@ -651,6 +652,7 @@ async function updateFeasibilityReviewMaterialTag() {
   console.log('[review-return] 开始查询可研审查材料，aiProjectId:', aiProjectId)
   const response = await getFileListByProjectid({
     aiProjectId,
+    projectStage: 'FEASIBILITY_REVIEW',
     firstBusinessTitle: 'FEASIBILITY_REVIEW',
   })
   if (response?.code !== undefined && ![0, 200].includes(Number(response.code))) {
@@ -681,6 +683,7 @@ async function updateFeasibilityReviewMaterialTag() {
   const target = smartReviewRecords[0] || null
   const payload = {
     aiProjectId,
+    projectStage: 'FEASIBILITY_REVIEW',
     firstBusinessTitle: 'FEASIBILITY_REVIEW',
     secondaryBusinessTitle: '',
     fileTypeTag: '智能评审',
