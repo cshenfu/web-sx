@@ -437,15 +437,14 @@ function getFileExt(row) {
     if (mimeExtMap[value]) return mimeExtMap[value]
 
     const cleanValue = value.split(/[?#]/, 1)[0]
-    const suffixMatch = /^\\.?([a-z0-9]{2,8})$/.exec(cleanValue)
+    const suffixMatch = /^\.?([a-z0-9]{2,8})$/.exec(cleanValue)
     if (suffixMatch) return suffixMatch[1]
 
-    const fileMatch = /\\.([a-z0-9]{2,8})$/.exec(cleanValue.replace(/\\\\/g, '/'))
+    const fileMatch = /\.([a-z0-9]{2,8})$/.exec(cleanValue.replace(/\\/g, '/'))
     if (fileMatch) return fileMatch[1]
   }
   return ''
-}
-/**
+}/**
  * 通过 getTempUrlSX 拿临时地址，失败回退 row.fileUrl
  */
 async function resolvePreviewUrl(row) {
