@@ -432,6 +432,7 @@ import {
   ref, computed, reactive, watch, onMounted, onUnmounted, nextTick
 } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useRouter } from 'vue-router'
 import { List, MapLocation, Plus, Search, Location, CircleCheck, CircleClose } from '@element-plus/icons-vue'
 import { searchPlaceName } from './js/useTiandituGeocode'
 import MapGL from '@/components/MapGL.vue'
@@ -482,6 +483,8 @@ import {
   buildIconSizeExpression,
 } from '@/components/site-map/areaCenterIcon'
 import ProjectActionCard from './components/area-panel/ProjectActionCard.vue'
+
+const router = useRouter()
 
 const CITY_OPTIONS = [
   { label: '西安市', value: '610100' }, { label: '铜川市', value: '610200' },
@@ -1280,9 +1283,20 @@ async function onDetailPanelAction(payload) {
     return
   }
 
-  // ============ 智能审查：暂未接，先记录 ============
+  // ============ 可研审查：进入智能评审创建流程 ============
   if (payload.type === 'intelligent-review') {
-    console.warn('[overview] intelligent-review 尚未处理', payload)
+    const project = payload.project || activeProjectDetail.value || actionProject.value
+    if (!project?.id) {
+      ElMessage.warning('未获取到当前项目 ID，无法创建智能评审')
+      return
+    }
+    await router.push({
+      name: 'ReviewCreate',
+      query: {
+        entry: 'feasibility-review',
+        sourceProjectId: String(project.id),
+      },
+    })
     return
   }
 
