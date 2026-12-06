@@ -617,13 +617,25 @@ async function updateFeasibilityReviewMaterialTag() {
   const records = Array.isArray(response?.data)
     ? response.data
     : Array.isArray(response?.data?.list) ? response.data.list : []
-  // 只查找“智能评审”自己的记录，绝不复用/覆盖“人工审查报告”记录。
-  const target = records.find((item) =>
-    String(item.firstBusinessTitle || '').trim() === 'FEASIBILITY_REVIEW' &&
-    String(item.fileTypeTag || '').trim() === '智能评审' &&
-    item.id
-  )
+  // 只处理“智能评审”自己的记录，人工审查报告始终独立保留。
+  const smartReviewRecords = records
+    .filter((item) =>
+      String(item.firstBusinessTitle || '').trim() === 'FEASIBILITY_REVIEW' &&
+      String(item.fileTypeTag || '').trim() === '智能评审' &&
+      item.id
+    )
+    .sort((a, b) => Number(b.updateTime || b.createTime || 0) - Number(a.updateTime || a.createTime || 0))
 
+  // 无附件的智能评审记录视为正在生成中，禁止新流程覆盖，避免生成任务被替换。
+  const generatingRecord = smartReviewRecords.find((item) =>
+    !Array.isArray(item.fileUrlList) || item.fileUrlList.length === 0
+  )
+  if (generatingRecord) {
+    throw new Error(`智能评审正在生成中（记录 ID：${generatingRecord.id}），请等待生成完成后再创建`)
+  }
+
+  // 已有完成记录则复用其 ID 更新为新一轮生成状态；没有记录才新增。
+  const target = smartReviewRecords[0] || null
   const payload = {
     aiProjectId,
     firstBusinessTitle: 'FEASIBILITY_REVIEW',
@@ -631,22 +643,22 @@ async function updateFeasibilityReviewMaterialTag() {
     fileTypeTag: '智能评审',
     isRequiredUpload: false,
     recognitionContent: target?.recognitionContent || {},
-    fileUrlList: Array.isArray(target?.fileUrlList) ? target.fileUrlList : [],
+    // 新一轮生成开始时清空旧附件，页面据此展示“正在生成中”。
+    fileUrlList: [],
   }
   if (target?.notes != null) payload.notes = target.notes
   if (target?.projectStage) payload.projectStage = target.projectStage
-  if (target?.reportId != null) payload.reportId = target.reportId
 
   if (target?.id) {
     payload.id = Number(target.id)
-    console.log('[review-return] 更新已有智能评审材料记录，不触碰人工审查报告：', payload)
+    console.log('[review-return] 复用已有智能评审记录，清空旧附件并进入生成状态：', payload)
     const result = await updateFile(payload)
     if (result?.code !== undefined && ![0, 200].includes(Number(result.code))) {
       throw new Error(result.msg || '更新智能评审材料失败')
     }
     console.log('[review-return] 已更新智能评审记录 ID：', target.id)
   } else {
-    console.log('[review-return] 当前没有智能评审材料记录，新增记录：', payload)
+    console.log('[review-return] 当前没有智能评审材料记录，新增生成中记录：', payload)
     const result = await addFileType(payload)
     if (result?.code !== undefined && ![0, 200].includes(Number(result.code))) {
       throw new Error(result.msg || '新增智能评审材料失败')
