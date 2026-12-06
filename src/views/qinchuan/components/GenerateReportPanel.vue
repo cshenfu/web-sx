@@ -1295,52 +1295,43 @@ async function handleGenerate() {
       throw new Error(createRes?.msg || '报告记录保存失败，请稍后重试')
     }
 
-    // ========== ⑥ 仅 sitemap-detail 来源：create 后调 updateFile 补全归档 ==========
-    const needUpdate = ['sitemap-detail', 'report-tab'].includes(props.source)
-    if (needUpdate && createRes?.code === 200) {
-      // —— 内联 extractCreatedId ——
-      const d = createRes?.data
-      const newRecordId =
-        d == null
-          ? null
-          : typeof d === 'number' || typeof d === 'string'
-            ? d
-            : (d.id ?? d.reportId ?? d.recordId ?? null)
+    // ========== ⑥ sitemap-detail / report-tab：新增上会文件归档记录 ==========
+    // createReport 创建的是“项目报告”记录，其 ID 不能作为 aiProjectFile 的更新 ID。
+    // 上会材料属于独立文件记录，必须调用 upload 接口新增，不能调用 update 接口覆盖旧记录。
+    const needArchiveToMeeting = ['sitemap-detail', 'report-tab'].includes(props.source)
+      && Boolean(props.firstBusinessTitle)
+      && Boolean(props.secondaryBusinessTitle || props.subCode)
 
-      if (!newRecordId) {
-        console.warn('[updateFile] createReport 返回中未获取到记录 ID，跳过归档')
-        ElMessage.warning('报告已生成，但未获取到归档 ID，请检查后端返回结构')
-      } else {
-        // —— 内联 buildUpdateFilePayload ——
-        const recognitionContent = resData?.params ?? {}
-        const updatePayload = {
-          id: newRecordId,
-          aiProjectId: aiProjectId.value,
-          firstBusinessTitle: props.firstBusinessTitle || '',
-          secondaryBusinessTitle: props.secondaryBusinessTitle || props.subCode || '',
-          fileTypeTag: props.fileTypeTag || title.value,
-          isRequiredUpload: false,
+    if (needArchiveToMeeting) {
+      const stageCode = props.project?.projectStage || props.project?.stage || ''
+      const projectStage = stageCode
+        ? await fileApi.getProjectStageCode(stageCode)
+        : ''
+
+      if (!projectStage) {
+        throw new Error('报告已生成，但无法识别当前项目阶段，未能保存上会材料记录')
+      }
+
+      const recognitionContent = resData?.params ?? {}
+      const archivePayload = {
+        aiProjectId: aiProjectId.value,
+        projectStage,
+        firstBusinessTitle: props.firstBusinessTitle,
+        secondaryBusinessTitle: props.secondaryBusinessTitle || props.subCode,
+        fileTypeTag: props.fileTypeTag || title.value,
+        isRequiredUpload: false,
+        recognitionContent,
+        fileUrlList: [{
+          fileName,
+          filePath: fileUrl,
+          fileSuffix: 'docx',
           recognitionContent,
-          fileUrlList: [
-            {
-              fileName,
-              filePath: fileUrl,
-              fileSuffix: 'docx',
-              recognitionContent,
-            },
-          ],
-        }
+        }],
+      }
 
-        try {
-          const updateRes = await fileApi.updateFile(updatePayload)
-          if (updateRes?.code !== 200) {
-            console.warn('[updateFile] 返回非 200:', updateRes)
-            ElMessage.warning('报告已生成，但归档信息更新失败：' + (updateRes?.msg || ''))
-          }
-        } catch (e) {
-          console.warn('[updateFile] 调用失败', e)
-          ElMessage.warning('报告已生成，但归档信息更新失败')
-        }
+      const archiveRes = await fileApi.addFileType(archivePayload)
+      if (Number(archiveRes?.code) !== 200) {
+        throw new Error(archiveRes?.msg || '报告已生成，但上会材料归档失败')
       }
     }
 
