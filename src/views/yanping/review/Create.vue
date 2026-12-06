@@ -141,7 +141,7 @@ import StepTwo from './components/StepTwo.vue'
 import StepThree from './components/StepThree.vue'
 import { PACKAGE_TYPE } from '@/views/qinchuan/js/Reportwizardmockdata'
 import { getZNPSReport } from '@/api/modules/report'
-import { getFileListByProjectid, updateFile } from '@/api/modules/projectFile'
+import { getFileListByProjectid, addFileType, updateFile } from '@/api/modules/projectFile'
 import ReportWizard from '@/views/qinchuan/components/report-wizard/ReportWizard.vue'
 
 const props = defineProps({
@@ -617,35 +617,42 @@ async function updateFeasibilityReviewMaterialTag() {
   const records = Array.isArray(response?.data)
     ? response.data
     : Array.isArray(response?.data?.list) ? response.data.list : []
+  // 只查找“智能评审”自己的记录，绝不复用/覆盖“人工审查报告”记录。
   const target = records.find((item) =>
     String(item.firstBusinessTitle || '').trim() === 'FEASIBILITY_REVIEW' &&
-    String(item.fileTypeTag || '').trim() === '人工审查报告' &&
+    String(item.fileTypeTag || '').trim() === '智能评审' &&
     item.id
   )
-  if (!target) {
-    console.warn('[review-return] 未找到人工审查报告材料记录，查询结果：', records)
-    throw new Error('未找到“可研审查 / 人工审查报告”材料记录')
-  }
 
   const payload = {
-    id: Number(target.id),
     aiProjectId,
-    firstBusinessTitle: target.firstBusinessTitle,
-    secondaryBusinessTitle: target.secondaryBusinessTitle == null ? '' : String(target.secondaryBusinessTitle),
+    firstBusinessTitle: 'FEASIBILITY_REVIEW',
+    secondaryBusinessTitle: '',
     fileTypeTag: '智能评审',
-    isRequiredUpload: Number(target.isRequiredUpload) === 1,
+    isRequiredUpload: false,
+    recognitionContent: target?.recognitionContent || {},
+    fileUrlList: Array.isArray(target?.fileUrlList) ? target.fileUrlList : [],
   }
-  if (target.projectStage) payload.projectStage = target.projectStage
-  if (target.notes != null) payload.notes = target.notes
-  if (target.fileUrlList) payload.fileUrlList = target.fileUrlList
-  if (target.reportId != null) payload.reportId = target.reportId
+  if (target?.notes != null) payload.notes = target.notes
+  if (target?.projectStage) payload.projectStage = target.projectStage
+  if (target?.reportId != null) payload.reportId = target.reportId
 
-  console.log('[review-return] 调用材料 update 接口：', payload)
-  const result = await updateFile(payload)
-  if (result?.code !== undefined && ![0, 200].includes(Number(result.code))) {
-    throw new Error(result.msg || '更新可研审查材料失败')
+  if (target?.id) {
+    payload.id = Number(target.id)
+    console.log('[review-return] 更新已有智能评审材料记录，不触碰人工审查报告：', payload)
+    const result = await updateFile(payload)
+    if (result?.code !== undefined && ![0, 200].includes(Number(result.code))) {
+      throw new Error(result.msg || '更新智能评审材料失败')
+    }
+    console.log('[review-return] 已更新智能评审记录 ID：', target.id)
+  } else {
+    console.log('[review-return] 当前没有智能评审材料记录，新增记录：', payload)
+    const result = await addFileType(payload)
+    if (result?.code !== undefined && ![0, 200].includes(Number(result.code))) {
+      throw new Error(result.msg || '新增智能评审材料失败')
+    }
+    console.log('[review-return] 已新增智能评审材料记录')
   }
-  console.log('[review-return] 材料已更新为智能评审，记录 ID：', target.id)
   return true
 }
 

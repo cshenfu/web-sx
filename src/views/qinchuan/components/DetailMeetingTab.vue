@@ -88,6 +88,18 @@
         </div>
       </div>
 
+      <!-- 已创建但尚无附件的材料记录也要显示状态，避免智能评审记录“创建成功却看不到” -->
+      <div
+        v-if="step.records.some(record => !(record.fileUrlList || []).length)"
+        class="empty-record-tags"
+      >
+        <span
+          v-for="record in step.records.filter(record => !(record.fileUrlList || []).length)"
+          :key="record.id"
+          class="file-type-tag"
+        >{{ record.fileTypeTag }}</span>
+      </div>
+
       <!-- 无文件时：常显未完成操作 -->
       <div v-if="step.pendingActions.length > 0" class="step-actions">
         <el-button
@@ -190,6 +202,7 @@ const ACTION_TO_FILE_TAG = {
   'upload-minutes': '会议纪要',
   'upload-approval': '批复文件',
   'upload-manual-review': '人工审查报告',
+  'intelligent-review': '智能评审',
   // 投决新增
   'gen-invest-apply': '投资决策申请报告',
   'gen-invest-letter': '投资决策请示函',
@@ -251,17 +264,14 @@ function buildFileGroups(record, actions) {
   }))
 }
 
-function isActionCompleted(action, fileGroups) {
+function isActionCompleted(action, records) {
   const tag = ACTION_TO_FILE_TAG[action.key]
   if (!tag) return false
-  return fileGroups.some(g => {
-    const label = g.label || ''
-    return label === tag || label.includes(tag) || tag.includes(label)
-  })
+  return records.some((record) => String(record.fileTypeTag || '').trim() === tag)
 }
 
-function getPendingActions(actions, fileGroups) {
-  return actions.filter(a => !isActionCompleted(a, fileGroups))
+function getPendingActions(actions, records) {
+  return actions.filter(a => !isActionCompleted(a, records))
 }
 
 // ========================================================
@@ -290,8 +300,10 @@ async function loadMeeting() {
     
     // 兜底：如果可研审查没给，硬塞一个
     let subList = firstBiz?.secondaryBusinessTitle || []
-    if (props.fileCode === 'FEASIBILITY_REVIEW' && subList.length === 0) {
-      subList = [{ subCode: '', subDesc: 'to新能源公司' }]
+    // 可研审查的人工审查报告/智能评审材料均使用空 secondaryBusinessTitle，
+    // 因此统一归入同一个可研审查节点，避免枚举子节点导致记录无法关联展示。
+    if (props.fileCode === 'FEASIBILITY_REVIEW') {
+      subList = [{ subCode: '', subDesc: '可研审查' }]
     }
 
     const fileRes = await fileApi.getFileListByProjectid({
@@ -313,7 +325,7 @@ async function loadMeeting() {
       const files = records.flatMap(r => r.fileUrlList || [])
       const fileGroups = records.flatMap(r => buildFileGroups(r, actions))
       const lastRecord = records.length ? records[records.length - 1] : null
-      const pendingActions = getPendingActions(actions, fileGroups)
+      const pendingActions = getPendingActions(actions, records)
 
       return {
         subCode: sub.subCode || '',
@@ -583,6 +595,7 @@ defineExpose({ loadMeeting })
   padding: 0;
 }
 
+.empty-record-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .step-actions {
   display: flex;
   flex-wrap: wrap;
