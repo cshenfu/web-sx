@@ -300,8 +300,10 @@ async function loadMeeting() {
     
     // 兜底：如果可研审查没给，硬塞一个
     let subList = firstBiz?.secondaryBusinessTitle || []
-    if (props.fileCode === 'FEASIBILITY_REVIEW' && subList.length === 0) {
-      subList = [{ subCode: '', subDesc: 'to新能源公司' }]
+    // 可研审查的人工审查报告/智能评审材料均使用空 secondaryBusinessTitle，
+    // 因此统一归入同一个可研审查节点，避免枚举子节点导致记录无法关联展示。
+    if (props.fileCode === 'FEASIBILITY_REVIEW') {
+      subList = [{ subCode: '', subDesc: '可研审查' }]
     }
 
     const fileRes = await fileApi.getFileListByProjectid({
