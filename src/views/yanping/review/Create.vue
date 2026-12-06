@@ -54,7 +54,7 @@
                 @next="(data) => handleNext(1, data)"
               />
             <StepThree
-              v-show="currentStep === 2"
+              v-if="draftReady && currentStep === 2"
               :create-project-mode="resolvedCreateProjectMode"
               :project="workingProject"
               @prev="currentStep = 1"
