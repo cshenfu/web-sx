@@ -167,12 +167,16 @@ async function loadData() {
       .filter(r => !isRequired(r))
       .map(r => ({ id: r.id, name: r.fileTypeTag }))
 
-    // 2. 下拉候选
+    // 2. 加载当前阶段字典，作为该阶段必要支持文件的默认配置来源
     if (props.stageCode) {
       const stageId = await getStageIdByCode(props.stageCode)
       allOptions.value = stageId ? await getFileItemsByStageId(stageId) : []
       console.log('[setting] stageCode=', props.stageCode, 'stageId=', stageId)
     }
+
+    // 3. 首次进入时自动补齐阶段必要支持文件，以及通用解析的默认其他材料
+    await ensureDefaultMaterialRecords(records, projectStage)
+
     console.log('[setting] 已配置必要:', requiredList.value)
     console.log('[setting] 已配置其他:', otherList.value)
     console.log('[setting] 下拉候选:', allOptions.value)
@@ -180,6 +184,48 @@ async function loadData() {
     console.error('[setting] 加载失败:', err)
   } finally {
     loading.value = false
+  }
+}
+
+// 其他材料统一使用 FileUploadDialog 的默认通用解析类型（file_type = 7）。
+const DEFAULT_OTHER_MATERIAL_NAMES = ['地质灾害', '应急管理']
+
+async function ensureDefaultMaterialRecords(existingRecords = [], projectStage = '') {
+  const existingNames = new Set(
+    existingRecords.map(record => String(record.fileTypeTag || '').trim()).filter(Boolean)
+  )
+
+  const defaults = [
+    ...allOptions.value
+      .map(item => String(item.name || '').trim())
+      .filter(Boolean)
+      .map(name => ({ name, required: true })),
+    ...DEFAULT_OTHER_MATERIAL_NAMES.map(name => ({ name, required: false })),
+  ]
+
+  for (const item of defaults) {
+    if (existingNames.has(item.name)) continue
+    try {
+      const result = await fileApi.addFileType({
+        aiProjectId: props.project.id,
+        ...(projectStage ? { projectStage } : {}),
+        firstBusinessTitle: props.fileCode,
+        secondaryBusinessTitle: '',
+        fileTypeTag: item.name,
+        isRequiredUpload: item.required,
+      })
+      if (result?.code !== 200) {
+        console.warn('[setting] 默认材料初始化失败:', item.name, result?.msg)
+        continue
+      }
+
+      const recordId = result.data ?? null
+      const target = item.required ? requiredList.value : otherList.value
+      target.push({ id: recordId, name: item.name })
+      existingNames.add(item.name)
+    } catch (error) {
+      console.error('[setting] 默认材料初始化失败:', item.name, error)
+    }
   }
 }
 
