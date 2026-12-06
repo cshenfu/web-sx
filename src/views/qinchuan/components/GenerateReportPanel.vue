@@ -190,7 +190,7 @@
                     v-for="item in reportOptions" 
                     :key="item.id" 
                     :label="`${item.reportProjectName || item.fileName} (${item.reportProjectCode || '-'})`" 
-                    :value="item.reportProjectId" 
+                    :value="item.id" 
                   />
                 </el-select>
               </div>
@@ -910,7 +910,7 @@ async function uploadGeneratedFile(blob, fileName) {
 }
 
 async function submitReport({ fileUrl, fileName, resData }) {
-  const selectedItem = reportOptions.value.find(r => String(r.reportProjectId) === String(selectedReportId.value)) || {}
+  const selectedItem = reportOptions.value.find(r => String(r.id) === String(selectedReportId.value)) || {}
   
   const finalReportType = REPORT_TYPE_MAP[props.actionKey]
   if (!finalReportType) {
@@ -1038,7 +1038,9 @@ async function handleGenerate() {
       resData = unwrapGeneratedParams(res, title.value)
     } else {
       const submitData = {
-        aiProjectId: aiProjectId.value, fsProjectId: selectedReportId.value,
+        // 投决报告接口的 aiProjectId 要求可研项目 ID；fsProjectId 要求报告列表记录 ID
+        aiProjectId: reportOptions.value.find(item => String(item.id) === String(selectedReportId.value))?.reportProjectId,
+        fsProjectId: selectedReportId.value,
         companyName: form.applyCompany?.name, requestCompanyId: String(form.requestCompany?.id),
         requestCompanyName: form.requestCompany?.name, nickname: form.contactName,
         mobile: form.contactPhone, toNode: getToNodeLabel(),
