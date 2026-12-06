@@ -106,7 +106,19 @@ const { getFileUrl } = useOssUpload()
 const base = computed(() => detail.value.projectBaseInfo || {})
 const condition = computed(() => detail.value.projectBuildCondition || {})
 const investment = computed(() => detail.value.projectInvestmentSetup || [])
-const display = value => value === null || value === undefined || value === '' ? '-' : value
+const VALUE_LABELS = {
+  COMPLETED: '已完成', CALCULATION_COMPLETED: '计算完成', CALCULATION_IN_PROGRESS: '计算中',
+  GENERATING: '生成中', PENDING: '待处理', FAILED: '失败', SUCCESS: '成功',
+  DRAFT: '草稿', QUEUED: '排队中', PAUSED: '已暂停', TERMINATED: '已终止',
+  WIND: '风电', WIND_POWER: '风电', PHOTOVOLTAIC: '光伏', CENTRALIZED: '集中式',
+  DECENTRALIZED: '分散式', MOUNTAIN: '山地', PLAIN: '平原', HILLY: '丘陵',
+  YES: '是', NO: '否', TRUE: '是', FALSE: '否',
+}
+const display = value => {
+  if (value === null || value === undefined || value === '') return '-'
+  if (typeof value === 'string') return VALUE_LABELS[value] || value
+  return value
+}
 const regionName = computed(() => [base.value.provinceName, base.value.cityName, base.value.districtName].filter(Boolean).join('') || '')
 const basicFields = computed(() => [
   { label: '项目名称', value: base.value.projectName },
@@ -155,12 +167,47 @@ const typeSpanMap = computed(() => {
 
 function fieldLabel(key) {
   const labels = {
-    projectName: '项目名称', projectType: '项目类型', terrainType: '项目地形',
-    projectRemark: '项目备注', windSpeed: '风速', elevation: '海拔',
-    averageWindSpeed: '平均风速', annualAverageWindSpeed: '年平均风速',
+    projectName: '项目名称', projectType: '项目类型', itemType: '项目类型',
+    terrainType: '项目地形', projectRemark: '项目备注', remark: '项目备注',
+    windSpeed: '风速', averageWindSpeed: '平均风速', annualAverageWindSpeed: '年平均风速',
+    elevation: '海拔高度', altitude: '海拔高度', provinceName: '省份', cityName: '城市',
+    districtName: '区县', creatorName: '创建人', createUserName: '创建人',
+    createTime: '创建时间', finishTime: '完成时间', completeTime: '完成时间',
+    calculationStatus: '计算状态', calculationStatusDesc: '计算状态',
+    projectStatus: '项目状态', projectStatusStr: '项目状态',
+    installedCapacity: '装机容量', capacity: '装机容量', capacityMw: '装机容量（兆瓦）',
+    longitude: '经度', latitude: '纬度', projectAddress: '项目地址',
+    projectScale: '项目规模', hubHeight: '轮毂高度', rotorDiameter: '风轮直径',
+    windTurbineModel: '风机型号', turbineModel: '风机型号', turbineCount: '风机数量',
+    annualHours: '年利用小时数', fullLoadHours: '年等效满负荷小时数',
+    airDensity: '空气密度', roughness: '地表粗糙度', slope: '坡度',
+    name: '名称', code: '编码', type: '类型', unit: '单位', value: '数值',
+    feeItem: '费用项目', adjustmentValue: '调整值', adjustmentRate: '调整比例',
+    investment: '投资', totalInvestment: '总投资', staticInvestment: '静态投资',
+    dynamicInvestment: '动态投资', constructionPeriod: '建设期', operationPeriod: '运营期',
+    gridConnection: '接入电网', accessVoltage: '接入电压等级',
   }
   if (labels[key]) return labels[key]
-  return key.replace(/([A-Z])/g, ' $1').replace(/^./, value => value.toUpperCase())
+  const words = String(key).replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[_\s-]+/)
+  const wordLabels = {
+    project: '项目', base: '基础', info: '信息', build: '建设', condition: '条件',
+    investment: '投资', setup: '设置', name: '名称', type: '类型', status: '状态',
+    calculation: '计算', create: '创建', finish: '完成', complete: '完成',
+    time: '时间', date: '日期', province: '省份', city: '城市', district: '区县',
+    terrain: '地形', wind: '风', speed: '速度', average: '平均', annual: '年',
+    elevation: '海拔', altitude: '海拔', capacity: '容量', installed: '装机',
+    longitude: '经度', latitude: '纬度', height: '高度', hub: '轮毂',
+    rotor: '风轮', diameter: '直径', turbine: '风机', model: '型号',
+    count: '数量', hours: '小时数', full: '满', load: '负荷',
+    air: '空气', density: '密度', roughness: '粗糙度', slope: '坡度',
+    remark: '备注', creator: '创建人', user: '用户', address: '地址',
+    scale: '规模', grid: '电网', connection: '接入', access: '接入',
+    voltage: '电压', fee: '费用', item: '项目', unit: '单位',
+    value: '数值', adjustment: '调整', rate: '比例', total: '总',
+    static: '静态', dynamic: '动态', construction: '建设', operation: '运营',
+  }
+  const translated = words.map(word => wordLabels[word]).filter(Boolean)
+  return translated.length ? [...new Set(translated)].join('') : '其他参数'
 }
 
 function investmentSpanMethod({ column, rowIndex }) {
