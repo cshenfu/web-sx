@@ -199,16 +199,17 @@ function readCachedReviewSourceProject() {
   }
 }
 
+const cachedReviewSourceProject = isFeasibilityReviewEntry.value ? readCachedReviewSourceProject() : null
 const routeSourceProject = isFeasibilityReviewEntry.value ? {
-  ...(readCachedReviewSourceProject() || {}),
+  ...(cachedReviewSourceProject || {}),
   id: String(route.query.sourceProjectId),
-  projectName: String(route.query.sourceProjectName || readCachedReviewSourceProject()?.projectName || ''),
-  projectCode: String(route.query.sourceProjectCode || readCachedReviewSourceProject()?.projectCode || ''),
+  projectName: String(route.query.sourceProjectName || cachedReviewSourceProject?.projectName || ''),
+  projectCode: String(route.query.sourceProjectCode || cachedReviewSourceProject?.projectCode || ''),
   itemType: route.query.sourceItemType
     ? Number(route.query.sourceItemType) || route.query.sourceItemType
-    : readCachedReviewSourceProject()?.itemType,
-  totalProjectCapacity: route.query.sourceTotalProjectCapacity ?? readCachedReviewSourceProject()?.totalProjectCapacity ?? '',
-  currentProjectCapacity: route.query.sourceCurrentProjectCapacity ?? readCachedReviewSourceProject()?.currentProjectCapacity ?? '',
+    : cachedReviewSourceProject?.itemType,
+  totalProjectCapacity: route.query.sourceTotalProjectCapacity ?? cachedReviewSourceProject?.totalProjectCapacity ?? '',
+  currentProjectCapacity: route.query.sourceCurrentProjectCapacity ?? cachedReviewSourceProject?.currentProjectCapacity ?? '',
 } : null
 const workingProject = ref(isFeasibilityReviewEntry.value ? {
   isReviewEntry: true,
