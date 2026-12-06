@@ -318,7 +318,50 @@ async function loadDraftForEdit() {
   }
 }
 
-onMounted(() => { void loadDraftForEdit() })
+async function canStartFeasibilityReview() {
+  if (!isFeasibilityReviewEntry.value) return true
+
+  const aiProjectId = Number(route.query.sourceProjectId || workingProject.value.aiProjectId)
+  if (!aiProjectId) return true
+
+  try {
+    const response = await getFileListByProjectid({
+      aiProjectId,
+      firstBusinessTitle: 'FEASIBILITY_REVIEW',
+    })
+    if (response?.code !== undefined && ![0, 200].includes(Number(response.code))) {
+      throw new Error(response.msg || '查询可研审查材料失败')
+    }
+    const records = Array.isArray(response?.data)
+      ? response.data
+      : Array.isArray(response?.data?.list) ? response.data.list : []
+    const generatingRecord = records.find((item) => {
+      if (String(item.fileTypeTag || '').trim() !== '智能评审') return false
+      let files = item.fileUrlList
+      if (typeof files === 'string') {
+        try { files = JSON.parse(files) } catch { files = [] }
+      }
+      return !Array.isArray(files) || files.length === 0
+    })
+
+    if (generatingRecord) {
+      ElMessage.warning(`当前项目的智能评审正在生成中（记录 ID：${generatingRecord.id || '-'}），暂不能再次创建`)
+      await router.back()
+      return false
+    }
+    return true
+  } catch (error) {
+    console.error('[review-entry] 检查智能评审生成状态失败:', error)
+    ElMessage.error(error?.message || '检查智能评审状态失败，请稍后重试')
+    await router.back()
+    return false
+  }
+}
+
+onMounted(async () => {
+  if (!(await canStartFeasibilityReview())) return
+  await loadDraftForEdit()
+})
 
 const toggleCollapse = () => {
   isCollapsed.value = !isCollapsed.value
