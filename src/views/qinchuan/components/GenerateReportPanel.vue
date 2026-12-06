@@ -195,15 +195,90 @@
                 </el-select>
               </div>
             </div>
-            
-            <div class="form-row">
+
+            <template v-if="props.actionKey === 'gen-audit-notice'">
+              <div class="form-section-title">投审会通知信息</div>
+              <div class="form-row">
+                <span class="form-label">生成日期</span>
+                <el-date-picker
+                  v-model="meetingForm.generateDate"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  format="YYYY年MM月DD日"
+                  placeholder="不填写则默认当前日期"
+                  class="form-control"
+                  style="width: 100%"
+                />
+              </div>
+              <div class="form-row">
+                <span class="form-label">会议时间</span>
+                <div class="form-control meeting-time-control">
+                  <el-date-picker
+                    v-model="meetingForm.meetingDate"
+                    type="date"
+                    value-format="YYYY-MM-DD"
+                    format="YYYY年MM月DD日"
+                    placeholder="选择会议日期"
+                    style="width: 100%"
+                  />
+                  <div class="meeting-time-range">
+                    <el-time-picker
+                      v-model="meetingForm.startTime"
+                      value-format="HH:mm:ss"
+                      format="HH:mm:ss"
+                      placeholder="开始时间"
+                      style="width: 100%"
+                    />
+                    <span class="meeting-time-separator">至</span>
+                    <el-time-picker
+                      v-model="meetingForm.endTime"
+                      value-format="HH:mm:ss"
+                      format="HH:mm:ss"
+                      placeholder="结束时间"
+                      style="width: 100%"
+                    />
+                  </div>
+                </div>
+              </div>
+              <div class="form-row">
+                <span class="form-label">会议地点</span>
+                <el-select
+                  v-model="meetingForm.meetingLocation"
+                  placeholder="请选择会议地点"
+                  class="form-control"
+                  clearable
+                >
+                  <el-option
+                    v-for="item in MEETING_LOCATION_OPTIONS"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+              </div>
+              <div class="form-row">
+                <span class="form-label">参会人员</span>
+                <el-input
+                  v-model="meetingForm.attendees"
+                  type="textarea"
+                  :rows="4"
+                  maxlength="1000"
+                  show-word-limit
+                  resize="vertical"
+                  placeholder="请输入参会人员，多个姓名可用顿号、逗号或换行分隔"
+                  class="form-control"
+                />
+              </div>
+            </template>
+
+            <div class="form-row" v-if="props.actionKey !== 'gen-audit-notice'">
               <span class="form-label required">{{ companyLabel1 }}</span>
               <el-select v-model="form.applyCompany" placeholder="请选择" class="form-control" value-key="id" :loading="companyOptionsLoading">
                 <el-option v-for="item in companyOptions" :key="item.id" :label="item.name" :value="item" />
               </el-select>
             </div>
 
-            <div class="form-row">
+            <div class="form-row" v-if="props.actionKey !== 'gen-audit-notice'">
               <span class="form-label required">{{ companyLabel2 }}</span>
               <el-select v-model="form.requestCompany" placeholder="请选择" class="form-control" value-key="id" :loading="companyOptionsLoading">
                 <el-option v-for="item in companyOptions" :key="item.id" :label="item.name" :value="item" />
@@ -220,7 +295,7 @@
               <div class="form-row"><span class="form-label">本年预计发送费用</span><div class="form-control with-unit"><el-input v-model="form.estimateFee" type="number" /><span class="unit">万元</span></div></div>
             </template>
 
-            <div class="form-row" v-if="props.actionKey !== 'gen-invest-commitment'">
+            <div class="form-row" v-if="props.actionKey !== 'gen-invest-commitment' && props.actionKey !== 'gen-audit-notice'">
               <span class="form-label">联系人</span>
               <div class="contact-row">
                 <el-input v-model="form.contactName" placeholder="姓名" />
@@ -332,7 +407,7 @@ const TEMPLATE_MAP = {
   'gen-invest-apply': '/templates/investment-application.docx',
   'gen-invest-letter': '/templates/investment-letter.docx',
   'gen-invest-commitment': '/templates/investment-commitment.docx',
-  'gen-audit-notice': '/templates/audit-notice.docx',
+  'gen-audit-notice': '/templates/投资评审会通知模板.docx',
   'gen-audit-topic': '/templates/audit-topic.docx',
   'gen-filing-report': '/templates/filing-report.docx',
   'gen-approval-doc': '/templates/approval-document.docx',
@@ -378,6 +453,21 @@ const form = reactive({
   estimateFee: '',
   contactName: '',
   contactPhone: '',
+})
+
+// 投审会通知表单：地点先使用模拟选项，后续可直接替换为字典/接口数据。
+const MEETING_LOCATION_OPTIONS = [
+  { label: '西安市高新区会议中心', value: '西安市高新区会议中心' },
+  { label: '陕西省西安市雁塔区会议室', value: '陕西省西安市雁塔区会议室' },
+  { label: '项目单位会议室', value: '项目单位会议室' },
+]
+const meetingForm = reactive({
+  generateDate: '',
+  meetingDate: '',
+  startTime: '',
+  endTime: '',
+  meetingLocation: '',
+  attendees: '',
 })
 
 // 2. 竞配表单
@@ -427,6 +517,12 @@ watch(() => props.visible, (val) => {
     form.requestCompany = null
     form.contactName = ''
     form.contactPhone = ''
+    meetingForm.generateDate = ''
+    meetingForm.meetingDate = ''
+    meetingForm.startTime = ''
+    meetingForm.endTime = ''
+    meetingForm.meetingLocation = ''
+    meetingForm.attendees = ''
     void fetchCompanyOptions().then(() => {
       form.applyCompany = companyOptions.value[0] || null
       form.requestCompany = companyOptions.value[1] || companyOptions.value[0] || null
@@ -998,9 +1094,19 @@ async function handleGenerate() {
     if (!compResParams.value) return ElMessage.warning('请等待评分数据加载完毕再生成')
   } else {
     if (!selectedReportId.value) return ElMessage.warning('请选择引用的可研报告')
-    if (!form.applyCompany) return ElMessage.warning(`请选择${companyLabel1.value}`)
-    if (props.actionKey !== 'gen-invest-commitment' && !form.requestCompany) {
-      return ElMessage.warning(`请选择${companyLabel2.value}`)
+    if (props.actionKey === 'gen-audit-notice') {
+      const hasAnyMeetingTime = meetingForm.meetingDate || meetingForm.startTime || meetingForm.endTime
+      if (hasAnyMeetingTime && !(meetingForm.meetingDate && meetingForm.startTime && meetingForm.endTime)) {
+        return ElMessage.warning('会议日期、开始时间和结束时间请填写完整')
+      }
+      if (meetingForm.startTime && meetingForm.endTime && meetingForm.endTime <= meetingForm.startTime) {
+        return ElMessage.warning('会议结束时间必须晚于开始时间')
+      }
+    } else {
+      if (!form.applyCompany) return ElMessage.warning(`请选择${companyLabel1.value}`)
+      if (props.actionKey !== 'gen-invest-commitment' && !form.requestCompany) {
+        return ElMessage.warning(`请选择${companyLabel2.value}`)
+      }
     }
   }
 
@@ -1038,11 +1144,25 @@ async function handleGenerate() {
       resData = unwrapGeneratedParams(res, title.value)
     } else if (props.actionKey === 'gen-audit-notice') {
       if (!fsProjectId) throw new Error('所选可研报告缺少 reportProjectId，无法生成投审会通知文件')
+      const meetingDateParts = meetingForm.meetingDate?.split('-')
+      const formattedMeetingDate = meetingDateParts?.length === 3
+        ? `${meetingDateParts[0]}年${Number(meetingDateParts[1])}月${Number(meetingDateParts[2])}日`
+        : ''
+      const meetingTime = formattedMeetingDate
+        ? `${formattedMeetingDate} ${meetingForm.startTime}至${meetingForm.endTime}`
+        : undefined
+      const attendees = meetingForm.attendees
+        .split(/[、，,\n\r]+/)
+        .map(item => item.trim())
+        .filter(Boolean)
+        .join('、')
       const submitData = {
-        aiProjectId: aiProjectId.value, fsProjectId,
-        companyName: form.applyCompany?.name, requestCompanyId: String(form.requestCompany?.id),
-        requestCompanyName: form.requestCompany?.name, nickname: form.contactName,
-        mobile: form.contactPhone, toNode: getToNodeLabel(),
+        aiProjectId: aiProjectId.value,
+        reportProjectId: fsProjectId,
+        attendees: attendees || undefined,
+        generateDate: meetingForm.generateDate || undefined,
+        meetingLocation: meetingForm.meetingLocation || undefined,
+        meetingTime,
       }
       const res = await createTSHReport(submitData)
       resData = unwrapGeneratedParams(res, title.value)
@@ -1212,6 +1332,10 @@ function handleClose() {
 .form-control.with-unit .el-input { flex: 1; }
 .unit { color: #909399; font-size: 13px; }
 .report-ref-row { display: flex; gap: 8px; }
+.meeting-time-control { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.meeting-time-range { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.meeting-time-range > * { flex: 1; min-width: 0; }
+.meeting-time-separator { flex-shrink: 0; color: #909399; font-size: 13px; }
 .report-type-select { width: 120px; flex-shrink: 0; }
 .report-ref-select { flex: 1; }
 .form-section-title { margin-top: 8px; margin-bottom: -4px; color: #303133; font-size: 13px; font-weight: 600; }
