@@ -380,8 +380,11 @@ const handleProjectChange = async (projectId) => {
 // 在 handleConfirmSelect 里发起请求
 const handleConfirmSelect = async () => {
   if (!selectedProjectId.value || !selectedReportId.value) return
-  selectedProjectInfo.value = projectList.value.find(item => item.id === selectedProjectId.value)
-  selectedReportInfo.value = reportList.value.find(item => item.id === selectedReportId.value)
+  selectedProjectInfo.value = mergeProjectSourceData(
+    projectList.value.find(item => String(item.id) === String(selectedProjectId.value)) || selectedProjectInfo.value || props.project || {},
+    {}
+  )
+  selectedReportInfo.value = reportList.value.find(item => String(item.id) === String(selectedReportId.value))
 
   if (selectedProjectInfo.value) {
     form.projectName = selectedProjectInfo.value.projectName
@@ -396,7 +399,10 @@ const handleConfirmSelect = async () => {
   try {
     const res = await getAiProjectData(selectedProjectId.value)
     if (res.code === 200 && res.data) {
-      selectedProjectInfo.value = { ...(selectedProjectInfo.value || {}), ...res.data, id: selectedProjectId.value }
+      selectedProjectInfo.value = mergeProjectSourceData(
+        selectedProjectInfo.value || projectList.value.find(item => String(item.id) === String(selectedProjectId.value)) || {},
+        { ...res.data, id: selectedProjectId.value }
+      )
       syncFanPreferencesFromProject(selectedProjectInfo.value)
       emit('report-data-loaded', res.data)
     }
@@ -426,13 +432,69 @@ const boosterImportedIsBest = ref(1)
 const processing = reactive({ field: false, fan: false, booster: false, terrain: false })
 const anyUploadProcessing = computed(() => Object.values(processing).some(Boolean))
 const ossUpload = useOssUpload()
+function firstNonEmptyArray(...values) {
+  for (const value of values) {
+    const parsed = toArray(value)
+    if (parsed.length) return parsed
+  }
+  for (const value of values) {
+    const parsed = toArray(value)
+    if (Array.isArray(parsed)) return parsed
+  }
+  return []
+}
+
+// 地图项目列表、AI 主信息接口和项目关联详情的字段结构不完全相同。
+// 合并时保留来源项目中已有的坐标，避免 AI 主信息返回空数组覆盖地图上的真实点位。
+function mergeProjectSourceData(base = {}, detail = {}) {
+  const merged = { ...base, ...detail, id: detail?.id ?? base?.id }
+  const candidates = [
+    detail?.rawProject,
+    detail?.aiProjectData?.rawProject,
+    detail?.aiProjectData,
+    detail?.rawAiData?.rawProject,
+    detail?.rawAiData,
+    base?.rawProject,
+    base?.aiProjectData?.rawProject,
+    base?.aiProjectData,
+    base?.rawAiData?.rawProject,
+    base?.rawAiData,
+    base,
+    detail,
+  ].filter((item) => item && typeof item === 'object')
+  const locationFields = [
+    'coordinate', 'fieldArea', 'windTurbinePoints', 'devicePoints',
+    'devicePointsPlane', 'boosterStationLocations', 'userBoosterStationAreaPoint',
+  ]
+  for (const field of locationFields) {
+    const arrays = candidates.map((item) => item[field]).filter((value) => value !== undefined && value !== null)
+    const selected = arrays.map((value) => toArray(value)).find((value) => value.length)
+      || arrays.map((value) => toArray(value))[0]
+    if (selected) merged[field] = selected
+  }
+  merged.rawProject = {
+    ...(base?.rawProject || {}),
+    ...(detail?.rawProject || {}),
+  }
+  return merged
+}
+
 const referenceData = computed(() => {
   const project = selectedProjectInfo.value || props.project || {}
-  const source = project.rawProject || project
+  const source = {
+    ...(project.rawProject || {}),
+    ...(project.aiProjectData?.rawProject || {}),
+    ...(project.aiProjectData || {}),
+    ...(project.rawAiData?.rawProject || {}),
+    ...(project.rawAiData || {}),
+    ...(project.sourceProjectInfo?.rawProject || {}),
+    ...(project.sourceProjectInfo || {}),
+    ...project,
+  }
   return {
-    field: { points: toArray(source.coordinate || source.fieldArea), files: findProjectFiles(source, 'field'), polygons: [] },
-    fan: { points: toArray(source.windTurbinePoints || source.devicePoints), files: findProjectFiles(source, 'fan'), polygons: toArray(source.devicePointsPlane) },
-    booster: { points: toArray(source.boosterStationLocations), files: findProjectFiles(source, 'booster'), polygons: toArray(source.userBoosterStationAreaPoint) },
+    field: { points: firstNonEmptyArray(source.coordinate, source.fieldArea), files: findProjectFiles(source, 'field'), polygons: [] },
+    fan: { points: firstNonEmptyArray(source.windTurbinePoints, source.devicePoints), files: findProjectFiles(source, 'fan'), polygons: firstNonEmptyArray(source.devicePointsPlane) },
+    booster: { points: firstNonEmptyArray(source.boosterStationLocations), files: findProjectFiles(source, 'booster'), polygons: firstNonEmptyArray(source.userBoosterStationAreaPoint) },
   }
 })
 const errors = reactive({ projectName: '', totalProjectCapacity: '', currentProjectCapacity: '', energyStorage: '', rentalUnitPrice: '', storage: '', field: '', fan: '', booster: '' })
@@ -1613,7 +1675,10 @@ onMounted(() => {
       try {
         const response = await getAiProjectData(selectedProjectId.value)
         if (Number(response?.code) === 200 && response.data) {
-          selectedProjectInfo.value = { ...sourceProject, ...response.data, id: selectedProjectId.value }
+          selectedProjectInfo.value = mergeProjectSourceData(
+            sourceProject,
+            { ...response.data, id: selectedProjectId.value }
+          )
           projectList.value = [selectedProjectInfo.value]
           form.projectName = selectedProjectInfo.value.projectName || form.projectName
           form.currentProjectCapacity = selectedProjectInfo.value.currentProjectCapacity ?? form.currentProjectCapacity
