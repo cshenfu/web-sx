@@ -418,15 +418,33 @@ function pickTempUrl(res) {
   return ''
 }
 
-/** 文件后缀：优先 row.fileSuffix，再回退 fileName 扩展名 */
+/**
+ * 识别文件扩展名。fileSuffix 可能为空、带点号或返回 MIME，
+ * 因此依次从 fileSuffix、fileName、fileUrl 识别，避免 DOCX 被误判。
+ */
 function getFileExt(row) {
-  const raw = String(row.fileSuffix || '').replace(/^\./, '').toLowerCase().trim()
-  if (raw) return raw
-  const name = String(row.fileName || '').toLowerCase()
-  const m = /\.([a-z0-9]+)(?:\?|#|$)/.exec(name)
-  return m ? m[1] : ''
-}
+  const mimeExtMap = {
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+    'application/msword': 'doc',
+    'application/pdf': 'pdf',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+    'application/vnd.ms-excel': 'xls',
+  }
 
+  for (const candidate of [row?.fileSuffix, row?.fileName, row?.fileUrl]) {
+    if (!candidate) continue
+    const value = String(candidate).trim().toLowerCase()
+    if (mimeExtMap[value]) return mimeExtMap[value]
+
+    const cleanValue = value.split(/[?#]/, 1)[0]
+    const suffixMatch = /^\\.?([a-z0-9]{2,8})$/.exec(cleanValue)
+    if (suffixMatch) return suffixMatch[1]
+
+    const fileMatch = /\\.([a-z0-9]{2,8})$/.exec(cleanValue.replace(/\\\\/g, '/'))
+    if (fileMatch) return fileMatch[1]
+  }
+  return ''
+}
 /**
  * 通过 getTempUrlSX 拿临时地址，失败回退 row.fileUrl
  */
