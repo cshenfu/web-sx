@@ -273,7 +273,17 @@ function buildFileGroups(record, actions) {
 function isActionCompleted(action, records) {
   const tag = ACTION_TO_FILE_TAG[action.key]
   if (!tag) return false
-  return records.some((record) => String(record.fileTypeTag || '').trim() === tag)
+
+  return records.some((record) => {
+    if (String(record.fileTypeTag || '').trim() !== tag) return false
+
+    const fileList = Array.isArray(record.fileUrlList) ? record.fileUrlList : []
+    // 智能评审可能先创建空记录表示任务正在执行，保留“生成中”状态，不重复开放操作。
+    if (action.key === 'intelligent-review') return true
+
+    // 普通上传/生成材料只有确实存在附件才算完成；空记录应重新显示对应操作按钮。
+    return fileList.length > 0
+  })
 }
 
 function getPendingActions(actions, records) {
