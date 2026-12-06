@@ -24,14 +24,15 @@ export async function getFileType() {
   return await publicService4.get('/ai/api/aiProjectFile/projectStageFileEnum')
 }
 
-// 仅以下三个“必要支持文件 / 其他文件”面板需要传 projectStage。
+// 阶段性必要支持文件 / 其他文件面板均按实际项目阶段隔离查询。
 export function shouldSendProjectStage(stageCode, fileCode) {
   const stage = String(stageCode || '').trim()
   const file = String(fileCode || '').trim()
   return (
     (stage === 'PROJECT_RESERVE' && file === 'PROJECT_INITIATION_MATERIALS') ||
     (stage === 'PROJECT_INITIATION' && file === 'PROJECT_INITIATION_MATERIALS') ||
-    (stage === 'FEASIBILITY_REVIEW' && file === 'INVESTMENT_DECISION_MATERIALS')
+    (stage === 'FEASIBILITY_REVIEW' && file === 'INVESTMENT_DECISION_MATERIALS') ||
+    (stage === 'INVESTMENT_DECISION' && file === 'INVESTMENT_DECISION_MATERIALS')
   )
 }
 
