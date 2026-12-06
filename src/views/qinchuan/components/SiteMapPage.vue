@@ -1182,6 +1182,17 @@ function onDetailPanelAction(payload) {
       ElMessage.error('缺少项目 ID，无法创建智能评审')
       return
     }
+    // 将地图项目的完整场区/风机/升压站数据暂存到当前标签页。
+    // 智能评审路由只传项目 ID 等轻量参数，避免大量坐标数组塞进 URL 后丢失。
+    try {
+      sessionStorage.setItem(
+        `feasibilityReviewSourceProject:${String(project.id)}`,
+        JSON.stringify({ savedAt: Date.now(), data: project })
+      )
+    } catch (error) {
+      console.warn('[site-map] 暂存智能评审来源项目数据失败:', error)
+    }
+
     // 从可研审查入口直接带入当前项目；只自动关联项目，不自动选择可研报告。
     showSiteMapDetailPanel.value = false
     showDetailPanel.value = false
