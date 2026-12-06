@@ -89,10 +89,11 @@ const safeData = computed(() => {
 .progress-step { flex: 1; text-align: center; }
 
 .progress-label {
-  color: #6B7280;
-  font-size: 13px;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 600;
 }
-.progress-step.active .progress-label { color: #1D4ED8; font-weight: 600; }
+.progress-step.active .progress-label { color: #1D4ED8; font-weight: 700; }
 
 .progress-track {
   position: relative;
@@ -127,10 +128,11 @@ const safeData = computed(() => {
 
 .progress-date {
   margin-top: 6px;
-  color: #9CA3AF;
+  color: #64748B;
   font-size: 12px;
+  font-weight: 500;
 }
-.progress-step.active .progress-date { color: #1D4ED8; }
+.progress-step.active .progress-date { color: #1D4ED8; font-weight: 700; }
 
 /* ============ 时间轴分组 ============ */
 .groups {
@@ -146,31 +148,51 @@ const safeData = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 40px;
+  width: 58px;
   flex-shrink: 0;
 }
 
 .axis-stage {
-  color: #6B7280;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  box-sizing: border-box;
+  padding: 5px;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: 50%;
+  color: #FFFFFF;
+  background: linear-gradient(145deg, #2563EB 0%, #4F46E5 100%);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28), 0 0 0 4px rgba(59, 130, 246, 0.12);
   font-size: 13px;
-  white-space: nowrap;
-  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  font-weight: 700;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
 }
 
-.axis-dot {
-  width: 8px;
-  height: 8px;
-  margin-top: 6px;
-  border-radius: 50%;
-  background: #2563EB;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+/* 阶段节点使用明快但统一的蓝紫、青绿、橙色系，便于纵向浏览 */
+.group-row:nth-child(3n + 2) .axis-stage {
+  background: linear-gradient(145deg, #0891B2 0%, #0D9488 100%);
+  box-shadow: 0 4px 12px rgba(8, 145, 178, 0.24), 0 0 0 4px rgba(20, 184, 166, 0.12);
 }
+.group-row:nth-child(3n) .axis-stage {
+  background: linear-gradient(145deg, #7C3AED 0%, #9333EA 100%);
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.24), 0 0 0 4px rgba(147, 51, 234, 0.12);
+}
+
+.axis-dot { display: none; }
 
 .axis-line {
   flex: 1;
-  width: 2px;
-  margin-top: 4px;
-  background: #BFDBFE;
+  min-height: 24px;
+  width: 3px;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.55), rgba(148, 163, 184, 0.18));
 }
 
 .group-content {
@@ -191,14 +213,14 @@ const safeData = computed(() => {
 }
 
 .group-meta {
-  color: #1F2937;
+  color: #0F172A;
   font-size: 14px;
   font-weight: 700;
 }
 
 .group-empty {
   padding: 16px 0 4px;
-  color: #9CA3AF;
+  color: #64748B;
   font-size: 12px;
   text-align: center;
 }
@@ -233,13 +255,16 @@ const safeData = computed(() => {
 .item-org,
 .item-doc,
 .item-date {
-  color: #6B7280;
+  color: #475569;
+  font-weight: 500;
 }
 
 .item-name {
   margin-top: 8px;
-  color: #374151;
-  font-size: 13px;
+  color: #1E293B;
+  font-size: 14px;
+  line-height: 1.65;
+  font-weight: 500;
 }
 
  .item-actions { display: flex; gap: 12px; margin-top: 8px; }
@@ -247,15 +272,16 @@ const safeData = computed(() => {
 .item-actions button.danger { color: #dc6b6b; }
 .item-footer {
   display: flex;
+  flex-wrap: wrap;
   gap: 16px;
   margin-top: 8px;
-  color: #9CA3AF;
+  color: #64748B;
   font-size: 12px;
 }
 
 .empty-state {
   padding: 48px 0;
-  color: #9CA3AF;
+  color: #64748B;
   font-size: 12px;
   text-align: center;
 }
