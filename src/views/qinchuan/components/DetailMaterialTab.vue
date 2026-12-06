@@ -32,6 +32,13 @@
           <div v-if="isFeasibilityGenerating" class="feasibility-generating">
             <el-icon class="is-loading"><Loading /></el-icon>
             <span>可研报告正在生成中</span>
+            <el-button
+              link
+              type="danger"
+              size="small"
+              :loading="feasibilityDeleting"
+              @click.stop="deleteFeasibilityReport"
+            >删除</el-button>
           </div>
           <div v-else class="file-card-top">
             <span class="file-icon">📄</span>
