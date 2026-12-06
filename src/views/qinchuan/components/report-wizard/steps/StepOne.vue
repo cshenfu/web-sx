@@ -1517,20 +1517,20 @@ async function submitStep(isDraft) {
   submitting.value = true
   submitMode.value = isDraft ? 'draft' : 'next'
   submitError.value = ''
-  const payload = isProposalMode ? buildProposalPayload(isDraft) : buildPayload(isDraft)
+  const payload = isProposalMode.value ? buildProposalPayload(isDraft) : buildPayload(isDraft)
   console.log(payload,"ddddddddddddddddddddddddddddddddddddddddddddddddddddddddd")
 
   try {
-    const response = isProposalMode
+    const response = isProposalMode.value
       ? (proposalProjectId.value ? await updateProposalStepOne(payload) : await saveProposalStepOne(payload))
       : await newApi.saveUpdateProject(payload)
     if (response?.code !== undefined && response.code !== 200) { throw new Error(response.msg || '项目保存失败') }
     const savedProjectId = extractSavedProjectId(response)
-    if (isProposalMode && savedProjectId) {
+    if (isProposalMode.value && savedProjectId) {
       proposalProjectId.value = savedProjectId
       sessionStorage.setItem('proposalProjectID', savedProjectId)
     }
-    if (isProposalMode) {
+    if (isProposalMode.value) {
       sessionStorage.setItem('proposalUniqueIdentification', payload.projectProposalReqDTO.uniqueIdentification)
       sessionStorage.setItem('proposalObsPath', payload.projectProposalReqDTO.obsPath)
     }
@@ -1549,7 +1549,7 @@ async function submitStep(isDraft) {
       reportRelationResponse,
       savedProjectId,
       selectedReport: selectedReportInfo.value || null,
-      project: isProposalMode
+      project: isProposalMode.value
         ? (savedProjectId
           ? { ...(props.project || {}), id: savedProjectId, proposalProjectId: savedProjectId, proposalUniqueIdentification: payload.projectProposalReqDTO.uniqueIdentification, aiProjectId: props.project?.aiProjectId ?? props.project?.id, sxProjectId: props.project?.sxProjectId ?? props.project?.id }
           : { ...(props.project || {}), proposalUniqueIdentification: payload.projectProposalReqDTO.uniqueIdentification })
