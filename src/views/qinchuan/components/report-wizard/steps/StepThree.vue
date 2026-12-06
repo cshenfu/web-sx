@@ -378,19 +378,59 @@ function buildParams(isDraft) {
   ]
 
   // 文档中 projectDetail 对应“风电项目第三步详情”对象。
+  // projectDetail 严格使用接口文档列出的风电项目第三步详情字段。
   const projectDetailFields = [
-    'projectName',
-    'projectSort',
-    'regionFilePath',
-    'rentalPayType',
-    'rentalUnitPrice',
-    'sendOutType',
-    'sendOutUnitPrice',
-    'storageHours',
-    'substationRatedVoltage',
-    'totalProjectCapacity',
-    'uniqueIdentification',
-    'version',
+    'basicContingencyRate',
+    'boxTransformerUnitPrice',
+    'depreciationPeriod',
+    'depreciationResidual',
+    'designFee',
+    'deviceWarranty',
+    'energyStorageDeviceFee',
+    'environmentalProtectionFee',
+    'farmlandOccupiedArea',
+    'farmlandOccupiedTax',
+    'feedInTariff',
+    'fixNumPerson',
+    'forestLandCompensationFee',
+    'forestLandOccupiedArea',
+    'fundingRatio',
+    'houseDistance',
+    'id',
+    'investmentEnergyStorageUnits',
+    'laborSafetyOccupationalHygieneFee',
+    'landAcquisitionFee',
+    'landCompensation',
+    'landReclamationFee',
+    'landUseTax',
+    'longLandAcquisitionFee',
+    'longLoanRate',
+    'mainTransformerUnitPrice',
+    'mixTowerBarrelUnitPrice',
+    'otherFee',
+    'powerRationingRatio',
+    'preConstructionFee',
+    'projectId',
+    'safeRate',
+    'sendOutTotalPrice',
+    'shortLoanRate',
+    'surveyFee',
+    'svgUnitPrice',
+    'tempLandRentalFee',
+    'towerBarrelUnitPrice',
+    'towerJson',
+    'unitStaticInvestment',
+    'wages',
+    'warrantyInFix',
+    'warrantyInMaterial',
+    'warrantyOutFix',
+    'warrantyOutMaterial',
+    'waterSoilConservationCompensationFee',
+    'waterSoilConservationFee',
+    'windGroupJson',
+    'windTurbineUnitPrice',
+    'youngCropCompensationFee',
+    'youngCropCompensationOccupiedArea',
   ]
 
   const pickFields = (data, fields) => fields.reduce((result, field) => {
@@ -405,20 +445,17 @@ function buildParams(isDraft) {
   }
   // 第三步费用表中的全部 dataIndex 都属于 projectDetail，不能只保留详情 DTO 的基础字段。
   // 对费用参数统一补零，保证空值也随请求提交，避免后端收到 null 或缺字段。
-  const projectDetail = {
-    ...pickFields(detailSource, projectDetailFields),
-    ...Object.fromEntries(
-      Object.entries(detailParams).map(([field, value]) => [
-        field,
-        value === undefined || value === null || value === '' ? 0 : value,
-      ]),
-    ),
-  }
+  const projectDetail = pickFields(
+    { ...detailSource, ...detailParams },
+    projectDetailFields,
+  )
 
-  // 文档声明的第三步详情字段也全部保留；未填写的字段按约定补 0。
+  // 按接口 DTO 类型补默认值：数值字段补 0，JSON 字符串字段补空字符串。
+  const projectDetailStringFields = ['towerJson', 'windGroupJson']
   projectDetailFields.forEach((field) => {
-    if (projectDetail[field] === undefined || projectDetail[field] === null || projectDetail[field] === '') {
-      projectDetail[field] = 0
+    const value = projectDetail[field]
+    if (value === undefined || value === null || value === '') {
+      projectDetail[field] = projectDetailStringFields.includes(field) ? '' : 0
     }
   })
 
