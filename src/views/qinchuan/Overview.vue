@@ -457,7 +457,6 @@ import { projectOverviewRows } from './js/dashboardMcokData'
 import { buildMainInfoFromAi } from './js/aiProjectAdapter'
 import * as newApi from '@/api/modules/project'
 import * as configApi from '@/api/modules/selectConfig'
-import * as fileApi from '@/api/modules/projectFile'
 
 import {
   satelliteStyle,
