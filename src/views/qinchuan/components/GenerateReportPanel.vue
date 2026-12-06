@@ -394,8 +394,6 @@ const props = defineProps({
   fileTypeTag: { type: String, default: '' },               // ★
 })
 
-const needUpdateFile = computed(() => props.source === 'sitemap-detail')
-
 const emit = defineEmits(['close', 'generated'])
 
 const isCompetitive = computed(() => ['gen-competitive', 'bidding'].includes(props.actionKey))
@@ -1133,24 +1131,6 @@ async function syncToMeetingTab(fileUrl, fileName, fileSuffix) {
 
 // ================= 核心生成逻辑 =================
 
-function buildUpdateFilePayload({ id, fileUrl, fileName, resData }) {
-  const recognitionContent = resData?.params ?? {}
-  return {
-    id,
-    aiProjectId: aiProjectId.value,
-    firstBusinessTitle: props.firstBusinessTitle || '',
-    secondaryBusinessTitle: props.secondaryBusinessTitle || props.subCode || '',
-    fileTypeTag: props.fileTypeTag || title.value,
-    isRequiredUpload: false,
-    recognitionContent,
-    fileUrlList: [{
-      fileName,
-      filePath: fileUrl,
-      fileSuffix: 'docx',
-      recognitionContent,
-    }],
-  }
-}
 
 function unwrapGeneratedParams(response, reportTitle) {
   const payload = response?.data?.code != null
@@ -1300,53 +1280,15 @@ async function handleGenerate() {
       throw new Error(createRes?.msg || '报告记录保存失败，请稍后重试')
     }
 
-    // ========== ⑥ sitemap-detail / report-tab：新增上会文件归档记录 ==========
-    // createReport 创建的是“项目报告”记录，其 ID 不能作为 aiProjectFile 的更新 ID。
-    // 上会材料属于独立文件记录，必须调用 upload 接口新增，不能调用 update 接口覆盖旧记录。
-    const needArchiveToMeeting = ['sitemap-detail', 'report-tab'].includes(props.source)
-      && Boolean(props.firstBusinessTitle)
-      && Boolean(props.secondaryBusinessTitle || props.subCode)
+    // 报告函件弹窗生成的文件不再调用项目文件 upload/update 接口归档。
 
-    if (needArchiveToMeeting) {
-      const stageCode = props.project?.projectStage || props.project?.stage || ''
-      const projectStage = stageCode
-        ? await fileApi.getProjectStageCode(stageCode)
-        : ''
-
-      if (!projectStage) {
-        throw new Error('报告已生成，但无法识别当前项目阶段，未能保存上会材料记录')
-      }
-
-      const recognitionContent = resData?.params ?? {}
-      const archivePayload = {
-        aiProjectId: aiProjectId.value,
-        projectStage,
-        firstBusinessTitle: props.firstBusinessTitle,
-        secondaryBusinessTitle: props.secondaryBusinessTitle || props.subCode,
-        fileTypeTag: props.fileTypeTag || title.value,
-        isRequiredUpload: false,
-        recognitionContent,
-        fileUrlList: [{
-          fileName,
-          filePath: fileUrl,
-          fileSuffix: 'docx',
-          recognitionContent,
-        }],
-      }
-
-      const archiveRes = await fileApi.addFileType(archivePayload)
-      if (Number(archiveRes?.code) !== 200) {
-        throw new Error(archiveRes?.msg || '报告已生成，但上会材料归档失败')
-      }
-    }
-
-    // ========== ⑦ 同步上会流程（占位） ==========
+    // ========== ⑥ 同步上会流程（占位） ==========
     await syncToMeetingTab(fileUrl, fileName, 'docx')
 
     generating.value = false
     // 竞配报告采用隐式上传，右侧已展示生成内容，不再弹出成功提示打断当前操作。
     if (!isCompetitive.value) {
-      ElMessage.success('报告已生成并同步至上会流程')
+      ElMessage.success('报告生成成功，可在右侧预览并下载')
     }
     const createdData = createRes?.data
     const createdReportId = createdData == null
