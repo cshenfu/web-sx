@@ -438,9 +438,14 @@ async function confirmSupportAddType() {
     return
   }
   const existingRecords = supportFileRecords.value[`${type._stageCode}::${type.fileCode}`] || []
+  // 同一一级类型可能对应多个二级业务分类，不能再默认取第一条记录覆盖其他分类。
+  if (existingRecords.length > 1) {
+    ElMessage.warning('该文件类型存在多个业务分类，请在对应文件记录上点击上传/编辑')
+    return
+  }
   supportUploadRecord.value = existingRecords[0] || null
   supportUploadFileCode.value = type.fileCode
-  supportSelectedStageCode.value = type._stageCode
+  supportSelectedStageCode.value = existingRecords[0]?.secondaryBusinessTitle || type._stageCode
   supportUploadProjectStage.value = type._projectStage || ''
   if (!supportUploadProjectStage.value) {
     ElMessage.warning('该项目阶段暂未接入支持性文件接口')
