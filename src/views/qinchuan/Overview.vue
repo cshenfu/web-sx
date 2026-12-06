@@ -812,6 +812,22 @@ const listLoading = ref(false)
 const pagination = reactive({ page: 1, pageSize: 10, total: 0 })
 const filters = reactive({ itemType: '', city: '', managerCompany: '', stage: '', projectName: '' })
 
+// 项目概况阶段筛选：与省级地图、项目列表共用同一个阶段条件。
+const overviewStageFilter = computed(() => {
+  const row = activeProject.value
+  if (!row) return ''
+  const stageCode = row.dropdownKey || row.key
+  // “推进中”是聚合入口，本身没有独立项目阶段；选择其子项时使用子阶段编码。
+  return stageCode && stageCode !== 'AGGREGATION' ? stageCode : ''
+})
+const visibleMapProjects = computed(() => {
+  const stageCode = overviewStageFilter.value
+  if (!stageCode) return mapProjects.value
+  return mapProjects.value.filter((project) =>
+    String(project.projectStage || project.stage || '') === String(stageCode)
+  )
+})
+
 const sortKey = ref('')
 const sortDir = ref('desc')
 const stageOptions = ref([])
@@ -2146,7 +2162,7 @@ async function renderAreaCenterIcons() {
   ])
   if (requestVersion !== areaCenterIconRequestVersion) return
 
-  const featureCollection = buildAreaCenterFC(mapProjects.value, { fj: fjW, gf: gfW })
+  const featureCollection = buildAreaCenterFC(visibleMapProjects.value, { fj: fjW, gf: gfW })
   if (!featureCollection.features.length) {
     mapRef.value.removeLayer(AREA_CENTER_LAYER_ID)
     renderedMapLayerIds.delete(AREA_CENTER_LAYER_ID)
@@ -2246,7 +2262,7 @@ async function renderProjectsByStage(stage) {
   clearMapIconLayers()
   if (stage === 'overview') return
 
-  for (const p of mapProjects.value) {
+  for (const p of visibleMapProjects.value) {
     addProjectArea(p, [popoverProject.value?.id, selectedProject.value?.id, geometryProject.value?.id].some((id) => id != null && String(id) === String(p.id)))
   }
   await renderAreaCenterIcons()
@@ -2548,7 +2564,29 @@ async function renderSelectedProject(row) {
 function onProjectStageSelect(row) {
   activeProject.value = row || null
   selectedStage.value = row ? (row.key || null) : null
-  if (mapReady.value && !isAreaView.value) renderSelectedProject(row || null)
+
+  // 阶段选择同时驱动列表查询；推进中下拉选择时采用其真实子阶段编码。
+  filters.stage = overviewStageFilter.value
+  pagination.page = 1
+
+  // 阶段切换统一回到陕西省全景，避免在某个市/项目放大视角下误以为筛选未生效。
+  clearSelection()
+  clearHoverState()
+  if (mapReady.value) {
+    const map = mapRef.value?.getMap?.()
+    if (map) {
+      map.stop?.()
+      map.fitBounds(SHAANXI_BOUNDS, {
+        padding: { top: 20, bottom: 20, left: 250, right: 250 },
+        pitch: 0,
+        bearing: 0,
+        maxZoom: AREA_ZOOM_THRESHOLD - 0.3,
+        duration: 900,
+        essential: true,
+      })
+    }
+    renderSelectedProject(row || null)
+  }
 }
 
 const MASK_LAYER_ID = 'shaanxi-mask'
