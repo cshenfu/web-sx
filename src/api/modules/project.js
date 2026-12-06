@@ -83,7 +83,8 @@ export async function getProposalStep3UserParam(projectId) {
 }
 
 export async function saveProposalStep3(type, data) {
-    return await publicService3.post('/web/project/detail/step3/save/' + type, data);
+    // 项目建议书专用保存接口；一键可研不得调用该接口
+    return await publicService3.post('/web/shanxi/project/detail/step3/sx_save/' + type, data);
 }
 
 
