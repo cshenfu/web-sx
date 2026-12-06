@@ -1275,7 +1275,7 @@ const PROJECT_REPORT_TYPE_KEYS = new Set([
 
 function onReportGenerated(payload = {}) {
   const reportType = String(payload.reportType || '').trim()
-  if (payload.actionKey === 'gen-audit-topic') {
+  if (payload.actionKey === 'upload-audit-topic') {
     pendingGeneratedReport.value = null
     showGeneratePanel.value = false
     nextTick(() => { detailRefreshKey.value++ })
