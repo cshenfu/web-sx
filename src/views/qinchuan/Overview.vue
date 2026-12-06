@@ -629,6 +629,12 @@ const PROJECT_REPORT_TYPE_KEYS = new Set([
 
 function onReportGenerated(payload = {}) {
   const reportType = String(payload.reportType || '').trim()
+  if (payload.actionKey === 'gen-audit-topic') {
+    pendingGeneratedReport.value = null
+    showGeneratePanel.value = false
+    nextTick(() => { detailRefreshKey.value++ })
+    return
+  }
   if (showSiteMapDetailPanel.value) {
     pendingGeneratedReport.value = null
     // 项目报告类生成完成后关闭生成抽屉，但不切换阶段面板当前 Tab；
