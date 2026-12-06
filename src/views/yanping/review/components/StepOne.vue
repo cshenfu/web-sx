@@ -149,10 +149,9 @@
                 <option :value="1">平台机型库</option><option :value="2">我的机型库</option>
               </select>
               <input v-if="row.dataType === 1" v-model.trim="row.classify" class="table-input" placeholder="请输入品牌/型号" />
-              <select v-else v-model="row.classify" class="table-input" @change="handleUserFanChange(row)">
-                <option value="">请选择机型</option>
-                <option v-for="device in userDeviceList" :key="device.name" :value="device.name">{{ device.name }} | {{ device.brand }} | {{ device.capacity }}MW</option>
-              </select>
+              <el-select v-else v-model="row.classify" filterable clearable class="table-input fan-device-select" placeholder="搜索并选择机型" @change="handleUserFanChange(row)">
+                <el-option v-for="device in userDeviceList" :key="device.name" :label="`${device.name} | ${device.brand} | ${device.capacity}MW`" :value="device.name" />
+              </el-select>
               <div class="fan-power-cell">
                 <input v-model="row.power" class="table-input" :disabled="row.dataType === 2" placeholder="请输入功率" @blur="validateFanPower(row)" />
                 <span v-if="row.errorMsg" class="field-error">{{ row.errorMsg }}</span>
@@ -397,6 +396,8 @@ const handleConfirmSelect = async () => {
   try {
     const res = await getAiProjectData(selectedProjectId.value)
     if (res.code === 200 && res.data) {
+      selectedProjectInfo.value = { ...(selectedProjectInfo.value || {}), ...res.data, id: selectedProjectId.value }
+      syncFanPreferencesFromProject(selectedProjectInfo.value)
       emit('report-data-loaded', res.data)
     }
   } catch (error) {
@@ -461,6 +462,7 @@ const uploadState = reactive({
 const userDeviceList = ref([])
 const simpleCapacityList = ref([])
 const fanDeviceLoading = ref(false)
+let fanDeviceRequestId = 0
 let nextFanTypeId = 1
 function parseSavedFanRows(value) {
   return String(value || '').split(';').filter(Boolean).map((entry) => {
@@ -473,6 +475,26 @@ const fanTypeRows = reactive(restoredFanRows.length
   ? restoredFanRows
   : [{ id: nextFanTypeId++, classify: '', power: '', dataType: 1, errorMsg: '' }])
 const fanPreferenceMode = ref(restoredFanRows.length ? '1' : '0')
+
+function syncFanPreferencesFromProject(project) {
+  const source = project?.rawProject || project?.sourceProjectInfo?.rawProject || project?.sourceProjectInfo || project || {}
+  const rows = parseSavedFanRows(source.preferDeviceCodes ?? project?.preferDeviceCodes)
+  fanTypeRows.splice(
+    0,
+    fanTypeRows.length,
+    ...(rows.length ? rows : [{ id: nextFanTypeId++, classify: '', power: '', dataType: 1, errorMsg: '' }])
+  )
+  fanPreferenceMode.value = rows.length ? '1' : '0'
+  const hubType = source.hubType ?? project?.hubType
+  const hubHeight = source.preferHubHeight ?? project?.preferHubHeight
+  if (hubType !== undefined && hubType !== null && hubType !== '') form.hubType = toNumber(hubType, 0)
+  if (hubHeight !== undefined && hubHeight !== null && hubHeight !== '') form.preferHubHeight = Number(hubHeight)
+  const selectedNames = rows
+    .filter((row) => Number(row.dataType) === 2 && String(row.classify || '').trim())
+    .map((row) => String(row.classify).trim())
+  if (rows.length) void loadSimpleCapacityList()
+  return loadFanDeviceSettings(selectedNames.join(','))
+}
 
 // 下拉选项常量
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
@@ -578,12 +600,14 @@ function handleEnergyStorageChange() {
 }
 
 async function loadFanDeviceSettings(deviceNames = '') {
+  const requestId = ++fanDeviceRequestId
   fanDeviceLoading.value = true
   try {
     // SX 使用自己的 publicService3 配置，但请求 TJ 相同的接口路径和参数结构。
     const params = { itemType: Number(props.createProjectMode) || PACKAGE_TYPE.default }
     if (deviceNames) params.deviceNames = deviceNames
     const response = await getDeviceSetting(params)
+    if (requestId !== fanDeviceRequestId) return
     if (Number(response?.code) !== 200) throw new Error(response?.msg || '获取风机机型库失败')
     userDeviceList.value = Array.isArray(response.data?.userDeviceList) ? response.data.userDeviceList : []
     if (Array.isArray(response.data?.hubHeightList) && response.data.hubHeightList.length) {
@@ -591,10 +615,11 @@ async function loadFanDeviceSettings(deviceNames = '') {
         ...response.data.hubHeightList.map((height) => ({ label: `${height}m`, value: Number(height) })))
     }
   } catch (error) {
+    if (requestId !== fanDeviceRequestId) return
     console.error('获取风机机型库失败:', error)
     ElMessage.error(error?.message || '获取风机机型库失败')
   } finally {
-    fanDeviceLoading.value = false
+    if (requestId === fanDeviceRequestId) fanDeviceLoading.value = false
   }
 }
 
@@ -1251,7 +1276,8 @@ function validateForm() {
       submitError.value = '风机额定功率暂未收录，请调整额定功率或联系平台客服处理'
       valid = false
     }
-    const fanKeys = selectedFanRows.map((row) => `${row.classify}|${row.power}|${row.dataType}`)
+    // TJ 的重复校验按机型名称 + 额定功率判断，不因来源不同而允许重复。
+    const fanKeys = selectedFanRows.map((row) => `${row.classify}|${row.power}`)
     if (new Set(fanKeys).size !== fanKeys.length) {
       submitError.value = '风机类型信息中存在重复项'
       valid = false
@@ -1550,9 +1576,6 @@ defineExpose({
 })
 
 onMounted(() => {
-  void loadSimpleCapacityList()
-  const selectedNames = fanTypeRows.filter((row) => Number(row.dataType) === 2 && row.classify).map((row) => row.classify)
-  void loadFanDeviceSettings(selectedNames.join(','))
   if (props.project?.isReviewEntry && selectedProjectId.value) {
     const sourceProject = props.project.sourceProjectInfo || props.project.rawProject || {}
     projectList.value = [sourceProject]
@@ -1568,6 +1591,7 @@ onMounted(() => {
           form.projectName = selectedProjectInfo.value.projectName || form.projectName
           form.currentProjectCapacity = selectedProjectInfo.value.currentProjectCapacity ?? form.currentProjectCapacity
           form.totalProjectCapacity = selectedProjectInfo.value.totalProjectCapacity ?? form.totalProjectCapacity
+          await syncFanPreferencesFromProject(selectedProjectInfo.value)
           emit('project-selected', selectedProjectInfo.value)
           setTimeout(() => syncMapDataToParent(), 0)
         }
@@ -1578,6 +1602,7 @@ onMounted(() => {
       }
     })()
   } else if (props.project?.id) {
+    void syncFanPreferencesFromProject(props.project)
     hasSelectedProject.value = true
     form.projectName = props.project.projectName || ''
     form.currentProjectCapacity = props.project.currentProjectCapacity || ''
@@ -1592,6 +1617,7 @@ onMounted(() => {
     }
     setTimeout(() => syncMapDataToParent(), 0)
   } else {
+    void loadFanDeviceSettings('')
     fetchProjects()
   }
 })
