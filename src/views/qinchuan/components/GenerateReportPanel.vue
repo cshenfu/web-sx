@@ -7,6 +7,7 @@
     accept=".zip,application/zip,application/x-zip-compressed"
     style="display: none"
     @change="onAuditTopicFileChange"
+    @cancel="emit('close')"
   />
   <transition name="slide-up">
     <div v-if="visible && props.actionKey !== 'gen-audit-topic'" class="generate-panel">
@@ -653,11 +654,13 @@ async function onAuditTopicFileChange(event) {
   if (ext !== 'zip') {
     ElMessage.warning('投审议题材料仅支持 ZIP 文件')
     event.target.value = ''
+    emit('close')
     return
   }
   if (!aiProjectId.value) {
     ElMessage.warning('当前项目缺少 AI 项目 ID，无法上传')
     event.target.value = ''
+    emit('close')
     return
   }
 
@@ -696,6 +699,7 @@ async function onAuditTopicFileChange(event) {
   } catch (error) {
     console.error('[投审议题 ZIP 上传失败]', error)
     ElMessage.error(error.message || '投审议题 ZIP 上传失败')
+    emit('close')
   } finally {
     event.target.value = ''
   }
