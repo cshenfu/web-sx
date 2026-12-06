@@ -1240,6 +1240,18 @@ async function onSiteMapDetailAction(payload) {
     reportPanels.openAddReport()
     return
   }
+  if (payload?.type === 'intelligent-review') {
+    const project = payload.project || actionProject.value || activeProjectDetail.value
+    if (!project?.id) {
+      ElMessage.warning('未获取到当前项目 ID，无法创建智能评审')
+      return
+    }
+    await router.push({
+      name: 'ReviewCreate',
+      query: { entry: 'feasibility-review', sourceProjectId: String(project.id) },
+    })
+    return
+  }
 }
 async function onDetailPanelAction(payload) {
   if (!payload?.type) return
