@@ -51,6 +51,8 @@ const submitting = ref(false)
 const submitMode = ref('')
 const submitError = ref('')
 const columns = ref([])
+// 第三步默认参数接口返回的单位静态投资（不含储能），不在可研费用表中展示，但保存时必须提交
+const unitStaticInvestment = ref(null)
 
 const projectMode = props.createProjectMode
 const isProposal = props.reportType === 'PROJECT_PROPOSAL'
@@ -213,6 +215,11 @@ async function initParam() {
         : (res.data?.projectDetailRespDTO || {})
       const dynamicList = res.data?.projectCostRespDTOList || res.data?.projectCostList || []
 
+      // 一键可研保存接口要求该字段；它由默认参数接口提供，不作为可编辑费用项展示。
+      unitStaticInvestment.value = detail.unitStaticInvestment == null || detail.unitStaticInvestment === ''
+        ? null
+        : Number(detail.unitStaticInvestment)
+
       const targetSource = isProposal ? proposalDataSource : dataSource
       targetSource.value.forEach((ele) => {
         const dyn = ele.codeNum && dynamicList.find((item) => item.code == ele.codeNum)
@@ -283,6 +290,10 @@ function buildParams(isDraft) {
   if (isProposal && !projectId) throw new Error('未获取到项目建议书第一步保存后的项目ID')
   // 项目建议书第二步沿用 TJ 的 step3 保存结构：项目 ID 与投资参数平铺提交。
   const params = isProposal ? { projectId, id: projectId } : { itemType: projectMode, projectId }
+  // 可研沿用接口返回的系统值，避免提交时遗漏后端必填字段；项目建议书使用独立参数表。
+  if (!isProposal && Number.isFinite(unitStaticInvestment.value)) {
+    params.unitStaticInvestment = unitStaticInvestment.value
+  }
 
   const list = editTableRef.value?.dataList || visibleSource.value
   list.forEach((ele) => {
