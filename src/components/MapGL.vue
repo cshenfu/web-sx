@@ -50,6 +50,8 @@ const mapContainer = ref(null)
 // ★ 遮罩状态：load + idle 之后置为 true
 const maskHidden = ref(false)
 let map = null
+let maskFallbackTimer = null
+let maskRevealTimer = null
 let draw = null
 // ★ 视图控件实例
 let viewControls = null
@@ -400,21 +402,45 @@ syncHaloVisibility()
 
     // ★ 遮罩淡出：优先等 map idle（瓦片全部就绪），并给 3s 硬兜底
     const hideMaskOnce = () => {
-      if (maskHidden.value) return
+      // 地图可能已在业务切换过程中卸载，异步兜底回调需要允许安全退出。
+      const currentMap = map
+      if (!currentMap || maskHidden.value) return
+
+      if (maskFallbackTimer) {
+        clearTimeout(maskFallbackTimer)
+        maskFallbackTimer = null
+      }
+
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
+          // 两帧之间组件也可能被卸载。
+          if (!map || map !== currentMap) return
           // 再给一点点余量让 style.load 的 sky 生效
-          setTimeout(() => { maskHidden.value = true }, 60)
+          maskRevealTimer = setTimeout(() => {
+            if (map === currentMap) maskHidden.value = true
+            maskRevealTimer = null
+          }, 60)
         })
       })
-      map.off('idle', hideMaskOnce)
+
+      currentMap.off('idle', hideMaskOnce)
     }
     map.once('idle', hideMaskOnce)
-    setTimeout(hideMaskOnce, 3000)
+    maskFallbackTimer = setTimeout(hideMaskOnce, 3000)
   })
 })
 
 onUnmounted(() => {
+  // 清理遮罩隐藏的兜底定时器，避免组件卸载后继续操作已销毁的地图。
+  if (maskFallbackTimer) {
+    clearTimeout(maskFallbackTimer)
+    maskFallbackTimer = null
+  }
+  if (maskRevealTimer) {
+    clearTimeout(maskRevealTimer)
+    maskRevealTimer = null
+  }
+
   if (measureModuleReady) destroyMeasureModule()
   measureModuleReady = false
   measureDrawAdapter?.destroy?.()
