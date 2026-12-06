@@ -439,28 +439,42 @@ function buildParams(isDraft) {
   }, {})
 
   const editProjectWindReqDTO = pickFields(source, topLevelFields)
-  const detailSource = {
-    ...(source.projectDetail && typeof source.projectDetail === 'object' ? source.projectDetail : {}),
-    ...source,
-  }
-  // 第三步费用表中的全部 dataIndex 都属于 projectDetail，不能只保留详情 DTO 的基础字段。
-  // 对费用参数统一补零，保证空值也随请求提交，避免后端收到 null 或缺字段。
+  const detailSource = source.projectDetail && typeof source.projectDetail === 'object'
+    ? source.projectDetail
+    : {}
+
+  // projectDetail 只读取详情对象和第三步费用表，不展开顶层项目对象，避免项目 id 串入详情 id。
   const projectDetail = pickFields(
     { ...detailSource, ...detailParams },
     projectDetailFields,
   )
 
+  // ID 使用字符串保留 int64 精度；详情记录 id 只取详情对象自身，不用项目 id 代替。
+  if (detailSource.id !== undefined && detailSource.id !== null && detailSource.id !== '') {
+    projectDetail.id = String(detailSource.id)
+  } else {
+    delete projectDetail.id
+  }
+  if (projectId !== undefined && projectId !== null && projectId !== '') {
+    projectDetail.projectId = String(projectId)
+  } else {
+    delete projectDetail.projectId
+  }
+
   // 按接口 DTO 类型补默认值：数值字段补 0，JSON 字符串字段补空字符串。
   const projectDetailStringFields = ['towerJson', 'windGroupJson']
   projectDetailFields.forEach((field) => {
+    if (field === 'id' || field === 'projectId') return
     const value = projectDetail[field]
     if (value === undefined || value === null || value === '') {
       projectDetail[field] = projectDetailStringFields.includes(field) ? '' : 0
     }
   })
 
-  // 当前步骤及项目类型由本页面确定，覆盖项目对象中的旧值。
-  editProjectWindReqDTO.id = Number(projectId)
+  // 当前步骤及项目类型由本页面确定；项目 ID 保持字符串，避免 int64 精度丢失。
+  if (projectId !== undefined && projectId !== null && projectId !== '') {
+    editProjectWindReqDTO.id = String(projectId)
+  }
   editProjectWindReqDTO.itemType = 1
   editProjectWindReqDTO.step = 3
 
