@@ -438,7 +438,7 @@ const REPORT_TITLE_MAP = {
   'gen-invest-letter': '投资决策请示函生成',
   'gen-invest-commitment': '项目承诺书生成',
   'gen-audit-notice': '投审会通知文件生成',
-  'gen-audit-topic': '投审议题材料生成',
+  'gen-audit-topic': '投审议题材料上传',
   'gen-filing-report': '投资决策备案报告生成',
   'gen-approval-doc': '批复文件生成',
   'bidding': '竞配申请文件生成',
@@ -724,6 +724,7 @@ async function onAuditTopicFileChange(event) {
       fileUrl,
       remark: `AI项目${aiProjectId.value} / 投审议题材料上传`,
       reportType: 'INVESTMENT_REVIEW_NOTICE',
+      paramSourceReportId: selectedReportId.value,
     })
     if (!(Number(uploadRes?.code) === 200 || uploadRes?.success)) {
       throw new Error(uploadRes?.msg || '投审议题材料记录保存失败')
