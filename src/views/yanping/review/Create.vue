@@ -141,6 +141,7 @@ import StepTwo from './components/StepTwo.vue'
 import StepThree from './components/StepThree.vue'
 import { PACKAGE_TYPE } from '@/views/qinchuan/js/Reportwizardmockdata'
 import { getZNPSReport } from '@/api/modules/report'
+import { getFileListByProjectid, updateFile } from '@/api/modules/projectFile'
 import ReportWizard from '@/views/qinchuan/components/report-wizard/ReportWizard.vue'
 
 const props = defineProps({
@@ -598,8 +599,80 @@ function handleNext(stepIndex, data) {
   currentStep.value = Math.min(stepIndex + 1, steps.length - 1)
 }
 
-function handleSubmit(data) {
+async function updateFeasibilityReviewMaterialTag() {
+  if (!isFeasibilityReviewEntry.value) return false
+
+  const aiProjectId = Number(route.query.sourceProjectId || workingProject.value.aiProjectId)
+  if (!aiProjectId) throw new Error('缺少来源项目 ID，无法更新可研审查材料')
+
+  console.log('[review-return] 开始查询可研审查材料，aiProjectId:', aiProjectId)
+  const response = await getFileListByProjectid({
+    aiProjectId,
+    firstBusinessTitle: 'FEASIBILITY_REVIEW',
+  })
+  if (response?.code !== undefined && ![0, 200].includes(Number(response.code))) {
+    throw new Error(response.msg || '查询可研审查材料失败')
+  }
+
+  const records = Array.isArray(response?.data)
+    ? response.data
+    : Array.isArray(response?.data?.list) ? response.data.list : []
+  const target = records.find((item) =>
+    String(item.firstBusinessTitle || '').trim() === 'FEASIBILITY_REVIEW' &&
+    String(item.fileTypeTag || '').trim() === '人工审查报告' &&
+    item.id
+  )
+  if (!target) {
+    console.warn('[review-return] 未找到人工审查报告材料记录，查询结果：', records)
+    throw new Error('未找到“可研审查 / 人工审查报告”材料记录')
+  }
+
+  const payload = {
+    id: Number(target.id),
+    aiProjectId,
+    firstBusinessTitle: target.firstBusinessTitle,
+    secondaryBusinessTitle: target.secondaryBusinessTitle == null ? '' : String(target.secondaryBusinessTitle),
+    fileTypeTag: '智能评审',
+    isRequiredUpload: Number(target.isRequiredUpload) === 1,
+  }
+  if (target.projectStage) payload.projectStage = target.projectStage
+  if (target.notes != null) payload.notes = target.notes
+  if (target.fileUrlList) payload.fileUrlList = target.fileUrlList
+  if (target.reportId != null) payload.reportId = target.reportId
+
+  console.log('[review-return] 调用材料 update 接口：', payload)
+  const result = await updateFile(payload)
+  if (result?.code !== undefined && ![0, 200].includes(Number(result.code))) {
+    throw new Error(result.msg || '更新可研审查材料失败')
+  }
+  console.log('[review-return] 材料已更新为智能评审，记录 ID：', target.id)
+  return true
+}
+
+async function handleSubmit(data) {
   updateWorkingProject(data)
+
+  if (isFeasibilityReviewEntry.value) {
+    const sourceProjectId = String(route.query.sourceProjectId || workingProject.value.aiProjectId || '')
+    try {
+      await updateFeasibilityReviewMaterialTag()
+      ElMessage.success('智能评审创建完成，材料标记已更新')
+    } catch (error) {
+      console.error('[review-return] 智能评审材料标记更新失败：', error)
+      ElMessage.warning(`智能评审已创建，但材料标记更新失败：${error?.message || '请稍后重试'}`)
+    }
+
+    if (sourceProjectId) {
+      sessionStorage.setItem('feasibilityReviewReturnProject', JSON.stringify({
+        projectId: sourceProjectId,
+        savedAt: Date.now(),
+        panelTab: 'main',
+      }))
+      await router.back()
+      return
+    }
+  }
+
   router.push('/yanping/review/project')
 }
 
