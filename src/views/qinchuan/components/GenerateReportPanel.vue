@@ -10,7 +10,7 @@
     @cancel="emit('close')"
   />
   <div
-    v-if="visible && props.actionKey === 'gen-audit-topic' && generating"
+    v-if="visible && props.actionKey === 'upload-audit-topic' && generating"
     class="audit-topic-upload-mask"
   >
     <div class="audit-topic-upload-card">
@@ -22,7 +22,7 @@
     </div>
   </div>
   <transition name="slide-up">
-    <div v-if="visible && props.actionKey !== 'gen-audit-topic'" class="generate-panel">
+    <div v-if="visible && props.actionKey !== 'upload-audit-topic'" class="generate-panel">
       <!-- 顶部 Header -->
       <div class="gp-header">
         <div class="gp-header-left">
@@ -32,7 +32,7 @@
           <span class="gp-title">{{ title }}</span>
         </div>
         <div class="gp-header-right">
-          <el-button v-if="props.actionKey !== 'gen-audit-topic'" link type="primary" :disabled="!generated" @click="handlePrint">
+          <el-button v-if="props.actionKey !== 'upload-audit-topic'" link type="primary" :disabled="!generated" @click="handlePrint">
             打印
           </el-button>
           <el-button link type="primary" :disabled="!generated || !generatedFilePath" @click="handleDownloadAll">
@@ -408,7 +408,7 @@ const REPORT_TITLE_MAP = {
   'gen-invest-letter': '投资决策请示函生成',
   'gen-invest-commitment': '项目承诺书生成',
   'gen-audit-notice': '投审会通知文件生成',
-  'gen-audit-topic': '投审议题材料上传',
+  'upload-audit-topic': '投审议题材料上传',
   'gen-filing-report': '投资决策备案报告生成',
   'gen-approval-doc': '批复文件生成',
   'bidding': '竞配申请文件生成',
@@ -423,7 +423,7 @@ const TEMPLATE_MAP = {
   'gen-invest-letter': '/templates/investment-letter.docx',
   'gen-invest-commitment': '/templates/investment-commitment.docx',
   'gen-audit-notice': '/templates/投资评审会通知模板.docx',
-  'gen-audit-topic': '/templates/audit-topic.docx',
+  'upload-audit-topic': '/templates/audit-topic.docx',
   'gen-filing-report': '/templates/filing-report.docx',
   'gen-approval-doc': '/templates/approval-document.docx',
   'bidding': '/templates/competitive-application.docx',
@@ -440,7 +440,7 @@ const REPORT_TYPE_MAP = {
   'gen-filing-report': 'INVESTMENT_DECISION',
   'gen-invest-commitment': 'PROJECT_COMMITMENT',
   'gen-audit-notice': 'INVESTMENT_REVIEW_NOTICE',
-  'gen-audit-topic': 'INVESTMENT_REVIEW_NOTICE',
+  'upload-audit-topic': 'INVESTMENT_REVIEW_NOTICE',
   'bidding': 'COMPETITIVE_ALLOCATION',
   'gen-competitive': 'COMPETITIVE_ALLOCATION',
 }
@@ -532,7 +532,7 @@ watch(() => props.visible, (val) => {
     auditTopicStatusText.value = '正在上传文件...'
     auditTopicProgress.value = 0
 
-    if (props.actionKey === 'gen-audit-topic') {
+    if (props.actionKey === 'upload-audit-topic') {
       nextTick(() => auditTopicFileInputRef.value?.click())
       return
     }
@@ -695,8 +695,12 @@ async function onAuditTopicFileChange(event) {
     auditTopicProgress.value = 100
     auditTopicStatusText.value = '文件上传完成，正在保存文件记录...'
     const recognitionContent = {}
+    // 投审议题材料属于投决上会，保存时必须带与列表查询一致的项目阶段编码。
+    const projectStage = await fileApi.getProjectStageCode('INVESTMENT_DECISION')
+    if (!projectStage) throw new Error('无法识别投决阶段，投审议题材料未保存')
     const saveRes = await fileApi.addFileType({
       aiProjectId: aiProjectId.value,
+      projectStage,
       firstBusinessTitle: props.firstBusinessTitle || '',
       secondaryBusinessTitle: props.secondaryBusinessTitle || props.subCode || '',
       fileTypeTag: props.fileTypeTag || title.value,
@@ -1171,7 +1175,7 @@ function unwrapGeneratedParams(response, reportTitle) {
 async function handleGenerate() {
   if (generating.value) return
   if (!aiProjectId.value) return ElMessage.warning('当前项目缺少 AI 项目 ID，无法生成报告')
-  if (['gen-report', 'gen-approval-doc', 'gen-audit-topic'].includes(props.actionKey)) {
+  if (['gen-report', 'gen-approval-doc', 'upload-audit-topic'].includes(props.actionKey)) {
     return ElMessage.error(`${title.value}对应的参数生成接口尚未接入，已阻止调用其他报告接口`)
   }
 
