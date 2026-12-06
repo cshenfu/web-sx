@@ -118,6 +118,7 @@
         :project="project"
         :file-code="activeTabConfig.fileCode"
         :secondary-business-title="meetingUploadConfig.subCode"
+        :project-stage="meetingUploadConfig.projectStage"
         :record="meetingUploadConfig.record"
         @close="showMeetingUpload = false"
         @saved="handleMeetingUploadSaved"
@@ -170,6 +171,7 @@ const showMeetingUpload = ref(false)
 const meetingUploadConfig = ref({
   tagName: '会议纪要',
   subCode: '',
+  projectStage: '',
   record: null,
 })
 
@@ -323,7 +325,7 @@ watch(
       showUploadDialog.value = false
       showMeetingUpload.value = false
       uploadRecord.value = null
-      meetingUploadConfig.value = { tagName: '会议纪要', subCode: '', record: null }
+      meetingUploadConfig.value = { tagName: '会议纪要', subCode: '', projectStage: '', record: null }
     }
   },
   { immediate: true }
@@ -385,7 +387,7 @@ function handleFileDeleted() {
   loadNecessaryFiles()
 }
 
-function handleMeetingAction(payload) {
+async function handleMeetingAction(payload) {
   console.log('[ProjectDetailPanel] handleMeetingAction=', payload)
   console.log('[ProjectDetailPanel] has action?', GENERATE_REPORT_ACTIONS.has(payload.key))
 
@@ -423,10 +425,17 @@ function handleMeetingAction(payload) {
 
   // 拦截所有上传操作
   if (MEETING_UPLOAD_ACTIONS.has(payload.key)) {
-    meetingUploadConfig.value = { 
-      tagName: payload.label?.replace(/^(生成|上传)/, '') || '文件', 
-      subCode: payload.subCode || '', 
-      record: payload.record || null 
+    const stageCode = activeTabConfig.value.stageCode || props.stage
+    const projectStage = stageCode ? await fileApi.getProjectStageCode(stageCode) : ''
+    if (stageCode && !projectStage) {
+      ElMessage.warning('无法识别当前上会材料所属项目阶段')
+      return
+    }
+    meetingUploadConfig.value = {
+      tagName: payload.label?.replace(/^(生成|上传)/, '') || '文件',
+      subCode: payload.subCode || '',
+      projectStage,
+      record: payload.record || null,
     }
     showMeetingUpload.value = true
     return
