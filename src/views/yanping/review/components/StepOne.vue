@@ -1621,6 +1621,8 @@ onMounted(() => {
           await syncFanPreferencesFromProject(selectedProjectInfo.value)
           emit('project-selected', selectedProjectInfo.value)
           setTimeout(() => syncMapDataToParent(), 0)
+        } else {
+          await syncFanPreferencesFromProject(sourceProject)
         }
       } catch (error) {
         console.error('获取智能评审来源项目详情失败:', error)
