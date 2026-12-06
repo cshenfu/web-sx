@@ -319,6 +319,15 @@ function buildParams(isDraft) {
   delete projectInfo.costRows
   delete projectInfo.form
 
+  // 接口要求 boosterStationLocations 为 JSON 字符串；已有字符串保持原样，避免二次序列化。
+  if (
+    projectInfo.boosterStationLocations !== undefined &&
+    projectInfo.boosterStationLocations !== null &&
+    typeof projectInfo.boosterStationLocations !== 'string'
+  ) {
+    projectInfo.boosterStationLocations = JSON.stringify(projectInfo.boosterStationLocations)
+  }
+
   const rawSxProjectId = projectInfo.sxProjectId ?? projectInfo.aiProjectId ?? projectInfo.id
   const numericSxProjectId = Number(rawSxProjectId)
   const sxProjectId = rawSxProjectId === '' || rawSxProjectId === null || rawSxProjectId === undefined
