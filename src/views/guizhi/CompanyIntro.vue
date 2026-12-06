@@ -849,7 +849,7 @@ async function handleSaveBasic() {
           fileCategoryCode: fileInfo.fileCategoryCode || 'BASIC_INFO'
         })
         const fileData = unwrapResponse(fileResponse)
-        const fileId = fileData?.id ?? fileData?.fileId
+        const fileId = fileData
         if (!fileId) throw new Error('企业文件记录创建成功，但未获取到文件ID')
         payload.companyFileReqDTO = { ...fileInfo, fileId }
         editForm.companyFileReqDTO = { ...payload.companyFileReqDTO }
