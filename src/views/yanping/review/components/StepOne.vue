@@ -138,7 +138,7 @@
       <div v-show="showAdvanced" class="advanced-block">
         <div class="form-item">
           <label class="form-label">倾向风机类型</label>
-          <el-radio-group v-model="fanPreferenceMode" class="fan-preference-mode">
+          <el-radio-group v-model="fanPreferenceMode" class="fan-preference-mode" @change="handleFanPreferenceModeChange">
             <el-radio-button label="1">有倾向机型</el-radio-button>
             <el-radio-button label="0">系统自动比选</el-radio-button>
           </el-radio-group>
@@ -166,7 +166,7 @@
 
         <div class="form-item">
           <label class="form-label required">倾向轮毂高度</label>
-          <RadioOptionGroup v-model="form.hubType" :options="hubTypeOptions" name="hubType" />
+          <RadioOptionGroup v-model="form.hubType" :options="hubTypeOptions" name="hubType" @update:modelValue="handleHubTypeChange" />
           <select v-model="form.preferHubHeight" class="select-input hub-height-select">
             <option value="">请选择轮毂高度</option>
             <option v-for="option in preferHubHeightOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
@@ -643,10 +643,31 @@ async function loadSimpleCapacityList() {
   }
 }
 
+function handleFanPreferenceModeChange(value) {
+  fanPreferenceMode.value = String(value)
+  form.preferHubHeight = ''
+  if (fanPreferenceMode.value === '1') {
+    void loadSimpleCapacityList()
+  } else {
+    fanTypeRows.splice(0, fanTypeRows.length, {
+      id: nextFanTypeId++, classify: '', power: '', dataType: 1, errorMsg: ''
+    })
+  }
+  void refreshSelectedUserFanDevices()
+}
+
+function handleHubTypeChange(value) {
+  form.hubType = Number(value)
+  if (form.hubType === 1 && Number(form.preferHubHeight) < 115) {
+    form.preferHubHeight = ''
+  }
+}
+
 function handleFanSourceChange(row) {
   row.classify = ''
   row.power = ''
   row.errorMsg = ''
+  form.preferHubHeight = ''
   void refreshSelectedUserFanDevices()
 }
 
@@ -654,6 +675,7 @@ function handleUserFanChange(row) {
   const device = userDeviceList.value.find((item) => String(item.name) === String(row.classify))
   row.power = device?.capacity == null ? '' : String(device.capacity)
   row.errorMsg = ''
+  form.preferHubHeight = ''
   void refreshSelectedUserFanDevices()
 }
 
@@ -672,10 +694,13 @@ function validateFanPower(row) {
 function addFanTypeRow() {
   if (fanTypeRows.length >= 5) return
   fanTypeRows.push({ id: nextFanTypeId++, classify: '', power: '', dataType: 1, errorMsg: '' })
+  form.preferHubHeight = ''
+  void refreshSelectedUserFanDevices()
 }
 
 function removeFanTypeRow(index) {
   if (fanTypeRows.length > 1) fanTypeRows.splice(index, 1)
+  form.preferHubHeight = ''
   void refreshSelectedUserFanDevices()
 }
 
@@ -1284,13 +1309,15 @@ function validateForm() {
     }
   }
 
-  if (form.hubType === 1 && (
-    form.preferHubHeight === '' ||
-    !Number.isFinite(Number(form.preferHubHeight)) ||
-    Number(form.preferHubHeight) < 70 ||
-    Number(form.preferHubHeight) > 180
-  )) {
-    submitError.value = '指定轮毂高度需在70-180m范围内'
+  if (![0, 1].includes(Number(form.hubType))) {
+    submitError.value = '请选择轮毂高度类型'
+    valid = false
+  }
+  if (form.preferHubHeight === '' || form.preferHubHeight === null || !Number.isFinite(Number(form.preferHubHeight))) {
+    submitError.value = '请选择轮毂高度'
+    valid = false
+  } else if (Number(form.hubType) === 1 && Number(form.preferHubHeight) < 115) {
+    submitError.value = '指定轮毂高度不能低于115m'
     valid = false
   }
 
@@ -1597,6 +1624,7 @@ onMounted(() => {
         }
       } catch (error) {
         console.error('获取智能评审来源项目详情失败:', error)
+        await syncFanPreferencesFromProject(sourceProject)
       } finally {
         await handleProjectChange(selectedProjectId.value)
       }
