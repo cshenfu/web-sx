@@ -82,9 +82,14 @@ export async function getProposalStep3UserParam(projectId) {
     return await publicService3.get('/web/project/detail/step3-user-param/' + projectId);
 }
 
-export async function saveProposalStep3(type, data) {
-    // 项目建议书专用保存接口；一键可研不得调用该接口
+// 陕西平台第三步保存：可研与项目建议书均使用该接口。
+export async function saveShanxiStep3(type, data) {
     return await publicService3.post('/web/shanxi/project/detail/step3/sx_save/' + type, data);
+}
+
+// 兼容已有项目建议书调用，统一转发陕西第三步保存接口。
+export async function saveProposalStep3(type, data) {
+    return await saveShanxiStep3(type, data);
 }
 
 
