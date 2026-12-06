@@ -181,13 +181,34 @@ const steps = [
 const visibleSteps = computed(() => steps.slice(0, Math.min(props.maxStep, steps.length - 1) + 1))
 
 const isFeasibilityReviewEntry = computed(() => route.query.entry === 'feasibility-review' && Boolean(route.query.sourceProjectId))
+
+function readCachedReviewSourceProject() {
+  const projectId = String(route.query.sourceProjectId || '')
+  if (!projectId) return null
+  try {
+    const cacheKey = `feasibilityReviewSourceProject:${projectId}`
+    const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null')
+    if (!cached?.data || Date.now() - Number(cached.savedAt || 0) > 30 * 60 * 1000) {
+      sessionStorage.removeItem(cacheKey)
+      return null
+    }
+    return cached.data
+  } catch (error) {
+    console.warn('[review] 读取来源项目地图数据失败:', error)
+    return null
+  }
+}
+
 const routeSourceProject = isFeasibilityReviewEntry.value ? {
+  ...(readCachedReviewSourceProject() || {}),
   id: String(route.query.sourceProjectId),
-  projectName: String(route.query.sourceProjectName || ''),
-  projectCode: String(route.query.sourceProjectCode || ''),
-  itemType: route.query.sourceItemType ? Number(route.query.sourceItemType) || route.query.sourceItemType : undefined,
-  totalProjectCapacity: route.query.sourceTotalProjectCapacity ?? '',
-  currentProjectCapacity: route.query.sourceCurrentProjectCapacity ?? '',
+  projectName: String(route.query.sourceProjectName || readCachedReviewSourceProject()?.projectName || ''),
+  projectCode: String(route.query.sourceProjectCode || readCachedReviewSourceProject()?.projectCode || ''),
+  itemType: route.query.sourceItemType
+    ? Number(route.query.sourceItemType) || route.query.sourceItemType
+    : readCachedReviewSourceProject()?.itemType,
+  totalProjectCapacity: route.query.sourceTotalProjectCapacity ?? readCachedReviewSourceProject()?.totalProjectCapacity ?? '',
+  currentProjectCapacity: route.query.sourceCurrentProjectCapacity ?? readCachedReviewSourceProject()?.currentProjectCapacity ?? '',
 } : null
 const workingProject = ref(isFeasibilityReviewEntry.value ? {
   isReviewEntry: true,
