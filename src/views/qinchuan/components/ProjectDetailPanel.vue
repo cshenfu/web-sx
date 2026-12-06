@@ -184,7 +184,7 @@ const GENERATE_REPORT_ACTIONS = new Set([
   'gen-invest-letter',
   'gen-invest-commitment',
   'gen-audit-notice',
-  'gen-audit-topic',
+  'upload-audit-topic',
   'gen-filing-report',
   'gen-approval-doc'
 ])
