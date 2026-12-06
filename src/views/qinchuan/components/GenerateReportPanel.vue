@@ -190,7 +190,7 @@
                     v-for="item in reportOptions" 
                     :key="item.id" 
                     :label="`${item.reportProjectName || item.fileName} (${item.reportProjectCode || '-'})`" 
-                    :value="item.id" 
+                    :value="item.reportProjectId" 
                   />
                 </el-select>
               </div>
@@ -910,7 +910,7 @@ async function uploadGeneratedFile(blob, fileName) {
 }
 
 async function submitReport({ fileUrl, fileName, resData }) {
-  const selectedItem = reportOptions.value.find(r => r.id === selectedReportId.value) || {}
+  const selectedItem = reportOptions.value.find(r => String(r.reportProjectId) === String(selectedReportId.value)) || {}
   
   const finalReportType = REPORT_TYPE_MAP[props.actionKey]
   if (!finalReportType) {
