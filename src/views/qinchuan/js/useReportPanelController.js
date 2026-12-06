@@ -39,6 +39,7 @@ export function useReportPanelController(packageType) {
   const wizardTitleLabel = ref('')
   const wizardMaxStep = ref(2)
   const wizardReportSubTab = ref('')
+  const wizardSource = ref('')
 
   function openGeneratePanel(options = {}) {
     generatePanelProject.value = options.project || null
@@ -87,6 +88,7 @@ export function useReportPanelController(packageType) {
     wizardTitleLabel.value = config.title || ''
     wizardMaxStep.value = Number.isFinite(Number(config.maxStep)) ? Number(config.maxStep) : 2
     wizardReportSubTab.value = subTab
+    wizardSource.value = config.source || ''
     wizardVisible.value = true
   }
 
@@ -138,6 +140,7 @@ export function useReportPanelController(packageType) {
     wizardTitleLabel.value = ''
     wizardMaxStep.value = 2
     wizardReportSubTab.value = ''
+    wizardSource.value = ''
   }
 
   return {
@@ -158,6 +161,7 @@ export function useReportPanelController(packageType) {
     wizardTitleLabel,
     wizardMaxStep,
     wizardReportSubTab,
+    wizardSource,
     openGeneratePanel,
     openGenerateFromReportTab,
     openCompetitivePanel,
