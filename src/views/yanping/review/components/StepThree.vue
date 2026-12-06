@@ -134,13 +134,28 @@ function buildColumns() {
 }
 
 function getProjectId() {
-  const id = props.project?.id ?? sessionStorage.getItem('projectID')
+  // 可研审查入口的来源项目 ID 保存在 aiProjectId / sourceProjectInfo 中，
+  // 普通创建、草稿编辑则优先使用当前项目 ID。
+  const id = props.project?.id
+    ?? props.project?.aiProjectId
+    ?? props.project?.sourceProjectInfo?.id
+    ?? props.project?.rawProject?.id
+    ?? props.project?.originalProjectId
+    ?? props.project?.sxProjectId
+    ?? sessionStorage.getItem('projectID')
   return id === '' || id === null || id === undefined ? undefined : String(id)
 }
 
 async function initParam() {
+  const projectId = getProjectId()
+  if (!projectId) {
+    console.warn('[review] 未获取到项目 ID，跳过第三步默认参数请求')
+    buildColumns()
+    return
+  }
+
   try {
-    const res = await getThreeStepDynamicParam(projectMode, getProjectId())
+    const res = await getThreeStepDynamicParam(projectMode, projectId)
     if (res && res.code == 200) {
       const detail = res.data?.projectDetailRespDTO || {}
       const dynamicList = res.data?.projectCostRespDTOList || []
