@@ -457,6 +457,7 @@ import { projectOverviewRows } from './js/dashboardMcokData'
 import { buildMainInfoFromAi } from './js/aiProjectAdapter'
 import * as newApi from '@/api/modules/project'
 import * as configApi from '@/api/modules/selectConfig'
+import * as fileApi from '@/api/modules/projectFile'
 
 import {
   satelliteStyle,
@@ -1235,6 +1236,7 @@ async function onSiteMapDetailAction(payload) {
   if (payload?.type === 'generate-feasibility-report') {
     reportPanels.openWizard('FEASIBILITY_STUDY', payload.project || actionProject.value || activeProjectDetail.value, {
       packageType: 'default', title: '一键生成集中式可行性研究报告', maxStep: 2,
+      source: 'stage-panel',
     })
     return
   }
@@ -1290,6 +1292,7 @@ async function onDetailPanelAction(payload) {
   if (payload.type === 'generate-feasibility-report') {
     reportPanels.openWizard('FEASIBILITY_STUDY', payload.project || activeProjectDetail.value, {
       packageType: 'default', title: '一键生成集中式可行性研究报告', maxStep: 2,
+      source: 'common-report-list',
     })
     return
   }
@@ -3134,8 +3137,7 @@ console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data
   }
 
   if (subTab === 'FEASIBILITY_STUDY') {
-    // 第三步接口已在报告中心生成可研报告记录，直接按 reportId 刷新项目报告列表；
-    // 不再调用 aiProjectFile/upload，避免把项目报告重复写入支持性文件材料。
+    // 第三步已在项目报告中心生成记录；仅阶段面板入口需要同步可研阶段材料。
     const thirdStepResponse = payload?.data?.[2]?.response
     const thirdStepData = thirdStepResponse?.data
     const directReportId = (typeof thirdStepData === 'string' || typeof thirdStepData === 'number')
@@ -3155,9 +3157,52 @@ console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data
       return
     }
 
+    if (reportPanels.wizardSource.value === 'stage-panel') {
+      const project = wizardProject.value || activeProjectDetail.value || actionProject.value
+      if (!project?.id) {
+        ElMessage.error('未获取到项目 ID，无法同步可研阶段材料')
+        return
+      }
+
+      try {
+        // 使用可研材料页相同的查询条件，已有“可研报告”记录则更新，否则新增。
+        const materialRes = await fileApi.getFileListByProjectid({
+          aiProjectId: project.id,
+          firstBusinessTitle: 'PROJECT_FEASIBILITY_MATERIALS',
+        })
+        const materialRecords = Array.isArray(materialRes?.data)
+          ? materialRes.data
+          : Array.isArray(materialRes?.data?.list) ? materialRes.data.list : []
+        const existingRecord = materialRecords.find((record) =>
+          String(record?.fileTypeTag || '').trim() === '可研报告'
+        )
+        const materialPayload = {
+          aiProjectId: project.id,
+          firstBusinessTitle: 'PROJECT_FEASIBILITY_MATERIALS',
+          secondaryBusinessTitle: existingRecord?.secondaryBusinessTitle || '',
+          fileTypeTag: '可研报告',
+          isRequiredUpload: true,
+          reportId,
+        }
+        const saveRes = existingRecord?.id
+          ? await fileApi.updateFile({ ...materialPayload, id: existingRecord.id })
+          : await fileApi.addFileType(materialPayload)
+
+        if (saveRes?.code !== 200) {
+          throw new Error(saveRes?.msg || '可研阶段材料同步失败')
+        }
+      } catch (error) {
+        console.error('[overview][wizard] 可研阶段材料同步失败:', error)
+        ElMessage.error(error?.message || '可研报告已生成，但阶段材料同步失败，请在可研材料中重试')
+        return
+      }
+    }
+
     generatedReportSubTab.value = 'FEASIBILITY_STUDY'
     if (!showSiteMapDetailPanel.value) detailPanelTab.value = 'report'
-    ElMessage.success('可研报告生成成功，正在刷新项目报告列表')
+    ElMessage.success(reportPanels.wizardSource.value === 'stage-panel'
+      ? '可研报告生成成功，项目报告及阶段材料已同步'
+      : '可研报告生成成功，正在刷新项目报告列表')
     reportPanels.closeWizard()
     detailRefreshKey.value++
     return
