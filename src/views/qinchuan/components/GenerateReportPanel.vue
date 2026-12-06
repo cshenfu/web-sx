@@ -972,10 +972,14 @@ function unwrapGeneratedParams(response, reportTitle) {
     throw new Error(payload.msg || `${reportTitle}参数计算失败`)
   }
   const result = payload?.data ?? payload
-  if (!result?.params || typeof result.params !== 'object') {
+  // 兼容两种接口结构：
+  // 1. { code: 200, data: { params: { ... } } }
+  // 2. { code: 200, data: { "${placeholder}": value, ... } }
+  const params = result?.params ?? result
+  if (!params || typeof params !== 'object' || Array.isArray(params)) {
     throw new Error(`${reportTitle}接口未返回有效的 Word 填充参数`)
   }
-  return result
+  return { ...result, params }
 }
 
 async function handleGenerate() {
