@@ -149,10 +149,9 @@
             <div v-for="(row, index) in fanTypeRows" :key="row.id" class="fan-type-row">
               <select v-model="row.source" class="table-input" @change="handleFanSourceChange(row)"><option value="1">平台机型库</option><option value="2">我的机型库</option></select>
               <input v-if="row.source === '1'" v-model.trim="row.model" class="table-input" placeholder="请输入品牌/型号" />
-              <select v-else v-model="row.model" class="table-input" @change="handleUserFanChange(row)">
-                <option value="">请选择机型</option>
-                <option v-for="device in userDeviceList" :key="device.name" :value="device.name">{{ device.name }} | {{ device.brand }} | {{ device.capacity }}MW</option>
-              </select>
+              <el-select v-else v-model="row.model" filterable clearable class="table-input fan-device-select" placeholder="搜索并选择机型" @change="handleUserFanChange(row)">
+                <el-option v-for="device in userDeviceList" :key="device.name" :label="`${device.name} | ${device.brand} | ${device.capacity}MW`" :value="device.name" />
+              </el-select>
               <input v-model="row.power" class="table-input" :disabled="row.source === '2'" placeholder="请输入功率" />
               <button v-if="fanTypeRows.length > 1" type="button" class="row-remove" @click="removeFanTypeRow(index)">×</button>
             </div>
@@ -432,6 +431,7 @@ let nextFanTypeId = Math.max(2, ...fanTypeRows.map((row) => Number(row.id) + 1))
 const userDeviceList = ref([])
 const simpleCapacityList = ref([])
 const fanDeviceLoading = ref(false)
+let fanDeviceRequestId = 0
 
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
 const capacityProportionOptions = [{ label: '10%', value: 10 }, { label: '15%', value: 15 }, { label: '20%', value: 20 }, { label: '30%', value: 30 }]
@@ -629,6 +629,7 @@ function handleHubTypeChange(value) {
   }
 }
 async function loadFanDeviceSettings(deviceNames = '') {
+  const requestId = ++fanDeviceRequestId
   fanDeviceLoading.value = true
   try {
     // 项目建议书在所有入口下都固定使用 TJ 约定的 itemType=3，
@@ -637,6 +638,7 @@ async function loadFanDeviceSettings(deviceNames = '') {
     const params = { itemType }
     if (deviceNames) params.deviceNames = deviceNames
     const response = await getDeviceSetting(params)
+    if (requestId !== fanDeviceRequestId) return
     if (Number(response?.code) === 200) {
       userDeviceList.value = Array.isArray(response.data?.userDeviceList) ? response.data.userDeviceList : []
       const heights = response.data?.hubHeightList
@@ -645,10 +647,11 @@ async function loadFanDeviceSettings(deviceNames = '') {
       }
     }
   } catch (error) {
+    if (requestId !== fanDeviceRequestId) return
     console.error('获取风机机型库失败:', error)
     ElMessage.error('获取风机机型库失败，请稍后重试')
   } finally {
-    fanDeviceLoading.value = false
+    if (requestId === fanDeviceRequestId) fanDeviceLoading.value = false
   }
 }
 
@@ -692,7 +695,10 @@ function addFanTypeRow() {
   if (fanTypeRows.length >= 5) return
   fanTypeRows.push({ id: nextFanTypeId++, model: '', power: '', source: '1' })
 }
-function removeFanTypeRow(index) { if (fanTypeRows.length > 1) fanTypeRows.splice(index, 1) }
+function removeFanTypeRow(index) {
+  if (fanTypeRows.length > 1) fanTypeRows.splice(index, 1)
+  void refreshSelectedUserFanDevices()
+}
 function normalizeNumber(key) {
   if (form[key] === '' || form[key] === null || form[key] === undefined) return
   const value = Number(form[key])
