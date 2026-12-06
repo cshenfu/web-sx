@@ -288,14 +288,9 @@ function buildParams(isDraft) {
   const isProposal = props.reportType === 'PROJECT_PROPOSAL'
   const projectId = isProposal ? getProposalProjectId() : getProjectId()
   if (isProposal && !projectId) throw new Error('未获取到项目建议书第一步保存后的项目ID')
-  // 项目建议书第二步沿用 TJ 的 step3 保存结构：项目 ID 与投资参数平铺提交。
-  const params = isProposal ? { projectId, id: projectId } : { itemType: projectMode, projectId }
-  // 可研沿用接口返回的系统值，避免提交时遗漏后端必填字段；项目建议书使用独立参数表。
-  if (!isProposal && Number.isFinite(unitStaticInvestment.value)) {
-    params.unitStaticInvestment = unitStaticInvestment.value
-  }
 
   const list = editTableRef.value?.dataList || visibleSource.value
+  const detailParams = {}
   list.forEach((ele) => {
     const hasPrice =
       (ele.price && !isNaN(parseFloat(ele.price))) || ele.price == 0
@@ -304,14 +299,40 @@ function buildParams(isDraft) {
       : typeof ele.default == 'string'
         ? null
         : ele.default * 1
-    params[ele.dataIndex] = value
+    detailParams[ele.dataIndex] = value
   })
 
-  if (isDraft && !isProposal) params.isDraft = true
-  params.obsPath = isProposal
-    ? (sessionStorage.getItem('proposalObsPath') || sessionStorage.getItem('obsFilePath'))
-    : sessionStorage.getItem('obsFilePath')
-  return params
+  if (isProposal) {
+    // 项目建议书继续使用原有 sx_save 平铺参数结构，不改变其接口契约。
+    const params = { projectId, id: projectId, ...detailParams }
+    params.obsPath =
+      sessionStorage.getItem('proposalObsPath') || sessionStorage.getItem('obsFilePath')
+    return params
+  }
+
+  // 可研 save_update_project 按 SxEditProjectWindReqDTO 的嵌套结构提交。
+  // itemType 固定为 1；isDraft 和 obsPath 按当前接口约定不传。
+  const projectInfo = { ...(props.project || {}) }
+  delete projectInfo.rawProject
+  delete projectInfo.aiProjectData
+  delete projectInfo.costRows
+  delete projectInfo.form
+
+  return {
+    editProjectWindReqDTO: {
+      ...projectInfo,
+      id: projectId,
+      itemType: 1,
+    },
+    projectDetail: {
+      ...detailParams,
+      projectId,
+      step: 3,
+      ...(Number.isFinite(unitStaticInvestment.value)
+        ? { unitStaticInvestment: unitStaticInvestment.value }
+        : {}),
+    },
+  }
 }
 
 async function submitStep(isDraft) {
