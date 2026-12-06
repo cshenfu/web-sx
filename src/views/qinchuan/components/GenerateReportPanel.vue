@@ -1253,7 +1253,7 @@ async function handleGenerate() {
         .join('、')
       const submitData = {
         aiProjectId: aiProjectId.value,
-        id: feasibilityProjectId,
+        reportProjectId: feasibilityProjectId,
         attendees: attendees || undefined,
         generateDate: meetingForm.generateDate || undefined,
         meetingLocation: meetingForm.meetingLocation || undefined,
