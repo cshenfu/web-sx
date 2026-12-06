@@ -31,12 +31,11 @@
 import { ref, computed, onMounted } from 'vue'
 import EditTable from '@/components/editTable/EditTable.vue'
 import {
-  submitThreeStepParam,
+  saveUpdateProject,
   saveShanxiStep3,
   getThreeStepDynamicParam,
   getProposalStep3DefaultParam,
   getProposalStep3UserParam,
-  saveProposalStep3,
 } from '@/api/modules/project'
 import { PACKAGE_TYPE } from '../../../js/Reportwizardmockdata'
 
@@ -322,9 +321,10 @@ async function submitStep(isDraft) {
 
   try {
     const params = buildParams(isDraft)
-    // type：草稿 0，提交 1
-    // 陕西平台的可研与项目建议书第三步统一走陕西专用保存接口。
-    const response = await saveShanxiStep3(isDraft ? 0 : 1, params)
+    // 项目建议书第三步走 sx_save；可研报告第三步走 save_update_project。
+    const response = isProposal
+      ? await saveShanxiStep3(isDraft ? 0 : 1, params)
+      : await saveUpdateProject(params)
     if (response?.code !== undefined && response.code !== 200) {
       throw new Error(response.msg || '项目保存失败')
     }
