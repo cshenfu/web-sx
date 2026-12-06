@@ -310,14 +310,12 @@ function buildParams(isDraft) {
     return params
   }
 
-  // 临时定位第三步 step 参数错误：本次只提交项目 ID、第三步详情和陕西项目 ID。
-  // 其他 editProjectWindReqDTO 顶层字段（包括 step、itemType）暂时不传。
+  // 恢复历史 save_update_project 请求结构；projectDetail 仍按接口字段白名单组装。
   const source = props.project || {}
   const detailSource = source.projectDetail && typeof source.projectDetail === 'object'
     ? source.projectDetail
     : {}
 
-  // projectDetail 严格按第三步详情 DTO 字段组装。
   const projectDetailFields = [
     'basicContingencyRate',
     'boxTransformerUnitPrice',
@@ -371,6 +369,7 @@ function buildParams(isDraft) {
     'youngCropCompensationFee',
     'youngCropCompensationOccupiedArea',
   ]
+
   const detailSourceWithParams = { ...detailSource, ...detailParams }
   const projectDetail = projectDetailFields.reduce((result, field) => {
     if (detailSourceWithParams[field] !== undefined) {
@@ -379,17 +378,13 @@ function buildParams(isDraft) {
     return result
   }, {})
 
-  // ID 均使用字符串，避免 int64 在 JavaScript Number 转换时丢失精度。
+  // 雪花 ID 统一使用字符串，避免 Number 精度丢失。
   if (detailSource.id !== undefined && detailSource.id !== null && detailSource.id !== '') {
     projectDetail.id = String(detailSource.id)
   } else {
     delete projectDetail.id
   }
-  if (projectId !== undefined && projectId !== null && projectId !== '') {
-    projectDetail.projectId = String(projectId)
-  } else {
-    delete projectDetail.projectId
-  }
+  projectDetail.projectId = String(projectId)
 
   const stringFields = ['towerJson', 'windGroupJson']
   projectDetailFields.forEach((field) => {
@@ -407,7 +402,13 @@ function buildParams(isDraft) {
 
   return {
     editProjectWindReqDTO: {
-      id: projectId === undefined || projectId === null ? undefined : String(projectId),
+      id: String(projectId),
+      step: 3,
+      isDraft,
+      projectAdjustFlag: Boolean(projectId),
+      projectAdjustOneStepFlag: false,
+      uniqueIdentification:
+        source.uniqueIdentification || `report-step-three-${projectId || 'new'}`,
       projectDetail,
     },
     ...(Number.isFinite(sxProjectId) ? { sxProjectId } : {}),
