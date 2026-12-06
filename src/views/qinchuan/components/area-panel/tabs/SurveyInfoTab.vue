@@ -111,7 +111,7 @@ function handleFileClick(file, sectionKey) {
 
 .section-extra {
   margin-top: 10px;
-  color: #6B7280;
+  color: #475569;
   font-size: 13px;
 }
 
@@ -134,7 +134,7 @@ function handleFileClick(file, sectionKey) {
 
 .empty-state {
   padding: 24px 0;
-  color: #9CA3AF;
+  color: #64748B;
   font-size: 12px;
   text-align: center;
 }
