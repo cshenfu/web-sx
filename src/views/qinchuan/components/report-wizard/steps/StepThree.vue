@@ -31,7 +31,6 @@
 import { ref, computed, onMounted } from 'vue'
 import EditTable from '@/components/editTable/EditTable.vue'
 import {
-  saveUpdateProject,
   saveShanxiStep3,
   getThreeStepDynamicParam,
   getProposalStep3DefaultParam,
