@@ -101,6 +101,13 @@
           <div class="feasibility-generating">
             <el-icon class="is-loading"><Loading /></el-icon>
             <span>智能评审正在生成中</span>
+            <el-button
+              link
+              type="danger"
+              size="small"
+              :loading="deletingRecordId === record.id"
+              @click.stop="handleDeleteGeneratingRecord(record, step)"
+            >删除</el-button>
           </div>
         </div>
       </div>
@@ -141,6 +148,7 @@ const emit = defineEmits(['action', 'deleted'])
 const loading = ref(false)
 const steps = ref([])
 const downloadingFilePath = ref('')
+const deletingRecordId = ref(null)
 const ossUpload = useOssUpload()
 
 // ========================================================
@@ -465,6 +473,39 @@ async function handleRemoveFile(group, step) {
   } catch (err) {
     console.error('[meeting] 删除失败:', err)
     ElMessage.error(err?.message || '删除失败')
+  }
+}
+
+async function handleDeleteGeneratingRecord(record, step) {
+  if (!record?.id || deletingRecordId.value) {
+    if (!record?.id) ElMessage.warning('缺少智能评审材料记录，无法删除')
+    return
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      '确认删除这条正在生成的智能评审记录吗？删除后该记录将从当前阶段移除。',
+      '删除智能评审',
+      { type: 'warning', confirmButtonText: '确定删除', cancelButtonText: '取消' }
+    )
+  } catch {
+    return
+  }
+
+  deletingRecordId.value = record.id
+  try {
+    const result = await fileApi.delFileType(record.id)
+    if (result?.code !== undefined && result.code !== 200) {
+      throw new Error(result.msg || '删除智能评审记录失败')
+    }
+    ElMessage.success('智能评审记录删除成功')
+    await loadMeeting()
+    emit('deleted', step)
+  } catch (err) {
+    console.error('[meeting] 删除智能评审记录失败:', err)
+    ElMessage.error(err?.message || '删除智能评审记录失败')
+  } finally {
+    deletingRecordId.value = null
   }
 }
 
