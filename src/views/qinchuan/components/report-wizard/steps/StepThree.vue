@@ -372,14 +372,14 @@ function buildParams(isDraft) {
       id: projectId,
       itemType: 1,
       step: 3,
-      projectDetail: JSON.stringify({
+      projectDetail: {
         ...detailParams,
         id: projectId,
         projectId,
         ...(Number.isFinite(unitStaticInvestment.value)
           ? { unitStaticInvestment: unitStaticInvestment.value }
           : {}),
-      }),
+      },
     },
     ...(sxProjectId !== undefined ? { sxProjectId } : {}),
   }
