@@ -479,6 +479,7 @@
                     :http-request="(options) => customUpload(options, row)"
                     list-type="picture-card"
                     :limit="20"
+                    :multiple="true"
                     accept=".png,.jpg,.jpeg,.pdf"
                     class="perf-uploader"
                     :before-upload="beforeUpload"
