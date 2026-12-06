@@ -403,7 +403,24 @@ function buildParams(isDraft) {
     ...(source.projectDetail && typeof source.projectDetail === 'object' ? source.projectDetail : {}),
     ...source,
   }
-  const projectDetail = pickFields(detailSource, projectDetailFields)
+  // 第三步费用表中的全部 dataIndex 都属于 projectDetail，不能只保留详情 DTO 的基础字段。
+  // 对费用参数统一补零，保证空值也随请求提交，避免后端收到 null 或缺字段。
+  const projectDetail = {
+    ...pickFields(detailSource, projectDetailFields),
+    ...Object.fromEntries(
+      Object.entries(detailParams).map(([field, value]) => [
+        field,
+        value === undefined || value === null || value === '' ? 0 : value,
+      ]),
+    ),
+  }
+
+  // 文档声明的第三步详情字段也全部保留；未填写的字段按约定补 0。
+  projectDetailFields.forEach((field) => {
+    if (projectDetail[field] === undefined || projectDetail[field] === null || projectDetail[field] === '') {
+      projectDetail[field] = 0
+    }
+  })
 
   // 当前步骤及项目类型由本页面确定，覆盖项目对象中的旧值。
   editProjectWindReqDTO.id = Number(projectId)
