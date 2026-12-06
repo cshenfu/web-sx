@@ -2568,7 +2568,6 @@ function onProjectStageSelect(row) {
   // 阶段选择同时驱动列表查询；推进中下拉选择时采用其真实子阶段编码。
   filters.stage = overviewStageFilter.value
   pagination.page = 1
-  fetchProjectList()
 
   // 阶段切换统一回到陕西省全景，避免在某个市/项目放大视角下误以为筛选未生效。
   clearSelection()
