@@ -3157,12 +3157,13 @@ console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data
       return
     }
 
+    let materialSyncFailed = false
     if (reportPanels.wizardSource.value === 'stage-panel') {
       const project = wizardProject.value || activeProjectDetail.value || actionProject.value
       if (!project?.id) {
-        ElMessage.error('未获取到项目 ID，无法同步可研阶段材料')
-        return
-      }
+        materialSyncFailed = true
+        console.error('[overview][wizard] 未获取到项目 ID，无法同步可研阶段材料')
+      } else {
 
       try {
         // 使用可研材料页相同的查询条件，已有“可研报告”记录则更新，否则新增。
@@ -3195,17 +3196,21 @@ console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data
           throw new Error(saveRes?.msg || '可研阶段材料同步失败')
         }
       } catch (error) {
+        materialSyncFailed = true
         console.error('[overview][wizard] 可研阶段材料同步失败:', error)
-        ElMessage.error(error?.message || '可研报告已生成，但阶段材料同步失败，请在可研材料中重试')
-        return
+      }
       }
     }
 
     generatedReportSubTab.value = 'FEASIBILITY_STUDY'
     if (!showSiteMapDetailPanel.value) detailPanelTab.value = 'report'
-    ElMessage.success(reportPanels.wizardSource.value === 'stage-panel'
-      ? '可研报告生成成功，项目报告及阶段材料已同步'
-      : '可研报告生成成功，正在刷新项目报告列表')
+    if (materialSyncFailed) {
+      ElMessage.error('可研报告已生成，但阶段材料同步失败，请在可研材料中重试')
+    } else {
+      ElMessage.success(reportPanels.wizardSource.value === 'stage-panel'
+        ? '可研报告生成成功，项目报告及阶段材料已同步'
+        : '可研报告生成成功，正在刷新项目报告列表')
+    }
     reportPanels.closeWizard()
     detailRefreshKey.value++
     return
