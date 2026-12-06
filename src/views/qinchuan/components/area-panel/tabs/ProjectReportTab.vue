@@ -73,7 +73,7 @@
                 <button
                   v-if="canViewWindDetail(row)"
                   class="action-btn primary"
-                  @click="handleViewWindDetail"
+                  @click="handleViewWindDetail(row)"
                 >查看详情</button>
                 <button
                   v-if="canPreview(row)"
@@ -211,12 +211,12 @@ function canViewWindDetail(row) {
   return activeSubTab.value === 'FEASIBILITY_STUDY' && String(row.status) === 'COMPLETED'
 }
 
-function handleViewWindDetail() {
-  if (!props.project?.id) return
+function handleViewWindDetail(row) {
+  if (!row?.id) return
   router.push({
     name: 'WindProjectDetail',
     query: {
-      projectId: String(props.project.id),
+      projectId: String(row.id),
       projectType: 'feasibility',
       returnPath: route.fullPath,
       sourceModule: 'qinchuan',
