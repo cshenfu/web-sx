@@ -674,29 +674,36 @@ async function loadSimpleCapacityList() {
 
 async function handleFanTypeModeChange(value) {
   form.fanTypeMode = value
+  form.preferHubHeight = ''
   if (value === 'prefer') {
     await loadSimpleCapacityList()
   } else {
     fanTypeRows.splice(0, fanTypeRows.length, { id: nextFanTypeId++, model: '', power: '', source: '1' })
   }
+  await refreshSelectedUserFanDevices()
 }
 
 function handleFanSourceChange(row) {
   row.model = ''
   row.power = ''
-  refreshSelectedUserFanDevices()
+  form.preferHubHeight = ''
+  void refreshSelectedUserFanDevices()
 }
 function handleUserFanChange(row) {
   const device = userDeviceList.value.find(item => String(item.name) === String(row.model))
   row.power = device?.capacity == null ? '' : String(device.capacity)
-  refreshSelectedUserFanDevices()
+  form.preferHubHeight = ''
+  void refreshSelectedUserFanDevices()
 }
 function addFanTypeRow() {
   if (fanTypeRows.length >= 5) return
   fanTypeRows.push({ id: nextFanTypeId++, model: '', power: '', source: '1' })
+  form.preferHubHeight = ''
+  void refreshSelectedUserFanDevices()
 }
 function removeFanTypeRow(index) {
   if (fanTypeRows.length > 1) fanTypeRows.splice(index, 1)
+  form.preferHubHeight = ''
   void refreshSelectedUserFanDevices()
 }
 function normalizeNumber(key) {
