@@ -1745,11 +1745,18 @@ async function submitStep(isDraft) {
           originalProjectId: String(originalProjectId),
           reviewProjectId: String(savedProjectId)
         })
-        if (znpsRes?.code !== undefined && znpsRes.code !== 200) {
+        if (znpsRes?.code !== undefined && ![0, 200].includes(Number(znpsRes.code))) {
           throw new Error(znpsRes.msg || '生成智能评审报告失败')
         }
         console.log('生成报告成功:', znpsRes)
-        // 仅从可研审查入口创建时，将来源项目对应材料记录标记为“智能评审”。
+      } else {
+        // 如果没有报告参数，抛出错误防止静默失败
+        throw new Error(`缺少生成报告的必要参数: aiProjectId=${aiProjectId}, originalProjectId=${originalProjectId}`)
+      }
+
+      // 材料标记更新与“是否需要新建智能评审关联”解耦：
+      // 新建关联和沿用已有草稿关联，都需要在可研审查入口更新材料标签。
+      if (props.project?.isReviewEntry) {
         try {
           const updated = await updateFeasibilityReviewFileTag(aiProjectId)
           if (!updated) ElMessage.warning('智能评审已创建，但未找到可更新的可研审查材料记录，已跳过材料标记更新')
@@ -1757,9 +1764,6 @@ async function submitStep(isDraft) {
           console.error('[review] 智能评审材料标记更新失败:', updateError)
           ElMessage.warning(`智能评审已创建，但材料标记更新失败：${updateError?.message || '请稍后重试'}`)
         }
-      } else {
-        // 如果没有报告参数，抛出错误防止静默失败
-        throw new Error(`缺少生成报告的必要参数: aiProjectId=${aiProjectId}, originalProjectId=${originalProjectId}`)
       }
     }
 
