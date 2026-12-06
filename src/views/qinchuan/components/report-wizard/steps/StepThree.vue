@@ -319,19 +319,39 @@ function buildParams(isDraft) {
   delete projectInfo.costRows
   delete projectInfo.form
 
-  // TJ 第一步接口约定：以下坐标、区域和文件列表字段均以 JSON 字符串提交。
-  // 项目详情回显可能是数组/对象，也可能已经是 JSON 字符串；只序列化非字符串值，
-  // 避免二次 stringify。null/undefined 保持原值，不擅自改变接口语义。
+  // 按 SxEditProjectWindReqDTO 的字段类型处理：声明为 string 的字段，
+  // 如果前端实际持有数组/对象，则序列化为 JSON 字符串；已有字符串不重复序列化。
+  // 普通文本字段（如项目名称、编码、备注）本身就是字符串，无需额外处理。
   const jsonStringFields = [
+    'accessSubstationName',
+    'accessSubstationPoints',
+    'anemometerTowerFile',
+    'avoidAreasDataJson',
+    'boosterStationFilePath',
+    'boosterStationLocations',
+    'canDeployableAreaDataJson',
+    'cftPointList',
     'coordinate',
-    'regionFilePath',
     'devicePoints',
     'devicePointsPlane',
     'deviceWindFilePath',
-    'boosterStationLocations',
-    'userBoosterStationAreaPoint',
-    'boosterStationFilePath',
+    'eachHeightSpeed',
+    'eiaReportFile',
+    'finalBoosterStationAreaPoint',
+    'geologicalReportFile',
+    'mesoscaleFilePath',
+    'mesoscalePoint',
+    'obsPath',
+    'otherTerranName',
+    'projectAdjustOneStepFlag',
+    'regionFilePath',
+    'systemReportFile',
     'terrainImageFile',
+    'topographicMapFile',
+    'userBoosterStationAreaPoint',
+    'waterConservationReportFile',
+    'weatherStationFile',
+    'weatherStationImageFile',
   ]
   jsonStringFields.forEach((field) => {
     const value = projectInfo[field]
@@ -352,14 +372,14 @@ function buildParams(isDraft) {
       id: projectId,
       itemType: 1,
       step: 3,
-      projectDetail: {
+      projectDetail: JSON.stringify({
         ...detailParams,
         id: projectId,
         projectId,
         ...(Number.isFinite(unitStaticInvestment.value)
           ? { unitStaticInvestment: unitStaticInvestment.value }
           : {}),
-      },
+      }),
     },
     ...(sxProjectId !== undefined ? { sxProjectId } : {}),
   }
