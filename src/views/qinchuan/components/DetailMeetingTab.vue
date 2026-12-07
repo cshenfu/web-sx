@@ -330,16 +330,9 @@ async function loadMeeting() {
       subList = [{ subCode: '', subDesc: '可研审查' }]
     }
 
-    // 上会材料必须按当前项目阶段隔离查询，避免同一一级材料编码下串入其他阶段记录。
-    const projectStage = props.stageCode
-      ? await fileApi.getProjectStageCode(props.stageCode)
-      : ''
-    if (props.stageCode && !projectStage) {
-      throw new Error('无法识别当前上会材料所属项目阶段')
-    }
+    // 上会材料不属于 projectStage 白名单场景，查询时不传 projectStage。
     const fileRes = await fileApi.getFileListByProjectid({
       aiProjectId: props.project.id,
-      ...(projectStage ? { projectStage } : {}),
       firstBusinessTitle: props.fileCode,
     })
     const fileList = normalizeFileList(fileRes?.data)
