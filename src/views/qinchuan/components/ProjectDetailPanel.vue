@@ -108,6 +108,7 @@
         :project="project"
         :file-code="activeTabConfig.fileCode"
         :project-stage="uploadProjectStage"
+        :allow-project-stage="!!uploadProjectStage"
         @close="showUploadDialog = false"
         @saved="handleUploadSaved"
       />
