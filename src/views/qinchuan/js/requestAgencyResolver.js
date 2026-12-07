@@ -43,7 +43,9 @@ function getProjectDivisionCodes(project = {}) {
     project.countyCode, project.county, division.districtCode, division.district,
     division.districtId, division.countyCode,
   )
-  return { provinceCode, cityCode, districtCode }
+  const resolvedCityCode = cityCode || (districtCode ? `${districtCode.slice(0, 4)}00` : '')
+  const resolvedProvinceCode = provinceCode || (districtCode || resolvedCityCode ? `${(districtCode || resolvedCityCode).slice(0, 2)}0000` : '')
+  return { provinceCode: resolvedProvinceCode, cityCode: resolvedCityCode, districtCode }
 }
 
 export async function loadGovernmentAgencies() {
