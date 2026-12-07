@@ -9,7 +9,7 @@
       <div class="header-section">
         <div class="header-badge">
           <span class="dot"></span>
-          研评智坊 · Evaluation Studio
+          华秦·算评 · Evaluation Studio
         </div>
         <h1 class="page-title">智能评审工具集</h1>
         <p class="page-subtitle">面向风电、光伏项目前期工作，一站式完成可研报告评审、技经概算与财务评价。</p>
