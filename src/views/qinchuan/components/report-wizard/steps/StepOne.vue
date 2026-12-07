@@ -434,6 +434,7 @@ const fanDeviceLoading = ref(false)
 const platformDeviceLoading = ref(false)
 let fanDeviceRequestId = 0
 let platformDeviceRequestId = 0
+let fanDeviceSettingsRequestId = 0
 const fanDeviceKeywords = reactive({ 1: null, 2: null })
 
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
@@ -632,15 +633,14 @@ function handleHubTypeChange(value) {
   }
 }
 async function loadFanDeviceSettings(deviceNames = '') {
-  const requestId = ++fanDeviceRequestId
-  fanDeviceLoading.value = true
+  const requestId = ++fanDeviceSettingsRequestId
   try {
     // 建议书固定使用 itemType=3；一键可研沿用当前项目模式。
     const itemType = isProposalMode.value ? PACKAGE_TYPE.proposal : (Number(props.createProjectMode) || 1)
     const params = { itemType }
     if (deviceNames) params.deviceNames = deviceNames
     const response = await getDeviceSetting(params)
-    if (requestId !== fanDeviceRequestId) return
+    if (requestId !== fanDeviceSettingsRequestId) return
     if (Number(response?.code) === 200) {
       const heights = response.data?.hubHeightList
       if (Array.isArray(heights) && heights.length) {
@@ -648,11 +648,9 @@ async function loadFanDeviceSettings(deviceNames = '') {
       }
     }
   } catch (error) {
-    if (requestId !== fanDeviceRequestId) return
-    console.error('获取个人风机设备库失败:', error)
+    if (requestId !== fanDeviceSettingsRequestId) return
+    console.error('获取风机配置失败:', error)
     ElMessage.error('获取个人风机设备库失败，请稍后重试')
-  } finally {
-    if (requestId === fanDeviceRequestId) fanDeviceLoading.value = false
   }
 }
 
@@ -735,7 +733,6 @@ function handleFanDeviceChange(row) {
   const power = getFanDevicePower(device, row.source)
   row.power = power === '' || power === null || power === undefined ? '' : String(Number(power))
   form.preferHubHeight = ''
-  void searchFanDevices(row.source, '')
 }
 function addFanTypeRow() {
   if (fanTypeRows.length >= 5) return
