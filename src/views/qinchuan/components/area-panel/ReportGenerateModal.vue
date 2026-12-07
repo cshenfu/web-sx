@@ -119,7 +119,7 @@
                   <input
                     v-model="requestUnits[option.key]"
                     type="text"
-                    :placeholder="requestUnitLoading[option.key] ? '正在匹配请示单位…' : `未匹配到机构，请手动填写`"
+                    :placeholder="requestUnitLoading[option.key] ? '正在匹配请示单位…' : '未匹配到机构，请手动填写'"
                   />
                   <small v-if="requestUnitMatchLevels[option.key]" class="unit-match-hint">
                     已按{{ requestUnitMatchLevels[option.key] === 'district' ? '区县' : requestUnitMatchLevels[option.key] === 'city' ? '市级' : '省级' }}机构匹配，可手动修改
@@ -581,11 +581,7 @@ function toggleRequestType(option) {
     ? selectedKeys.value.filter((key) => key !== option.key)
     : [...selectedKeys.value, option.key]
 
-  if (!selected) {
-    requestUnits.value[option.key] = ''
-    delete requestUnitMatchLevels.value[option.key]
-    return
-  }
+  if (!selected) return
   void fillRequestUnit(option)
 }
 
@@ -823,6 +819,9 @@ async function handleStartGeneration() {
 .selection-tools button { padding: 0; color: #4385e8; background: none; border: 0; cursor: pointer; font-size: 12px; }
 .selection-tools button + button { color: #8a96a5; }
 .unit-fields { display: flex; flex-direction: column; gap: 8px; }
+.unit-input-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.unit-input-wrap input { width: 100%; }
+.unit-match-hint { color: #7b8794; font-size: 11px; line-height: 1.4; }
 .unit-row, .reference-row, .contact-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .unit-label, .field-label { flex: 0 0 100px; color: #4b5563; font-size: 12px; text-align: right; }
 .unit-row input, .contact-row input, .form-row input { box-sizing: border-box; min-width: 0; height: 32px; padding: 0 10px; color: #354254; background: #fff; border: 1px solid #e2e8ef; border-radius: 4px; outline: none; font: inherit; font-size: 12px; flex: 1; }
