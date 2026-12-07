@@ -1215,10 +1215,10 @@ function buildPayload(region, isEdit) {
     projectName: form.projectName.trim(),
     projectStage: form.projectStage,
 
-    // 编辑接口 AiProjectUpdateByUserReqVO 示例传名称；create 保持原编码 + name 字段
-    province: isEdit ? regionPayload.provinceName : regionPayload.province,
-    city:     isEdit ? regionPayload.cityName     : regionPayload.city,
-    district: isEdit ? regionPayload.districtName : regionPayload.district,
+    // 新增和编辑统一提交行政区划编码，避免编辑保存时将 code 覆盖为中文名称
+    province: regionPayload.province,
+    city: regionPayload.city,
+    district: regionPayload.district,
     address:  regionPayload.address,
 
     coordinate: siteRangePoints.value.map((p) => ({
