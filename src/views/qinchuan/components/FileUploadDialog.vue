@@ -152,6 +152,7 @@ import {
   fileParse,
   updateFile,
   addFileType,
+  shouldSendProjectStage,
 } from '@/api/modules/projectFile'
 import { useOssUpload } from '@/components/ossClient/index'
 
@@ -521,7 +522,7 @@ async function handleSave() {
       const payload = {
         id: props.record.id,
         aiProjectId: props.project?.id,
-        ...(props.projectStage ? { projectStage: props.projectStage } : {}),
+        ...(shouldSendProjectStage(props.projectStage, props.fileCode) ? { projectStage: props.projectStage } : {}),
         firstBusinessTitle: props.record.firstBusinessTitle || props.fileCode,
         secondaryBusinessTitle: props.secondaryBusinessTitle || props.record.secondaryBusinessTitle || '',
         fileTypeTag: props.record.fileTypeTag || props.tagName,
@@ -536,7 +537,7 @@ async function handleSave() {
     } else {
       const payload = {
         aiProjectId: props.project?.id,
-        ...(props.projectStage ? { projectStage: props.projectStage } : {}),
+        ...(shouldSendProjectStage(props.projectStage, props.fileCode) ? { projectStage: props.projectStage } : {}),
         firstBusinessTitle: props.fileCode,
         secondaryBusinessTitle: props.secondaryBusinessTitle || '',
         fileTypeTag: props.tagName,
