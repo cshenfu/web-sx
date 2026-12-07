@@ -148,12 +148,12 @@
             <div class="fan-type-head"><span>机型库来源</span><span>风机设备</span><button type="button" class="icon-add" :disabled="fanTypeRows.length >= 5" @click="addFanTypeRow">+</button></div>
             <div v-for="(row, index) in fanTypeRows" :key="row.id" class="fan-type-row">
               <select v-model="row.source" class="table-input" @change="handleFanSourceChange(row)"><option value="1">平台库</option><option value="2">个人库</option></select>
-              <el-select v-model="row.model" filterable clearable class="table-input fan-device-select" :loading="row.source === '1' ? platformDeviceLoading : fanDeviceLoading" :placeholder="row.source === '1' ? '搜索并选择平台设备' : '搜索并选择个人设备'" @change="handleFanDeviceChange(row)">
+              <el-select v-model="row.model" filterable remote clearable reserve-keyword class="table-input fan-device-select" :remote-method="(keyword) => searchFanDevices(row.source, keyword)" :loading="getFanDeviceLoading(row.source)" :placeholder="row.source === '1' ? '输入机型名称搜索平台设备' : '输入机型名称搜索个人设备'" @visible-change="(visible) => visible && searchFanDevices(row.source, '')" @change="handleFanDeviceChange(row)">
                 <el-option v-for="device in getFanDeviceOptions(row.source)" :key="getFanDeviceKey(device, row.source)" :label="getFanDeviceLabel(device, row.source)" :value="getFanDeviceName(device, row.source)" />
               </el-select>
               <button v-if="fanTypeRows.length > 1" type="button" class="row-remove" @click="removeFanTypeRow(index)">×</button>
             </div>
-            <p v-if="platformDeviceLoading || fanDeviceLoading" class="form-tip">正在加载风机设备库…</p>
+            <p v-if="platformDeviceLoading || fanDeviceLoading" class="form-tip">正在搜索风机设备库…</p>
             <p v-else-if="fanTypeRows.some(row => row.source === '1') && !platformDeviceList.length" class="form-tip">平台机型库暂无可选设备</p>
             <p v-else-if="fanTypeRows.some(row => row.source === '2') && !userDeviceList.length" class="form-tip">个人机型库暂无可选设备</p>
           </div>
@@ -270,7 +270,8 @@ import UploadBox from '@/views/qinchuan/components/shared/UploadBox.vue'
 import Upload from '@/components/steps/components/upload/Upload.vue'
 import JSZip from 'jszip'
 import * as XLSX from 'xlsx'
-import { checkAreaPointData, coverPoints, getDeviceSetting, getPlatformWindDeviceList } from '@/api/modules/wind/firstStep'
+import { checkAreaPointData, coverPoints, getDeviceSetting } from '@/api/modules/wind/firstStep'
+import { getwindPowerList } from '@/api/modules/windPower'
 import { formatKMLFileEvent } from '@/utils/formatKMLFile'
 import { useOssUpload } from '@/components/ossClient/index'
 import { PACKAGE_TYPE } from '@/views/qinchuan/js/Reportwizardmockdata'
@@ -433,6 +434,8 @@ const fanDeviceLoading = ref(false)
 const platformDeviceLoading = ref(false)
 let fanDeviceRequestId = 0
 let platformDeviceRequestId = 0
+let fanDeviceSettingsRequestId = 0
+const fanDeviceKeywords = reactive({ 1: null, 2: null })
 
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
 const capacityProportionOptions = [{ label: '10%', value: 10 }, { label: '15%', value: 15 }, { label: '20%', value: 20 }, { label: '30%', value: 30 }]
@@ -630,60 +633,65 @@ function handleHubTypeChange(value) {
   }
 }
 async function loadFanDeviceSettings(deviceNames = '') {
-  const requestId = ++fanDeviceRequestId
-  fanDeviceLoading.value = true
+  const requestId = ++fanDeviceSettingsRequestId
   try {
     // 建议书固定使用 itemType=3；一键可研沿用当前项目模式。
     const itemType = isProposalMode.value ? PACKAGE_TYPE.proposal : (Number(props.createProjectMode) || 1)
     const params = { itemType }
     if (deviceNames) params.deviceNames = deviceNames
     const response = await getDeviceSetting(params)
-    if (requestId !== fanDeviceRequestId) return
+    if (requestId !== fanDeviceSettingsRequestId) return
     if (Number(response?.code) === 200) {
-      userDeviceList.value = Array.isArray(response.data?.userDeviceList) ? response.data.userDeviceList : []
       const heights = response.data?.hubHeightList
       if (Array.isArray(heights) && heights.length) {
         preferHubHeightOptions.splice(0, preferHubHeightOptions.length, ...heights.map(value => ({ label: `${value}m`, value: Number(value) })))
       }
     }
   } catch (error) {
-    if (requestId !== fanDeviceRequestId) return
-    console.error('获取个人风机设备库失败:', error)
+    if (requestId !== fanDeviceSettingsRequestId) return
+    console.error('获取风机配置失败:', error)
     ElMessage.error('获取个人风机设备库失败，请稍后重试')
-  } finally {
-    if (requestId === fanDeviceRequestId) fanDeviceLoading.value = false
   }
 }
 
-// 数基平台库设备来自 /web/device/list/page，source=1；SX 继续走 publicService3。
-async function loadPlatformFanDevices() {
-  const requestId = ++platformDeviceRequestId
-  platformDeviceLoading.value = true
+// 平台库、个人库统一复用风机设备库页面的分页接口，仅 source 不同。
+async function searchFanDevices(source, keyword = '') {
+  const sourceKey = String(source) === '2' ? '2' : '1'
+  const requestId = sourceKey === '1' ? ++platformDeviceRequestId : ++fanDeviceRequestId
+  const loadingRef = sourceKey === '1' ? platformDeviceLoading : fanDeviceLoading
+  const listRef = sourceKey === '1' ? platformDeviceList : userDeviceList
+  const normalizedKeyword = String(keyword || '').trim()
+  if (normalizedKeyword === fanDeviceKeywords[sourceKey] && listRef.value.length) return
+  fanDeviceKeywords[sourceKey] = normalizedKeyword
+  loadingRef.value = true
   try {
-    const response = await getPlatformWindDeviceList({ source: 1, pageNo: 1, pageSize: 1000 })
-    if (requestId !== platformDeviceRequestId) return
-    if (Number(response?.code) === 200) {
-      platformDeviceList.value = parseArrayValue(response.data?.list ?? response.data)
-    } else {
-      platformDeviceList.value = []
-      throw new Error(response?.msg || '获取平台机型库失败')
-    }
+    const response = await getwindPowerList({
+      source: Number(sourceKey),
+      pageNo: 1,
+      pageSize: 20,
+      ...(normalizedKeyword ? { deviceModel: normalizedKeyword } : {})
+    })
+    const currentRequestId = sourceKey === '1' ? platformDeviceRequestId : fanDeviceRequestId
+    if (requestId !== currentRequestId) return
+    if (Number(response?.code) !== 200) throw new Error(response?.msg || '获取风机设备列表失败')
+    listRef.value = Array.isArray(response.data?.list) ? response.data.list : []
   } catch (error) {
-    if (requestId !== platformDeviceRequestId) return
-    console.error('获取平台风机设备库失败:', error)
-    ElMessage.error(error?.message || '获取平台风机设备库失败，请稍后重试')
+    console.error('获取风机设备列表失败:', error)
+    ElMessage.error(error?.message || '获取风机设备列表失败，请稍后重试')
   } finally {
-    if (requestId === platformDeviceRequestId) platformDeviceLoading.value = false
+    const currentRequestId = sourceKey === '1' ? platformDeviceRequestId : fanDeviceRequestId
+    if (requestId === currentRequestId) loadingRef.value = false
   }
+}
+function getFanDeviceLoading(source) {
+  return String(source) === '1' ? platformDeviceLoading.value : fanDeviceLoading.value
 }
 
 function getFanDeviceOptions(source) {
   return String(source) === '1' ? platformDeviceList.value : userDeviceList.value
 }
 function getFanDeviceName(device, source) {
-  return String(source) === '1'
-    ? String(device?.deviceModel ?? device?.name ?? '')
-    : String(device?.name ?? device?.deviceModel ?? '')
+  return String(device?.deviceModel ?? device?.name ?? '')
 }
 function getFanDeviceKey(device, source) {
   return device?.id ?? device?.deviceCode ?? getFanDeviceName(device, source)
@@ -704,17 +712,11 @@ function getFanDeviceLabel(device, source) {
   return [name, brand, power !== '' ? `${power}MW` : '功率未知'].filter(Boolean).join(' | ')
 }
 
-function refreshSelectedUserFanDevices() {
-  const deviceNames = fanTypeRows
-    .filter(row => String(row.source) === '2' && String(row.model || '').trim())
-    .map(row => String(row.model).trim())
-  return loadFanDeviceSettings(deviceNames.join(','))
-}
 async function handleFanTypeModeChange(value) {
   form.fanTypeMode = value
   form.preferHubHeight = ''
   if (value === 'prefer') {
-    await Promise.all([loadPlatformFanDevices(), refreshSelectedUserFanDevices()])
+    await Promise.all([searchFanDevices('1', ''), searchFanDevices('2', '')])
   } else {
     fanTypeRows.splice(0, fanTypeRows.length, { id: nextFanTypeId++, model: '', power: '', source: '1' })
   }
@@ -724,25 +726,24 @@ function handleFanSourceChange(row) {
   row.model = ''
   row.power = ''
   form.preferHubHeight = ''
-  if (String(row.source) === '2') void refreshSelectedUserFanDevices()
+  void searchFanDevices(row.source, '')
 }
 function handleFanDeviceChange(row) {
   const device = getFanDeviceOptions(row.source).find(item => getFanDeviceName(item, row.source) === String(row.model))
   const power = getFanDevicePower(device, row.source)
   row.power = power === '' || power === null || power === undefined ? '' : String(Number(power))
   form.preferHubHeight = ''
-  if (String(row.source) === '2') void refreshSelectedUserFanDevices()
 }
 function addFanTypeRow() {
   if (fanTypeRows.length >= 5) return
   fanTypeRows.push({ id: nextFanTypeId++, model: '', power: '', source: '1' })
   form.preferHubHeight = ''
-  void refreshSelectedUserFanDevices()
+  void searchFanDevices('1', '')
 }
 function removeFanTypeRow(index) {
   if (fanTypeRows.length > 1) fanTypeRows.splice(index, 1)
   form.preferHubHeight = ''
-  void refreshSelectedUserFanDevices()
+  void searchFanDevices('1', '')
 }
 function normalizeNumber(key) {
   if (form[key] === '' || form[key] === null || form[key] === undefined) return
@@ -1600,12 +1601,10 @@ async function submitStep(isDraft) {
 }
 
 onMounted(() => {
-  const selectedUserFanNames = fanTypeRows
-    .filter((row) => String(row.source) === '2' && String(row.model || '').trim())
-    .map((row) => String(row.model).trim())
-  loadFanDeviceSettings(selectedUserFanNames.join(','))
+  loadFanDeviceSettings()
   if (form.fanTypeMode === 'prefer') {
-    loadPlatformFanDevices()
+    const selectedSources = [...new Set(fanTypeRows.map(row => String(row.source)))]
+    selectedSources.forEach(source => { void searchFanDevices(source, '') })
   }
   if (isProposalMode.value) {
     ensureProposalObsPath()
