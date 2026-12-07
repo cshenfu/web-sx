@@ -309,13 +309,14 @@ function buildParams(isDraft) {
     return params
   }
 
-  // 恢复历史 save_update_project 请求结构；projectDetail 仍按接口字段白名单组装。
+  // 可研报告 sx_save 接口接收 RequestVO 平铺结构，字段以接口文档为准。
+  // projectDetail 仅作为历史回显数据来源，不再作为请求体嵌套对象。
   const source = props.project || {}
   const detailSource = source.projectDetail && typeof source.projectDetail === 'object'
     ? source.projectDetail
     : {}
 
-  const projectDetailFields = [
+  const reqVOFields = [
     'basicContingencyRate',
     'boxTransformerUnitPrice',
     'depreciationPeriod',
@@ -331,7 +332,6 @@ function buildParams(isDraft) {
     'forestLandCompensationFee',
     'forestLandOccupiedArea',
     'fundingRatio',
-    'houseDistance',
     'id',
     'investmentEnergyStorageUnits',
     'laborSafetyOccupationalHygieneFee',
@@ -354,7 +354,6 @@ function buildParams(isDraft) {
     'svgUnitPrice',
     'tempLandRentalFee',
     'towerBarrelUnitPrice',
-    'towerJson',
     'unitStaticInvestment',
     'wages',
     'warrantyInFix',
@@ -363,55 +362,29 @@ function buildParams(isDraft) {
     'warrantyOutMaterial',
     'waterSoilConservationCompensationFee',
     'waterSoilConservationFee',
-    'windGroupJson',
     'windTurbineUnitPrice',
     'youngCropCompensationFee',
     'youngCropCompensationOccupiedArea',
   ]
 
-  const detailSourceWithParams = { ...detailSource, ...detailParams }
-  const projectDetail = projectDetailFields.reduce((result, field) => {
-    if (detailSourceWithParams[field] !== undefined) {
-      result[field] = detailSourceWithParams[field]
+  // 已保存的项目明细作为基础，当前页面调整值覆盖旧值。
+  const sourceWithParams = { ...detailSource, ...detailParams }
+  const reqVO = reqVOFields.reduce((result, field) => {
+    if (sourceWithParams[field] !== undefined) {
+      result[field] = sourceWithParams[field]
     }
     return result
   }, {})
 
-  // 雪花 ID 统一使用字符串，避免 Number 精度丢失。
+  // id 是项目明细 ID，projectId 是项目 ID；均按字符串传递，避免雪花 ID 精度丢失。
   if (detailSource.id !== undefined && detailSource.id !== null && detailSource.id !== '') {
-    projectDetail.id = String(detailSource.id)
+    reqVO.id = String(detailSource.id)
   } else {
-    delete projectDetail.id
+    delete reqVO.id
   }
-  projectDetail.projectId = String(projectId)
+  reqVO.projectId = String(projectId)
 
-  const stringFields = ['towerJson', 'windGroupJson']
-  projectDetailFields.forEach((field) => {
-    if (field === 'id' || field === 'projectId') return
-    const value = projectDetail[field]
-    if (value === undefined || value === null || value === '') {
-      projectDetail[field] = stringFields.includes(field) ? '' : 0
-    }
-  })
-
-  const rawSxProjectId = source.sxProjectId
-  const sxProjectId = rawSxProjectId === '' || rawSxProjectId === null || rawSxProjectId === undefined
-    ? undefined
-    : Number(rawSxProjectId)
-
-  return {
-    editProjectWindReqDTO: {
-      id: String(projectId),
-      step: 3,
-      isDraft,
-      projectAdjustFlag: Boolean(projectId),
-      projectAdjustOneStepFlag: false,
-      uniqueIdentification:
-        source.uniqueIdentification || `report-step-three-${projectId || 'new'}`,
-      projectDetail,
-    },
-    ...(Number.isFinite(sxProjectId) ? { sxProjectId } : {}),
-  }
+  return reqVO
 }
 
 async function submitStep(isDraft) {
