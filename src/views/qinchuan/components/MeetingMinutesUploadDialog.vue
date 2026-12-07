@@ -285,7 +285,6 @@ async function handleSave() {
       const payload = {
         id: props.record.id,
         aiProjectId: props.project?.id,
-        ...(props.projectStage ? { projectStage: props.projectStage } : {}),
         firstBusinessTitle: props.record.firstBusinessTitle || props.fileCode,
         secondaryBusinessTitle: props.record.secondaryBusinessTitle || props.secondaryBusinessTitle,
         fileTypeTag: props.record.fileTypeTag || props.tagName,
@@ -298,7 +297,6 @@ async function handleSave() {
     } else {
       const payload = {
         aiProjectId: props.project?.id,
-        ...(props.projectStage ? { projectStage: props.projectStage } : {}),
         firstBusinessTitle: props.fileCode,
         secondaryBusinessTitle: props.secondaryBusinessTitle,
         fileTypeTag: props.tagName,

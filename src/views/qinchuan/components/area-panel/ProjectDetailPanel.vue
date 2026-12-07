@@ -143,6 +143,7 @@
       :file-code="supportUploadFileCode"
       :secondary-business-title="supportSelectedStageCode"
       :project-stage="supportUploadProjectStage"
+      :allow-project-stage="true"
       :record="supportUploadRecord"
       :append-mode="supportUploadAppendMode"
       @close="supportUploadVisible = false"

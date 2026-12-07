@@ -163,6 +163,8 @@ const props = defineProps({
   fileCode: { type: String, default: '' },
   secondaryBusinessTitle: { type: String, default: '' },
   projectStage: { type: String, default: '' },
+  // 仅阶段性支持性文件面板可开启；普通上传默认禁止携带 projectStage。
+  allowProjectStage: { type: Boolean, default: false },
   record: { type: Object, default: null },
   appendMode: { type: Boolean, default: false },
 })
@@ -522,7 +524,7 @@ async function handleSave() {
       const payload = {
         id: props.record.id,
         aiProjectId: props.project?.id,
-        ...(shouldSendProjectStage(props.projectStage, props.fileCode) ? { projectStage: props.projectStage } : {}),
+        ...(props.allowProjectStage && shouldSendProjectStage(props.projectStage, props.fileCode) ? { projectStage: props.projectStage } : {}),
         firstBusinessTitle: props.record.firstBusinessTitle || props.fileCode,
         secondaryBusinessTitle: props.secondaryBusinessTitle || props.record.secondaryBusinessTitle || '',
         fileTypeTag: props.record.fileTypeTag || props.tagName,
@@ -537,7 +539,7 @@ async function handleSave() {
     } else {
       const payload = {
         aiProjectId: props.project?.id,
-        ...(shouldSendProjectStage(props.projectStage, props.fileCode) ? { projectStage: props.projectStage } : {}),
+        ...(props.allowProjectStage && shouldSendProjectStage(props.projectStage, props.fileCode) ? { projectStage: props.projectStage } : {}),
         firstBusinessTitle: props.fileCode,
         secondaryBusinessTitle: props.secondaryBusinessTitle || '',
         fileTypeTag: props.tagName,
