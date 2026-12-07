@@ -568,35 +568,58 @@ async function submitStep(isDraft) {
 </script>
 
 <style scoped>
-.step-two { padding-bottom: 20px; }
-.form-item { margin-bottom: 18px; }
-.form-item.sub-item { margin-top: 10px; margin-bottom: 0; }
-.form-label { display: block; margin-bottom: 8px; color: #1f2937; font-size: 13px; }
-.form-label.required::before { content: '*'; margin-right: 3px; color: #ff6b6b; }
+.step-two {
+  --wizard-primary: #2878d0;
+  --wizard-border: #e5eaf1;
+  padding: 4px 2px 24px;
+  color: #263445;
+  font-size: 14px;
+}
+.form-item { margin-bottom: 22px; }
+.form-item.sub-item {
+  margin-top: 10px; margin-bottom: 0; padding: 14px 16px;
+  border: 1px solid #e8edf3; border-radius: 7px; background: #fafcff;
+}
+.form-label {
+  display: block; margin-bottom: 9px; color: #344256;
+  font-size: 13px; font-weight: 600; line-height: 20px;
+}
+.form-label.required::before { content: '*'; margin-right: 4px; color: #e45d5d; }
 .select-input {
-  height: 32px; padding: 0 8px; border: 1px solid #d1d5db;
-  border-radius: 4px; outline: none; font-size: 13px;
+  box-sizing: border-box; height: 36px; padding: 0 10px;
+  border: 1px solid #d8e0e9; border-radius: 6px;
+  outline: none; color: #344256; background: #fff; font-size: 13px;
+  transition: border-color .18s, box-shadow .18s;
 }
-.select-input.wide { width: 220px; }
-.divider { height: 1px; margin: 20px 0; background: #eef0f3; }
-.show-more-row { display: flex; justify-content: center; margin: 8px 0 20px; }
+.select-input:focus {
+  border-color: #78aee8; box-shadow: 0 0 0 3px rgba(40,120,208,.09);
+}
+.select-input.wide { width: 260px; max-width: 100%; }
+.divider { height: 1px; margin: 24px 0; background: #edf0f4; }
+.advanced-block { animation: show-advanced .18s ease-out; }
+.show-more-row { display: flex; justify-content: center; margin: 12px 0 22px; }
 .show-more-btn {
-  display: inline-flex; align-items: center; gap: 4px; padding: 6px 16px;
-  border: 1px solid #2f8dff; border-radius: 4px; cursor: pointer;
-  color: #2f8dff; background: #fff; font-size: 12.5px;
+  display: inline-flex; align-items: center; gap: 7px; padding: 7px 16px;
+  border: 1px solid #d8e7f7; border-radius: 18px; cursor: pointer;
+  color: #397fbe; background: #f7fbff; font-size: 12px; transition: all .18s;
 }
-.chevron { width: 12px; height: 12px; transition: transform 0.2s; }
+.show-more-btn:hover { border-color: #9fc5ed; background: #edf5ff; }
+.chevron { width: 12px; height: 12px; transition: transform .2s; }
 .chevron.up { transform: rotate(180deg); }
-.field-error,
-.submit-error {
-  margin: 6px 0 0; color: #f04444; font-size: 12px; line-height: 1.5;
+.field-error, .submit-error { margin: 6px 0 0; color: #df5555; font-size: 12px; line-height: 1.6; }
+.submit-error { padding: 9px 12px; margin: 8px 0 12px; border-radius: 6px; background: #fff5f5; text-align: center; }
+.footer-actions {
+  display: flex; justify-content: center; flex-wrap: wrap; gap: 12px;
+  padding-top: 18px; margin-top: 22px; border-top: 1px solid #edf0f4;
 }
-.submit-error { margin: 8px 0 12px; text-align: center; }
-.footer-actions { display: flex; justify-content: center; gap: 12px; margin-top: 24px; }
 .btn {
-  min-width: 100px; padding: 9px 20px; border: 1px solid #d1d5db;
-  border-radius: 20px; cursor: pointer; color: #374151; background: #fff; font-size: 13px;
+  min-width: 108px; height: 36px; padding: 0 20px;
+  border: 1px solid #d8e0e9; border-radius: 6px; cursor: pointer;
+  color: #566477; background: #fff; font-size: 13px; transition: all .18s;
 }
-.btn.primary { border-color: #2f8dff; color: #fff; background: #2f8dff; }
-.btn:disabled { cursor: not-allowed; opacity: 0.6; }
+.btn:hover { border-color: #a9bfd8; color: #2878d0; }
+.btn.primary { min-width: 132px; border-color: #2878d0; color: #fff; background: #2878d0; box-shadow: 0 2px 6px rgba(40,120,208,.16); }
+.btn.primary:hover { border-color: #1e69bb; background: #1e69bb; }
+.btn:disabled { cursor: not-allowed; opacity: .55; box-shadow: none; }
+@keyframes show-advanced { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 </style>

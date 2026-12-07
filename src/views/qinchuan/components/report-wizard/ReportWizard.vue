@@ -489,28 +489,91 @@ function updateWorkingProject(data) {
 </script>
 
 <style scoped>
-/* 样式与上一版完全一致，没有任何改动 */
-.report-wizard-container { position: fixed; top: 65px; left: 0; right: 0; bottom: 0; z-index: 2000; display: flex; background-color: #f5f7fa; overflow: hidden; }
-.left-panel { position: relative; width: 40%; height: 100%; background: #fff; display: flex; flex-direction: column; box-shadow: 2px 0 8px rgba(0,0,0,0.05); z-index: 10; transition: width 0.3s ease; }
-.left-panel.is-collapsed { width: 0; border-right: none; box-shadow: none; }
-.left-panel.is-collapsed .panel-header, .left-panel.is-collapsed .step-component, .left-panel.is-collapsed .panel-body { display: none !important; }
-.panel-header { display: flex; align-items: center; padding: 16px; border-bottom: 1px solid #ebeef5; white-space: nowrap; height: 64px; box-sizing: border-box; }
-.title-area { display: flex; align-items: center; gap: 10px; overflow: hidden; }
-.back-btn { font-size: 20px; cursor: pointer; color: #2f8dff; flex-shrink: 0; }
-.title { font-size: 16px; font-weight: 600; color: #303133; }
-.panel-body { flex: 1; overflow: hidden; }
-.form-wrapper { padding: 24px; }
-.collapse-trigger { position: absolute; top: 50%; right: -24px; transform: translateY(-50%); width: 24px; height: 48px; background: #fff; border: 1px solid #ebeef5; border-left: none; border-radius: 0 6px 6px 0; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 2px 0 8px rgba(0,0,0,0.05); z-index: 11; color: #909399; transition: all 0.3s; }
-.collapse-trigger:hover { color: #2f8dff; background: #f7faff; }
-.step-component { display: flex; align-items: center; justify-content: center; margin: 16px 0 24px 0; zoom: 0.9; }
-.step-component .step-item { max-width: 285px; min-width: 236px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #5c6170; margin-left: -18px; font-weight: bold; }
+.report-wizard-container {
+  position: fixed; inset: 65px 0 0; z-index: 2000;
+  display: flex; overflow: hidden; background: #f3f6fa;
+}
+.left-panel {
+  position: relative; z-index: 10; display: flex; flex-direction: column;
+  width: 42%; min-width: 520px; height: 100%; background: #fff;
+  border-right: 1px solid #e7edf4;
+  box-shadow: 4px 0 18px rgba(29, 54, 84, .07);
+  transition: width .28s ease, min-width .28s ease;
+}
+.left-panel.is-collapsed { width: 0; min-width: 0; border-right: 0; box-shadow: none; }
+.left-panel.is-collapsed .panel-header,
+.left-panel.is-collapsed .step-component,
+.left-panel.is-collapsed .panel-body { display: none !important; }
+.panel-header {
+  box-sizing: border-box; display: flex; align-items: center;
+  height: 62px; min-height: 62px; padding: 0 22px;
+  border-bottom: 1px solid #edf1f5; background: #fff; white-space: nowrap;
+}
+.title-area { display: flex; align-items: center; gap: 12px; overflow: hidden; }
+.back-btn { flex-shrink: 0; color: #2878d0; font-size: 19px; cursor: pointer; }
+.back-btn:hover { color: #165fae; }
+.title { overflow: hidden; color: #27384b; font-size: 16px; font-weight: 600; text-overflow: ellipsis; }
+.panel-body { flex: 1; min-height: 0; overflow: hidden; background: #fff; }
+.form-wrapper { box-sizing: border-box; min-height: 100%; padding: 22px 24px 28px; }
+.collapse-trigger {
+  position: absolute; top: 50%; right: -25px; z-index: 11;
+  display: flex; align-items: center; justify-content: center;
+  width: 25px; height: 50px; transform: translateY(-50%);
+  border: 1px solid #e1e8f0; border-left: 0; border-radius: 0 7px 7px 0;
+  color: #7d8b9b; background: #fff; box-shadow: 3px 0 10px rgba(29,54,84,.06);
+  cursor: pointer; transition: color .18s, background .18s;
+}
+.collapse-trigger:hover { color: #2878d0; background: #f5faff; }
+.step-component {
+  display: flex; align-items: center; justify-content: center;
+  padding: 14px 16px 18px; margin: 0;
+  border-bottom: 1px solid #f0f3f7; background: #fff;
+  zoom: 1;
+}
+.step-component .step-item {
+  box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+  min-width: 0; max-width: 285px; width: 33.333%; height: 38px;
+  margin-left: -14px; color: #637184; font-size: 13px; font-weight: 600;
+  white-space: nowrap; cursor: pointer;
+}
 .step-component .step-item:first-child { margin-left: 0; }
-.step-component .step-item span { margin: 0 8px; }
-.step-component .step-one-active { background: url(@/assets/img/step/step-one-active.png) no-repeat; background-size: 100% 100%; color: #ffffff; cursor: pointer; }
-.step-component .step-two { background: url(@/assets/img/step/step-two.png) no-repeat; background-size: 100% 100%; margin-left: -12px; }
-.step-component .step-two-active { background: url(@/assets/img/step/step-two-active.png) no-repeat; background-size: 100% 100%; color: #ffffff; margin-left: -12px; cursor: pointer; }
-.step-component .step-three { background: url(@/assets/img/step/step-three.png) no-repeat; background-size: 100% 100%; margin-left: -12px; }
-.step-component .step-three-active { background: url(@/assets/img/step/step-three-active.png) no-repeat; background-size: 100% 100%; color: #ffffff; margin-left: -12px; cursor: pointer; }
-.right-map-area { flex: 1; height: 100%; position: relative; background: #0c1b33; }
-:deep(.maplibregl-ctrl-bottom-left) { display: block !important; left: 16px !important; bottom: 80px !important; z-index: 20 !important; }
+.step-component .step-item span { margin: 0 7px; font-size: 12px; }
+.step-component .step-one-active {
+  color: #fff; background: url(@/assets/img/step/step-one-active.png) no-repeat;
+  background-size: 100% 100%;
+}
+.step-component .step-two {
+  margin-left: -10px; background: url(@/assets/img/step/step-two.png) no-repeat;
+  background-size: 100% 100%;
+}
+.step-component .step-two-active {
+  margin-left: -10px; color: #fff;
+  background: url(@/assets/img/step/step-two-active.png) no-repeat;
+  background-size: 100% 100%;
+}
+.step-component .step-three {
+  margin-left: -10px; background: url(@/assets/img/step/step-three.png) no-repeat;
+  background-size: 100% 100%;
+}
+.step-component .step-three-active {
+  margin-left: -10px; color: #fff;
+  background: url(@/assets/img/step/step-three-active.png) no-repeat;
+  background-size: 100% 100%;
+}
+.right-map-area { position: relative; flex: 1; min-width: 0; height: 100%; background: #0c1b33; }
+:deep(.maplibregl-ctrl-bottom-left) {
+  display: block !important; left: 16px !important; bottom: 80px !important; z-index: 20 !important;
+}
+@media (max-width: 900px) {
+  .left-panel { width: 58%; min-width: 420px; }
+  .form-wrapper { padding: 18px 16px 24px; }
+}
+@media (max-width: 640px) {
+  .left-panel { width: 100%; min-width: 0; }
+  .right-map-area { display: none; }
+  .step-component { padding: 12px 8px 14px; }
+  .step-component .step-item { font-size: 11px; }
+  .step-component .step-item span { margin: 0 4px; }
+  .form-wrapper { padding: 16px 12px 22px; }
+}
 </style>
