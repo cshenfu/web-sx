@@ -1677,7 +1677,7 @@ onMounted(() => {
 .reference-empty, .auto-tip { color: #9ca3af; font-size: 12px; line-height: 1.6; }
 .advanced-block { animation: show-advanced 0.18s ease-out; }
 .fan-type-box { margin-top: 10px; padding: 8px; border: 1px solid #edf0f4; border-radius: 4px; background: #fafbfc; }
-.fan-type-head, .fan-type-row { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(70px, 0.8fr) minmax(62px, 0.7fr) 22px; align-items: center; gap: 6px; }
+.fan-type-head, .fan-type-row { display: grid; grid-template-columns: minmax(100px, 0.8fr) minmax(160px, 2fr) 22px; align-items: center; gap: 6px; }
 .fan-type-head { padding: 0 2px 6px; color: #9ca3af; font-size: 11px; }
 .fan-type-row + .fan-type-row { margin-top: 6px; }
 .table-input { box-sizing: border-box; width: 100%; height: 30px; padding: 0 6px; border: 1px solid #d7dce3; border-radius: 3px; outline: none; color: #374151; background: #fff; font-size: 11px; }
