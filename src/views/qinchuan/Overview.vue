@@ -1897,6 +1897,14 @@ function buildDetailFromListItem(item) {
     manager: item.managerName || '-',
     notes: item.notes || '-',
     address: item.address || '-',
+    // 行政区划代码供请示单位自动匹配使用
+    province: item.province ?? item.provinceCode ?? '',
+    provinceCode: item.provinceCode ?? item.province ?? '',
+    city: item.city ?? item.cityCode ?? '',
+    cityCode: item.cityCode ?? item.city ?? '',
+    district: item.district ?? item.districtCode ?? '',
+    districtCode: item.districtCode ?? item.district ?? '',
+    countyCode: item.countyCode ?? '',
   }
   base.coordinate = cloneValue(item.coordinate || [])
   base.windTurbinePoints = cloneValue(item.windTurbinePoints || [])
