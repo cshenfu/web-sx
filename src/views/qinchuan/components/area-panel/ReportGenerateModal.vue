@@ -121,9 +121,6 @@
                     type="text"
                     :placeholder="requestUnitLoading[option.key] ? '正在匹配请示单位…' : '未匹配到机构，请手动填写'"
                   />
-                  <small v-if="requestUnitMatchLevels[option.key]" class="unit-match-hint">
-                    已按{{ requestUnitMatchLevels[option.key] === 'district' ? '区县' : requestUnitMatchLevels[option.key] === 'city' ? '市级' : '省级' }}机构匹配，可手动修改
-                  </small>
                 </div>
               </label>
             </div>
@@ -334,7 +331,6 @@ const requestFormVisible = ref(false)
 const selectedKeys = ref([])
 const requestUnits = ref({})
 const requestUnitLoading = ref({})
-const requestUnitMatchLevels = ref({})
 const contactName = ref('')
 const contactPhone = ref('')
 
@@ -384,7 +380,6 @@ watch(
       selectedKeys.value = []
       requestUnits.value = {}
       requestUnitLoading.value = {}
-      requestUnitMatchLevels.value = {}
       contactName.value = props.project?.contactName || props.project?.managerName || ''
       contactPhone.value = props.project?.contactPhone || props.project?.managerPhone || ''
       generatedTabs.value = []
@@ -476,7 +471,6 @@ async function openRequestForm() {
   selectedKeys.value = []
   requestUnits.value = {}
   requestUnitLoading.value = {}
-  requestUnitMatchLevels.value = {}
   generatedDocs.value = []
   generatedTabs.value = []
   activeGeneratedIndex.value = 0
@@ -608,10 +602,8 @@ async function fillRequestUnit(option, { force = false } = {}) {
     const result = await resolveRequestAgency(props.project, option.key)
     if (result.name) {
       requestUnits.value[option.key] = result.name
-      requestUnitMatchLevels.value[option.key] = result.matchedLevel
     } else {
       requestUnits.value[option.key] = ''
-      delete requestUnitMatchLevels.value[option.key]
       if (result.reason === 'missing-division-code') {
         ElMessage.warning('当前项目缺少完整行政区划代码，请手动填写请示单位')
       }
@@ -835,9 +827,8 @@ async function handleStartGeneration() {
 .selection-tools button { padding: 0; color: #4385e8; background: none; border: 0; cursor: pointer; font-size: 12px; }
 .selection-tools button + button { color: #8a96a5; }
 .unit-fields { display: flex; flex-direction: column; gap: 8px; }
-.unit-input-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.unit-input-wrap input { width: 100%; }
-.unit-match-hint { color: #7b8794; font-size: 11px; line-height: 1.4; }
+.unit-input-wrap { flex: 1; min-width: 0; display: flex; align-items: center; }
+.unit-input-wrap input { width: 100%; height: 32px !important; min-height: 32px; box-sizing: border-box; align-self: center; }
 .unit-row, .reference-row, .contact-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .unit-label, .field-label { flex: 0 0 100px; color: #4b5563; font-size: 12px; text-align: right; }
 .unit-row input, .contact-row input, .form-row input { box-sizing: border-box; min-width: 0; height: 32px; padding: 0 10px; color: #354254; background: #fff; border: 1px solid #e2e8ef; border-radius: 4px; outline: none; font: inherit; font-size: 12px; flex: 1; }
