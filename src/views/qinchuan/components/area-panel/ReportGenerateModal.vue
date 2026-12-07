@@ -115,11 +115,16 @@
             <div v-if="selectedOptions.length" class="unit-fields">
               <label v-for="option in selectedOptions" :key="option.key" class="unit-row">
                 <span class="unit-label">{{ option.label }}{{ option.sub || '请示' }}</span>
-                <input
-                  v-model="requestUnits[option.key]"
-                  type="text"
-                  :placeholder="`请输入${option.label}${option.sub || '请示'}单位`"
-                />
+                <div class="unit-input-wrap">
+                  <input
+                    v-model="requestUnits[option.key]"
+                    type="text"
+                    :placeholder="requestUnitLoading[option.key] ? '正在匹配请示单位…' : `未匹配到机构，请手动填写`"
+                  />
+                  <small v-if="requestUnitMatchLevels[option.key]" class="unit-match-hint">
+                    已按{{ requestUnitMatchLevels[option.key] === 'district' ? '区县' : requestUnitMatchLevels[option.key] === 'city' ? '市级' : '省级' }}机构匹配，可手动修改
+                  </small>
+                </div>
               </label>
             </div>
             <p v-else class="form-hint">请先选择文件类型，系统会为每种类型添加对应的请示单位。</p>
@@ -296,6 +301,7 @@ import { reportTypeOptions } from '../../js/areaPanelMockData'
 import { createQXReport } from '@/api/modules/report'
 import { pageReport, uploadReport } from '@/api/modules/aiProject'
 import { useOssUpload } from '@/components/ossClient/index'
+import { resolveRequestAgency } from '../../js/requestAgencyResolver'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -327,6 +333,8 @@ const selectedKey = ref('')
 const requestFormVisible = ref(false)
 const selectedKeys = ref([])
 const requestUnits = ref({})
+const requestUnitLoading = ref({})
+const requestUnitMatchLevels = ref({})
 const contactName = ref('')
 const contactPhone = ref('')
 
@@ -375,6 +383,8 @@ watch(
       requestFormVisible.value = props.initialMode === 'request'
       selectedKeys.value = []
       requestUnits.value = {}
+      requestUnitLoading.value = {}
+      requestUnitMatchLevels.value = {}
       contactName.value = props.project?.contactName || props.project?.managerName || ''
       contactPhone.value = props.project?.contactPhone || props.project?.managerPhone || ''
       generatedTabs.value = []
@@ -465,6 +475,8 @@ async function openRequestForm() {
   requestFormVisible.value = true
   selectedKeys.value = []
   requestUnits.value = {}
+  requestUnitLoading.value = {}
+  requestUnitMatchLevels.value = {}
   generatedDocs.value = []
   generatedTabs.value = []
   activeGeneratedIndex.value = 0
@@ -569,15 +581,41 @@ function toggleRequestType(option) {
     ? selectedKeys.value.filter((key) => key !== option.key)
     : [...selectedKeys.value, option.key]
 
-  if (!selected && requestUnits.value[option.key] === undefined) {
+  if (!selected) {
     requestUnits.value[option.key] = ''
+    delete requestUnitMatchLevels.value[option.key]
+    return
+  }
+  void fillRequestUnit(option)
+}
+
+async function fillRequestUnit(option, { force = false } = {}) {
+  if (!option?.key || (!force && String(requestUnits.value[option.key] || '').trim())) return
+  requestUnitLoading.value[option.key] = true
+  try {
+    const result = await resolveRequestAgency(props.project, option.key)
+    if (result.name) {
+      requestUnits.value[option.key] = result.name
+      requestUnitMatchLevels.value[option.key] = result.matchedLevel
+    } else {
+      requestUnits.value[option.key] = ''
+      delete requestUnitMatchLevels.value[option.key]
+      if (result.reason === 'missing-division-code') {
+        ElMessage.warning('当前项目缺少完整行政区划代码，请手动填写请示单位')
+      }
+    }
+  } catch (error) {
+    console.error('匹配请示单位失败:', error)
+    ElMessage.error('政府机构数据加载失败，请手动填写请示单位')
+  } finally {
+    requestUnitLoading.value[option.key] = false
   }
 }
 
 function selectAllRequestTypes() {
   selectedKeys.value = requestTypeOptions.map((option) => option.key)
   for (const option of requestTypeOptions) {
-    if (requestUnits.value[option.key] === undefined) requestUnits.value[option.key] = ''
+    void fillRequestUnit(option)
   }
 }
 
