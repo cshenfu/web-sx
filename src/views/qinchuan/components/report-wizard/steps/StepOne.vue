@@ -434,9 +434,7 @@ const fanDeviceLoading = ref(false)
 const platformDeviceLoading = ref(false)
 let fanDeviceRequestId = 0
 let platformDeviceRequestId = 0
-const fanDevicePages = reactive({ 1: 1, 2: 1 })
-const fanDeviceHasMore = reactive({ 1: true, 2: true })
-const fanDeviceKeywords = reactive({ 1: '', 2: '' })
+const fanDeviceKeywords = reactive({ 1: null, 2: null })
 
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
 const capacityProportionOptions = [{ label: '10%', value: 10 }, { label: '15%', value: 15 }, { label: '20%', value: 20 }, { label: '30%', value: 30 }]
@@ -665,30 +663,20 @@ async function searchFanDevices(source, keyword = '') {
   const loadingRef = sourceKey === '1' ? platformDeviceLoading : fanDeviceLoading
   const listRef = sourceKey === '1' ? platformDeviceList : userDeviceList
   const normalizedKeyword = String(keyword || '').trim()
-  const isNewSearch = normalizedKeyword !== fanDeviceKeywords[sourceKey]
-  if (isNewSearch) {
-    fanDeviceKeywords[sourceKey] = normalizedKeyword
-    fanDevicePages[sourceKey] = 1
-    fanDeviceHasMore[sourceKey] = true
-    listRef.value = []
-  } else if (!fanDeviceHasMore[sourceKey] && fanDevicePages[sourceKey] > 1) {
-    return
-  }
+  if (normalizedKeyword === fanDeviceKeywords[sourceKey] && listRef.value.length) return
+  fanDeviceKeywords[sourceKey] = normalizedKeyword
   loadingRef.value = true
   try {
     const response = await getwindPowerList({
       source: Number(sourceKey),
-      pageNo: fanDevicePages[sourceKey],
+      pageNo: 1,
       pageSize: 20,
       ...(normalizedKeyword ? { deviceModel: normalizedKeyword } : {})
     })
     const currentRequestId = sourceKey === '1' ? platformDeviceRequestId : fanDeviceRequestId
     if (requestId !== currentRequestId) return
     if (Number(response?.code) !== 200) throw new Error(response?.msg || '获取风机设备列表失败')
-    const rows = Array.isArray(response.data?.list) ? response.data.list : []
-    listRef.value = fanDevicePages[sourceKey] === 1 ? rows : [...listRef.value, ...rows]
-    fanDeviceHasMore[sourceKey] = listRef.value.length < Number(response.data?.total ?? listRef.value.length)
-    if (rows.length) fanDevicePages[sourceKey] += 1
+    listRef.value = Array.isArray(response.data?.list) ? response.data.list : []
   } catch (error) {
     console.error('获取风机设备列表失败:', error)
     ElMessage.error(error?.message || '获取风机设备列表失败，请稍后重试')
