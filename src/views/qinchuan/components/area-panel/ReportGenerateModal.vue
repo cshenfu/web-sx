@@ -581,12 +581,28 @@ function toggleRequestType(option) {
     ? selectedKeys.value.filter((key) => key !== option.key)
     : [...selectedKeys.value, option.key]
 
-  if (!selected) return
+  // 只有取消选择时才跳过匹配；新选中的类型需要立即匹配请示单位。
+  if (selected) {
+    console.log('[请示单位匹配] 类型已取消选择，跳过匹配：', option.key)
+    return
+  }
+  console.log('[请示单位匹配] 类型已选中，准备调用匹配函数：', {
+    requestTypeKey: option.key,
+    project: props.project,
+  })
   void fillRequestUnit(option)
 }
 
 async function fillRequestUnit(option, { force = false } = {}) {
-  if (!option?.key || (!force && String(requestUnits.value[option.key] || '').trim())) return
+  console.log('[请示单位匹配] fillRequestUnit 已进入：', {
+    requestTypeKey: option?.key,
+    force,
+    existingUnit: requestUnits.value[option?.key],
+  })
+  if (!option?.key || (!force && String(requestUnits.value[option.key] || '').trim())) {
+    console.log('[请示单位匹配] 跳过匹配：类型无效或已有请示单位', { requestTypeKey: option?.key })
+    return
+  }
   requestUnitLoading.value[option.key] = true
   try {
     const result = await resolveRequestAgency(props.project, option.key)
