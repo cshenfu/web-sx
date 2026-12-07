@@ -145,18 +145,17 @@
           <label class="form-label">倾向风机类型</label>
           <RadioOptionGroup v-model="form.fanTypeMode" :options="fanTypeModeOptions" name="fanTypeMode" @update:modelValue="handleFanTypeModeChange" />
           <div v-if="form.fanTypeMode === 'prefer'" class="fan-type-box">
-            <div class="fan-type-head"><span>机型来源</span><span>风机型号</span><span>额定功率</span><button type="button" class="icon-add" :disabled="fanTypeRows.length >= 5" @click="addFanTypeRow">+</button></div>
+            <div class="fan-type-head"><span>机型库来源</span><span>风机设备</span><button type="button" class="icon-add" :disabled="fanTypeRows.length >= 5" @click="addFanTypeRow">+</button></div>
             <div v-for="(row, index) in fanTypeRows" :key="row.id" class="fan-type-row">
-              <select v-model="row.source" class="table-input" @change="handleFanSourceChange(row)"><option value="1">平台机型库</option><option value="2">我的机型库</option></select>
-              <input v-if="row.source === '1'" v-model.trim="row.model" class="table-input" placeholder="请输入品牌/型号" />
-              <el-select v-else v-model="row.model" filterable clearable class="table-input fan-device-select" placeholder="搜索并选择机型" @change="handleUserFanChange(row)">
-                <el-option v-for="device in userDeviceList" :key="device.name" :label="`${device.name} | ${device.brand} | ${device.capacity}MW`" :value="device.name" />
+              <select v-model="row.source" class="table-input" @change="handleFanSourceChange(row)"><option value="1">平台库</option><option value="2">个人库</option></select>
+              <el-select v-model="row.model" filterable clearable class="table-input fan-device-select" :loading="row.source === '1' ? platformDeviceLoading : fanDeviceLoading" :placeholder="row.source === '1' ? '搜索并选择平台设备' : '搜索并选择个人设备'" @change="handleFanDeviceChange(row)">
+                <el-option v-for="device in getFanDeviceOptions(row.source)" :key="getFanDeviceKey(device, row.source)" :label="getFanDeviceLabel(device, row.source)" :value="getFanDeviceName(device, row.source)" />
               </el-select>
-              <input v-model="row.power" class="table-input" :disabled="row.source === '2'" placeholder="请输入功率" />
               <button v-if="fanTypeRows.length > 1" type="button" class="row-remove" @click="removeFanTypeRow(index)">×</button>
             </div>
-            <p v-if="fanDeviceLoading" class="form-tip">正在加载机型库…</p>
-            <p v-else-if="!userDeviceList.length && fanTypeRows.some(row => row.source === '2')" class="form-tip">我的机型库暂无可选机型</p>
+            <p v-if="platformDeviceLoading || fanDeviceLoading" class="form-tip">正在加载风机设备库…</p>
+            <p v-else-if="fanTypeRows.some(row => row.source === '1') && !platformDeviceList.length" class="form-tip">平台机型库暂无可选设备</p>
+            <p v-else-if="fanTypeRows.some(row => row.source === '2') && !userDeviceList.length" class="form-tip">个人机型库暂无可选设备</p>
           </div>
         </div>
 
@@ -271,7 +270,7 @@ import UploadBox from '@/views/qinchuan/components/shared/UploadBox.vue'
 import Upload from '@/components/steps/components/upload/Upload.vue'
 import JSZip from 'jszip'
 import * as XLSX from 'xlsx'
-import { checkAreaPointData, coverPoints, getDeviceSetting, getSimpleCapacityList } from '@/api/modules/wind/firstStep'
+import { checkAreaPointData, coverPoints, getDeviceSetting, getPlatformWindDeviceList } from '@/api/modules/wind/firstStep'
 import { formatKMLFileEvent } from '@/utils/formatKMLFile'
 import { useOssUpload } from '@/components/ossClient/index'
 import { PACKAGE_TYPE } from '@/views/qinchuan/js/Reportwizardmockdata'
@@ -429,9 +428,11 @@ if (savedFanRows.length) {
 }
 let nextFanTypeId = Math.max(2, ...fanTypeRows.map((row) => Number(row.id) + 1))
 const userDeviceList = ref([])
-const simpleCapacityList = ref([])
+const platformDeviceList = ref([])
 const fanDeviceLoading = ref(false)
+const platformDeviceLoading = ref(false)
 let fanDeviceRequestId = 0
+let platformDeviceRequestId = 0
 
 const storageOptions = [{ label: '自建', value: 1 }, { label: '租借', value: 2 }, { label: '不配置', value: 3 }]
 const capacityProportionOptions = [{ label: '10%', value: 10 }, { label: '15%', value: 15 }, { label: '20%', value: 20 }, { label: '30%', value: 30 }]
@@ -632,8 +633,7 @@ async function loadFanDeviceSettings(deviceNames = '') {
   const requestId = ++fanDeviceRequestId
   fanDeviceLoading.value = true
   try {
-    // 项目建议书在所有入口下都固定使用 TJ 约定的 itemType=3，
-    // 避免从项目报告列表进入时沿用集中式可研的 itemType=1。
+    // 建议书固定使用 itemType=3；一键可研沿用当前项目模式。
     const itemType = isProposalMode.value ? PACKAGE_TYPE.proposal : (Number(props.createProjectMode) || 1)
     const params = { itemType }
     if (deviceNames) params.deviceNames = deviceNames
@@ -648,52 +648,90 @@ async function loadFanDeviceSettings(deviceNames = '') {
     }
   } catch (error) {
     if (requestId !== fanDeviceRequestId) return
-    console.error('获取风机机型库失败:', error)
-    ElMessage.error('获取风机机型库失败，请稍后重试')
+    console.error('获取个人风机设备库失败:', error)
+    ElMessage.error('获取个人风机设备库失败，请稍后重试')
   } finally {
     if (requestId === fanDeviceRequestId) fanDeviceLoading.value = false
   }
 }
 
+// 数基平台库设备来自 /web/device/list/page，source=1；SX 继续走 publicService3。
+async function loadPlatformFanDevices() {
+  const requestId = ++platformDeviceRequestId
+  platformDeviceLoading.value = true
+  try {
+    const response = await getPlatformWindDeviceList({ source: 1, pageNo: 1, pageSize: 1000 })
+    if (requestId !== platformDeviceRequestId) return
+    if (Number(response?.code) === 200) {
+      platformDeviceList.value = parseArrayValue(response.data?.list ?? response.data)
+    } else {
+      platformDeviceList.value = []
+      throw new Error(response?.msg || '获取平台机型库失败')
+    }
+  } catch (error) {
+    if (requestId !== platformDeviceRequestId) return
+    console.error('获取平台风机设备库失败:', error)
+    ElMessage.error(error?.message || '获取平台风机设备库失败，请稍后重试')
+  } finally {
+    if (requestId === platformDeviceRequestId) platformDeviceLoading.value = false
+  }
+}
+
+function getFanDeviceOptions(source) {
+  return String(source) === '1' ? platformDeviceList.value : userDeviceList.value
+}
+function getFanDeviceName(device, source) {
+  return String(source) === '1'
+    ? String(device?.deviceModel ?? device?.name ?? '')
+    : String(device?.name ?? device?.deviceModel ?? '')
+}
+function getFanDeviceKey(device, source) {
+  return device?.id ?? device?.deviceCode ?? getFanDeviceName(device, source)
+}
+function getFanDevicePower(device, source) {
+  if (String(source) === '2') {
+    return device?.capacity ?? device?.deviceCapacity ?? ''
+  }
+  if (device?.deviceCapacity !== undefined && device?.deviceCapacity !== null) return device.deviceCapacity
+  if (device?.capacity !== undefined && device?.capacity !== null) return device.capacity
+  if (device?.ratedPower !== undefined && device?.ratedPower !== null) return Number(device.ratedPower) / 1000
+  return ''
+}
+function getFanDeviceLabel(device, source) {
+  const name = getFanDeviceName(device, source) || '未命名设备'
+  const brand = String(device?.manufacturer ?? device?.brand ?? '').trim()
+  const power = getFanDevicePower(device, source)
+  return [name, brand, power !== '' ? `${power}MW` : '功率未知'].filter(Boolean).join(' | ')
+}
+
 function refreshSelectedUserFanDevices() {
-  // 与 TJ fanClassify 一致：把当前已选择的“我的机型库”机型名称逗号拼接后传给 deviceNames，
-  // 多行选择时不能只传当前行，否则接口返回列表会丢掉其他行已选机型。
   const deviceNames = fanTypeRows
     .filter(row => String(row.source) === '2' && String(row.model || '').trim())
     .map(row => String(row.model).trim())
   return loadFanDeviceSettings(deviceNames.join(','))
 }
-async function loadSimpleCapacityList() {
-  try {
-    const response = await getSimpleCapacityList()
-    if (Number(response?.code) === 200) simpleCapacityList.value = parseArrayValue(response.data).map(Number).filter(Number.isFinite)
-  } catch (error) {
-    console.warn('获取平台支持的风机功率列表失败:', error)
-  }
-}
-
 async function handleFanTypeModeChange(value) {
   form.fanTypeMode = value
   form.preferHubHeight = ''
   if (value === 'prefer') {
-    await loadSimpleCapacityList()
+    await Promise.all([loadPlatformFanDevices(), refreshSelectedUserFanDevices()])
   } else {
     fanTypeRows.splice(0, fanTypeRows.length, { id: nextFanTypeId++, model: '', power: '', source: '1' })
   }
-  await refreshSelectedUserFanDevices()
 }
 
 function handleFanSourceChange(row) {
   row.model = ''
   row.power = ''
   form.preferHubHeight = ''
-  void refreshSelectedUserFanDevices()
+  if (String(row.source) === '2') void refreshSelectedUserFanDevices()
 }
-function handleUserFanChange(row) {
-  const device = userDeviceList.value.find(item => String(item.name) === String(row.model))
-  row.power = device?.capacity == null ? '' : String(device.capacity)
+function handleFanDeviceChange(row) {
+  const device = getFanDeviceOptions(row.source).find(item => getFanDeviceName(item, row.source) === String(row.model))
+  const power = getFanDevicePower(device, row.source)
+  row.power = power === '' || power === null || power === undefined ? '' : String(Number(power))
   form.preferHubHeight = ''
-  void refreshSelectedUserFanDevices()
+  if (String(row.source) === '2') void refreshSelectedUserFanDevices()
 }
 function addFanTypeRow() {
   if (fanTypeRows.length >= 5) return
@@ -1324,7 +1362,6 @@ function validateForm() {
     if (!rows.length) fail('fan', '请至少输入一组有效的风机类型信息')
     if (rows.some((row) => !row.model || !row.power || !Number.isFinite(Number(row.power)) || Number(row.power) <= 0)) fail('fan', '请完善风机类型和单机容量')
     if (rows.length > 5) fail('fan', '最多只能添加5组倾向风机类型')
-    if (rows.some((row) => Number(row.power) < 5 || !simpleCapacityList.value.includes(Number(row.power)))) fail('fan', '风机额定功率暂未收录，请调整额定功率或联系平台客服处理')
     const keys = rows.map((row) => `${row.model}|${row.power}`)
     if (new Set(keys).size !== keys.length) fail('fan', '风机类型信息中存在重复项')
   }
@@ -1500,7 +1537,6 @@ function extractSavedProjectId(response) {
 async function submitStep(isDraft) {
   submitError.value = ''
   if (anyUploadProcessing.value) { submitError.value = '文件仍在解析或上传中，请稍候再提交'; return }
-  if (form.fanTypeMode === 'prefer' && !simpleCapacityList.value.length) await loadSimpleCapacityList()
   if (form.fieldAreaSource === 'custom' && fieldInputMode.value === 'manual') await syncManualFieldPoints()
   if (!isDistributedMode.value && form.boosterLocationSource === 'custom' && boosterInputMode.value === 'manual') await syncManualBoosterPoints()
 
@@ -1568,7 +1604,9 @@ onMounted(() => {
     .filter((row) => String(row.source) === '2' && String(row.model || '').trim())
     .map((row) => String(row.model).trim())
   loadFanDeviceSettings(selectedUserFanNames.join(','))
-  if (form.fanTypeMode === 'prefer') loadSimpleCapacityList()
+  if (form.fanTypeMode === 'prefer') {
+    loadPlatformFanDevices()
+  }
   if (isProposalMode.value) {
     ensureProposalObsPath()
     loadProposalCompanyProfile()
@@ -1626,7 +1664,7 @@ onMounted(() => {
 .reference-empty, .auto-tip { color: #9ca3af; font-size: 12px; line-height: 1.6; }
 .advanced-block { animation: show-advanced 0.18s ease-out; }
 .fan-type-box { margin-top: 10px; padding: 8px; border: 1px solid #edf0f4; border-radius: 4px; background: #fafbfc; }
-.fan-type-head, .fan-type-row { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(70px, 0.8fr) minmax(62px, 0.7fr) 22px; align-items: center; gap: 6px; }
+.fan-type-head, .fan-type-row { display: grid; grid-template-columns: minmax(100px, 0.8fr) minmax(160px, 2fr) 22px; align-items: center; gap: 6px; }
 .fan-type-head { padding: 0 2px 6px; color: #9ca3af; font-size: 11px; }
 .fan-type-row + .fan-type-row { margin-top: 6px; }
 .table-input { box-sizing: border-box; width: 100%; height: 30px; padding: 0 6px; border: 1px solid #d7dce3; border-radius: 3px; outline: none; color: #374151; background: #fff; font-size: 11px; }

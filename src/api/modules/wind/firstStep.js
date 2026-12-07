@@ -16,6 +16,10 @@ export async function getSimpleCapacityList() {
 export async function getDeviceSetting(data) {
   return publicService.get('/web/device/setting', data);
 }
+// 数基平台机型库列表（source=1）；SX 使用陕西项目对应的 publicService3。
+export async function getPlatformWindDeviceList(data) {
+  return publicService.get('/web/device/list/page', data);
+}
 export async function coverPoints(data) {
   return publicService.post('/web/project/coverPoints', data);
 }
