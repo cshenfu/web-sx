@@ -31,7 +31,6 @@
 import { ref, computed, onMounted } from 'vue'
 import EditTable from '@/components/editTable/EditTable.vue'
 import {
-  saveUpdateProject,
   saveShanxiStep3,
   getThreeStepDynamicParam,
   getProposalStep3DefaultParam,
@@ -422,15 +421,12 @@ async function submitStep(isDraft) {
 
   try {
     const params = buildParams(isDraft)
-    // 项目建议书第三步走 sx_save；可研报告第三步走 save_update_project。
-    let response
-    if (props.reportType === 'PROJECT_PROPOSAL') {
-      response = await saveShanxiStep3(isDraft ? 0 : 1, params)
-    } else if (props.reportType === 'FEASIBILITY_STUDY') {
-      response = await saveUpdateProject(params)
-    } else {
+    // 陕西平台可研与项目建议书：第一步、第二步保存项目资料；
+    // 第三步统一通过 sx_save 保存投资参数，type=0 保存草稿，type=1 提交。
+    if (!['PROJECT_PROPOSAL', 'FEASIBILITY_STUDY'].includes(props.reportType)) {
       throw new Error(`第三步暂不支持当前报告类型：${props.reportType || '未传入'}`)
     }
+    const response = await saveShanxiStep3(isDraft ? 0 : 1, params)
     if (response?.code !== undefined && response.code !== 200) {
       throw new Error(response.msg || '项目保存失败')
     }
