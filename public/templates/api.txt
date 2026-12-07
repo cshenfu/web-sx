@@ -1,0 +1,2411 @@
+
+
+## 计算项目生成财务数据
+
+
+**接口地址**:`/admin-api/fin/finance-calculate/comprehensiveFinanceData/{id}`
+
+
+**请求方式**:`POST`
+
+
+**请求数据类型**:`application/json`
+
+
+**响应数据类型**:`*/*`
+
+
+**接口描述**:
+
+
+**请求参数**:
+
+
+**请求参数**:
+
+
+| 参数名称 | 参数说明 | 请求类型    | 是否必须 | 数据类型 | schema |
+| -------- | -------- | ----- | -------- | -------- | ------ |
+|id|id|path|true|integer(int64)||
+
+
+**响应状态**:
+
+
+| 状态码 | 说明 | schema |
+| -------- | -------- | ----- | 
+|200|OK|CommonResult«FinanceDataRespDTO»|
+|201|Created||
+|401|Unauthorized||
+|403|Forbidden||
+|404|Not Found||
+
+
+**响应参数**:
+
+
+| 参数名称 | 参数说明 | 类型 | schema |
+| -------- | -------- | ----- |----- | 
+|code||integer(int32)|integer(int32)|
+|data||FinanceDataRespDTO|FinanceDataRespDTO|
+|&emsp;&emsp;assetsAndLiabilitiesRespDTO|资产负债表|AssetsAndLiabilitiesRespDTO|AssetsAndLiabilitiesRespDTO|
+|&emsp;&emsp;&emsp;&emsp;accumulatedSurplusFund|累计盈余资金|number||
+|&emsp;&emsp;&emsp;&emsp;accumulatedSurplusFundList|累计盈余资金（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;accumulatedSurplusReserve|累计盈余公积金|number||
+|&emsp;&emsp;&emsp;&emsp;accumulatedSurplusReserveList|累计盈余公积金（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;accumulatedUndistributedProfits|累计未分配利润|number||
+|&emsp;&emsp;&emsp;&emsp;accumulatedUndistributedProfitsList|累计未分配利润（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;assetLiabilityRatio|资产负债率|number||
+|&emsp;&emsp;&emsp;&emsp;assetLiabilityRatioList|资产负债率（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;balanceSheetBalance|资产负债平衡|number||
+|&emsp;&emsp;&emsp;&emsp;balanceSheetBalanceList|资产负债平衡（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;capital|资本金|number||
+|&emsp;&emsp;&emsp;&emsp;capitalList|资本金（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;capitalReserve|资本公积|number||
+|&emsp;&emsp;&emsp;&emsp;capitalReserveList|资本公积（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;constructionInProgress|在建工程|number||
+|&emsp;&emsp;&emsp;&emsp;constructionInProgressList|在建工程（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;constructionInvestmentLoan|建设投资借款|number||
+|&emsp;&emsp;&emsp;&emsp;constructionInvestmentLoanList|建设投资借款（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;currentAssets|流动资产|number||
+|&emsp;&emsp;&emsp;&emsp;currentAssetsList|流动资产（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;currentYearShortTermLoan|本年短期借款|number||
+|&emsp;&emsp;&emsp;&emsp;currentYearShortTermLoanList|本年短期借款（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;deductibleVATAssets|可抵扣增值税形成资产|number||
+|&emsp;&emsp;&emsp;&emsp;deductibleVATAssetsList|可抵扣增值税形成资产（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;netFixedAssets|固定资产净值|number||
+|&emsp;&emsp;&emsp;&emsp;netFixedAssetsList|固定资产净值（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;netIntangibleAndOtherAssets|无形及其他资产净值|number||
+|&emsp;&emsp;&emsp;&emsp;netIntangibleAndOtherAssetsList|无形及其他资产净值（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;otherCurrentLiabilities|其他流动负债|number||
+|&emsp;&emsp;&emsp;&emsp;otherCurrentLiabilitiesList|其他流动负债（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalAssets|资产总额|number||
+|&emsp;&emsp;&emsp;&emsp;totalAssetsList|资产总额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalCurrentAssets|流动资产总额|number||
+|&emsp;&emsp;&emsp;&emsp;totalCurrentAssetsList|流动资产总额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalCurrentLiabilities|流动负债总额|number||
+|&emsp;&emsp;&emsp;&emsp;totalCurrentLiabilitiesList|流动负债总额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalEquity|所有者权益总额|number||
+|&emsp;&emsp;&emsp;&emsp;totalEquityList|所有者权益总额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalLiabilities|负债小计|number||
+|&emsp;&emsp;&emsp;&emsp;totalLiabilitiesAndEquity|负债及所有者权益总额|number||
+|&emsp;&emsp;&emsp;&emsp;totalLiabilitiesAndEquityList|负债及所有者权益总额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalLiabilitiesList|负债小计（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalLoan|流动资金借款|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanList|流动资金借款（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;equityCashFlowRespDTO|资本金现金流量表|EquityCashFlowRespDTO|EquityCashFlowRespDTO|
+|&emsp;&emsp;&emsp;&emsp;businessTaxOutflow|营业税金及附加现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;businessTaxOutflowList|营业税金及附加现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;capitalCashOutflow|项目资本金现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;capitalCashOutflowList|项目资本金现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;capitalIr|资本金内部收益率|number||
+|&emsp;&emsp;&emsp;&emsp;capitalIrList|资本金内部收益率（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;cashInflow|现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;cashInflowList|现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;cashOutflow|现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;cashOutflowList|现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;fixedAssetsResidualInflow|回收固定资产余值现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;fixedAssetsResidualInflowList|回收固定资产余值现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;incomeTaxOutflow|所得税现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;incomeTaxOutflowList|所得税现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;loanInterestPaymentOutflow|借款利息支付现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;loanInterestPaymentOutflowList|借款利息支付现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;loanPrincipalRepaymentOutflow|借款本金偿还现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;loanPrincipalRepaymentOutflowList|借款本金偿还现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;maintenanceInvestmentOutflow|维持运营投资现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;maintenanceInvestmentOutflowList|维持运营投资现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;netCashFlow|净现金流量|number||
+|&emsp;&emsp;&emsp;&emsp;netCashFlowList|净现金流量（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;npv|净现值|number||
+|&emsp;&emsp;&emsp;&emsp;npvList|净现值（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;operatingCostOutflow|经营成本现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;operatingCostOutflowList|经营成本现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;operatingRevenueInflow|营业收入现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;operatingRevenueInflowList|营业收入现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;subsidyIncomeInflow|补贴收入现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;subsidyIncomeInflowList|补贴收入现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalRecoveryInflow|回收流动资金现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalRecoveryInflowList|回收流动资金现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;financialPlanCashFlowRespDTO|财务计划现金流量表|FinancialPlanCashFlowRespDTO|FinancialPlanCashFlowRespDTO|
+|&emsp;&emsp;&emsp;&emsp;accumulatedSurplusFund|累计盈余资金|number||
+|&emsp;&emsp;&emsp;&emsp;accumulatedSurplusFundList|累计盈余资金（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;bondFinancingCash|债券筹资现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;bondFinancingCashList|债券筹资现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;businessTaxCash|营业税金及附加现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;businessTaxCashList|营业税金及附加现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;capitalInvestmentCash|项目资本金投入现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;capitalInvestmentCashList|项目资本金投入现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;constructionInvestmentCash|建设投资现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;constructionInvestmentCashList|建设投资现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;constructionLoanCash|建设投资借款现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;constructionLoanCashList|建设投资借款现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;debtRepaymentCash|偿还债务本金现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;debtRepaymentCashList|偿还债务本金现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;dividendPaymentCash|应付利润（股利分配）现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;dividendPaymentCashList|应付利润（股利分配）现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;financingActivitiesNetCashFlow|筹资活动净现金流量|number||
+|&emsp;&emsp;&emsp;&emsp;financingActivitiesNetCashFlowList|筹资活动净现金流量（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;financingCashInflow|筹资活动现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;financingCashInflowList|筹资活动现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;financingCashOutflow|筹资活动现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;financingCashOutflowList|筹资活动现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;incomeTaxCash|所得税现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;incomeTaxCashList|所得税现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;inputVATCash|增值税进项税额现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;inputVATCashList|增值税进项税额现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;interestPaymentCash|利息支出现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;interestPaymentCashList|利息支出现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;investingActivitiesNetCashFlow|投资活动净现金流量|number||
+|&emsp;&emsp;&emsp;&emsp;investingActivitiesNetCashFlowList|投资活动净现金流量（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;investingCashInflow|投资活动现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;investingCashInflowList|投资活动现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;investingCashOutflow|投资活动现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;investingCashOutflowList|投资活动现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;longTermLoanInterestCash|长期借款利息现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;longTermLoanInterestCashList|长期借款利息现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;longTermLoanRepaymentCash|偿还长期借款本金现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;longTermLoanRepaymentCashList|偿还长期借款本金现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;maintenanceInvestmentCash|维持运营投资现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;maintenanceInvestmentCashList|维持运营投资现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;netCashFlow|净现金流量|number||
+|&emsp;&emsp;&emsp;&emsp;netCashFlowList|净现金流量（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;operatingActivitiesNetCashFlow|经营活动净现金流量|number||
+|&emsp;&emsp;&emsp;&emsp;operatingActivitiesNetCashFlowList|经营活动净现金流量（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;operatingCashInflow|经营活动现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;operatingCashInflowList|经营活动现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;operatingCashOutflow|经营活动现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;operatingCashOutflowList|经营活动现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;operatingCostCash|经营成本现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;operatingCostCashList|经营成本现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;operatingRevenueCash|营业收入现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;operatingRevenueCashList|营业收入现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;otherFinancingCashInflow|其他筹资活动现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;otherFinancingCashInflowList|其他筹资活动现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;otherFinancingCashOutflow|其他筹资活动现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;otherFinancingCashOutflowList|其他筹资活动现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;otherInvestingCashOutflow|其他投资活动现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;otherInvestingCashOutflowList|其他投资活动现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;otherOperatingCashInflow|其他经营活动现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;otherOperatingCashInflowList|其他经营活动现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;otherOperatingCashOutflow|其他经营活动现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;otherOperatingCashOutflowList|其他经营活动现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;outputVATCash|增值税销项税额现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;outputVATCashList|增值税销项税额现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;shortTermLoanCash|短期借款现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;shortTermLoanCashList|短期借款现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;shortTermLoanInterestCash|短期借款利息现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;shortTermLoanInterestCashList|短期借款利息现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;shortTermLoanRepaymentCash|偿还短期借款本金现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;shortTermLoanRepaymentCashList|偿还短期借款本金现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;subsidyIncomeCash|补贴收入现金流入（不含增值税优惠）|number||
+|&emsp;&emsp;&emsp;&emsp;subsidyIncomeCashList|补贴收入现金流入（不含增值税优惠）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;vatPaymentCash|增值税现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;vatPaymentCashList|增值税现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalCash|流动资金现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalCashList|流动资金现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanCash|流动资金借款现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanCashList|流动资金借款现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanInterestCash|流动资金借款利息现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanInterestCashList|流动资金借款利息现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalRepaymentCash|偿还流动资金本金现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalRepaymentCashList|偿还流动资金本金现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;financialSummaryRespDTO|财务汇总表|FinancialSummaryRespDTO|FinancialSummaryRespDTO|
+|&emsp;&emsp;&emsp;&emsp;assetLiabilityRatio|资产负债率|number||
+|&emsp;&emsp;&emsp;&emsp;averageAnnualElectricitySales|年均上网电量|number||
+|&emsp;&emsp;&emsp;&emsp;averageElectricityPriceWithVAT|经营期平均电价（含增值税）|number||
+|&emsp;&emsp;&emsp;&emsp;averageElectricityPriceWithoutVAT|经营期平均电价（不含增值税）|number||
+|&emsp;&emsp;&emsp;&emsp;breakevenAnnualOutput|盈亏平衡点（年产量）|number||
+|&emsp;&emsp;&emsp;&emsp;breakevenCapacityUtilization|盈亏平衡点（生产能力利用率）|number||
+|&emsp;&emsp;&emsp;&emsp;constructionPeriodInterest|建设期利息|number||
+|&emsp;&emsp;&emsp;&emsp;equityIrr|资本金内部收益率|number||
+|&emsp;&emsp;&emsp;&emsp;equityNpv|资本金财务净现值|number||
+|&emsp;&emsp;&emsp;&emsp;eva|经济增加值（EVA）（全周期平均）|number||
+|&emsp;&emsp;&emsp;&emsp;installedCapacity|装机容量|number||
+|&emsp;&emsp;&emsp;&emsp;irrAfterTax|全部投资内部收益率（所得税后）|number||
+|&emsp;&emsp;&emsp;&emsp;irrBeforeTax|全部投资内部收益率（所得税前）|number||
+|&emsp;&emsp;&emsp;&emsp;npvAfterTax|全部投资财务净现值（所得税后）|number||
+|&emsp;&emsp;&emsp;&emsp;npvBeforeTax|全部投资财务净现值（所得税前）|number||
+|&emsp;&emsp;&emsp;&emsp;paybackPeriodAfterTax|投资回收期（所得税后）|number||
+|&emsp;&emsp;&emsp;&emsp;paybackPeriodBeforeTax|投资回收期（所得税前）|number||
+|&emsp;&emsp;&emsp;&emsp;profitTaxRatio|投资利税率|number||
+|&emsp;&emsp;&emsp;&emsp;roe|项目资本金净利润率（ROE）|number||
+|&emsp;&emsp;&emsp;&emsp;roi|总投资收益率（ROI）|number||
+|&emsp;&emsp;&emsp;&emsp;totalCost|总成本费用|number||
+|&emsp;&emsp;&emsp;&emsp;totalInvestment|总投资|number||
+|&emsp;&emsp;&emsp;&emsp;totalPowerGenerationProfit|发电利润总额|number||
+|&emsp;&emsp;&emsp;&emsp;totalSalesRevenueWithoutVAT|销售收入总额（不含增值税）|number||
+|&emsp;&emsp;&emsp;&emsp;totalSalesTaxAndSurcharge|销售税金附加总额|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapital|流动资金|number||
+|&emsp;&emsp;investmentCashFlowRespDTO|投资现金流量表|InvestmentCashFlowRespDTO|InvestmentCashFlowRespDTO|
+|&emsp;&emsp;&emsp;&emsp;adjustedIncomeTax|调整所得税|number||
+|&emsp;&emsp;&emsp;&emsp;adjustedIncomeTaxList|调整所得税（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;afterTaxIRR|投资内部收益率（所得税后）|number||
+|&emsp;&emsp;&emsp;&emsp;afterTaxIRRList|投资内部收益率（所得税后）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;afterTaxNPV|所得税后净现值|number||
+|&emsp;&emsp;&emsp;&emsp;afterTaxNPVList|所得税后净现值（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;afterTaxNetCashFlow|所得税后净现金流量|number||
+|&emsp;&emsp;&emsp;&emsp;afterTaxNetCashFlowList|所得税后净现金流量（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;afterTaxPaybackPeriod|投资回收期（所得税后）|number||
+|&emsp;&emsp;&emsp;&emsp;afterTaxPaybackPeriodList|投资回收期（所得税后）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;businessTaxOutflow|营业税金及附加现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;businessTaxOutflowList|营业税金及附加现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;cashInflow|现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;cashInflowList|现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;cashOutflow|现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;cashOutflowList|现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;constructionInvestmentOutflow|建设投资现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;constructionInvestmentOutflowList|建设投资现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;cumulativeAfterTaxNetCashFlow|累计所得税后净现金流量|number||
+|&emsp;&emsp;&emsp;&emsp;cumulativeAfterTaxNetCashFlowList|累计所得税后净现金流量（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;cumulativePreTaxNetCashFlow|累计所得税前净现金流量|number||
+|&emsp;&emsp;&emsp;&emsp;cumulativePreTaxNetCashFlowList|累计所得税前净现金流量（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;fixedAssetsResidualInflow|回收固定资产余值现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;fixedAssetsResidualInflowList|回收固定资产余值现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;maintenanceInvestmentOutflow|维持运营投资现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;maintenanceInvestmentOutflowList|维持运营投资现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;operatingCostOutflow|经营成本现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;operatingCostOutflowList|经营成本现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;operatingRevenueInflow|营业收入现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;operatingRevenueInflowList|营业收入现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;preTaxIRR|投资内部收益率（所得税前）|number||
+|&emsp;&emsp;&emsp;&emsp;preTaxIRRList|投资内部收益率（所得税前）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;preTaxNPV|所得税前净现值|number||
+|&emsp;&emsp;&emsp;&emsp;preTaxNPVList|所得税前净现值（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;preTaxNetCashFlow|所得税前净现金流量|number||
+|&emsp;&emsp;&emsp;&emsp;preTaxNetCashFlowList|所得税前净现金流量（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;preTaxPaybackPeriod|投资回收期（所得税前）|number||
+|&emsp;&emsp;&emsp;&emsp;preTaxPaybackPeriodList|投资回收期（所得税前）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;subsidyIncomeInflow|补贴收入现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;subsidyIncomeInflowList|补贴收入现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalOutflow|流动资金现金流出|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalOutflowList|流动资金现金流出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalRecoveryInflow|回收流动资金现金流入|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalRecoveryInflowList|回收流动资金现金流入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;loanRepaymentRespDTO|还本付息表|LoanRepaymentAndInterestPaymentRespDTO|LoanRepaymentAndInterestPaymentRespDTO|
+|&emsp;&emsp;&emsp;&emsp;beginningLoanBalanceFlow|流动-期初借款余额|number||
+|&emsp;&emsp;&emsp;&emsp;beginningLoanBalanceFlowList|流动-期初借款余额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;beginningLoanBalanceLong|长期-期初借款余额|number||
+|&emsp;&emsp;&emsp;&emsp;beginningLoanBalanceLongList|长期-期初借款余额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;beginningLoanBalanceShort|短期-期初借款余额|number||
+|&emsp;&emsp;&emsp;&emsp;beginningLoanBalanceShortList|短期-期初借款余额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;currentInterestPaymentFlow|流动-当期付息|number||
+|&emsp;&emsp;&emsp;&emsp;currentInterestPaymentFlowList|流动-当期付息（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;currentInterestPaymentLong|长期-当期付息|number||
+|&emsp;&emsp;&emsp;&emsp;currentInterestPaymentLongList|长期-当期付息（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;currentInterestPaymentShort|短期-当期付息|number||
+|&emsp;&emsp;&emsp;&emsp;currentInterestPaymentShortList|短期-当期付息（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;currentPrincipalAndInterestPaymentFlow|流动-当期还本付息|number||
+|&emsp;&emsp;&emsp;&emsp;currentPrincipalAndInterestPaymentFlowList|流动-当期还本付息（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;currentPrincipalAndInterestPaymentLong|长期-当期还本付息|number||
+|&emsp;&emsp;&emsp;&emsp;currentPrincipalAndInterestPaymentLongList|长期-当期还本付息（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;currentPrincipalAndInterestPaymentShort|短期-当期还本付息|number||
+|&emsp;&emsp;&emsp;&emsp;currentPrincipalAndInterestPaymentShortList|短期-当期还本付息（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;currentPrincipalRepaymentFlow|流动-当期还本|number||
+|&emsp;&emsp;&emsp;&emsp;currentPrincipalRepaymentFlowList|流动-当期还本（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;currentPrincipalRepaymentLong|长期-当期还本|number||
+|&emsp;&emsp;&emsp;&emsp;currentPrincipalRepaymentLongList|长期-当期还本（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;currentPrincipalRepaymentShort|短期-当期还本|number||
+|&emsp;&emsp;&emsp;&emsp;currentPrincipalRepaymentShortList|短期-当期还本（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;endingLoanBalanceFlow|流动-期末借款余额|number||
+|&emsp;&emsp;&emsp;&emsp;endingLoanBalanceFlowList|流动-期末借款余额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;endingLoanBalanceLong|长期-期末借款余额|number||
+|&emsp;&emsp;&emsp;&emsp;endingLoanBalanceLongList|长期-期末借款余额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;endingLoanBalanceShort|短期-期末借款余额|number||
+|&emsp;&emsp;&emsp;&emsp;endingLoanBalanceShortList|短期-期末借款余额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;longTermLoan|长期借款（项目建设贷款）|number||
+|&emsp;&emsp;&emsp;&emsp;longTermLoanList|长期借款（项目建设贷款）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;shortTermLoan|短期借款|number||
+|&emsp;&emsp;&emsp;&emsp;shortTermLoanList|短期借款（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalInterestRepayment|当期偿还利息合计|number||
+|&emsp;&emsp;&emsp;&emsp;totalInterestRepaymentList|当期偿还利息合计（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalPrincipalRepayment|当期偿还本金合计|number||
+|&emsp;&emsp;&emsp;&emsp;totalPrincipalRepaymentList|当期偿还本金合计（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalLoan|流动资金借款|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanList|流动资金借款（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;mainParametersRespDTO|主要计算参数表|MainParametersRespDTO|MainParametersRespDTO|
+|&emsp;&emsp;&emsp;&emsp;actualInstalledCapacity|实际装机容量（必填）|number||
+|&emsp;&emsp;&emsp;&emsp;amortizationCostList|摊销费（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;benchmarkInternalRateOfReturn|投资基准内部收益率|number||
+|&emsp;&emsp;&emsp;&emsp;benefitsAndInsuranceList|福利社保等（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;benefitsAndInsuranceRateList|福利社保比例（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;businessTaxAndSurcharges|营业税金及附加|number||
+|&emsp;&emsp;&emsp;&emsp;capitalBenchmarkInternalRateOfReturn|资本金基准内部收益率|number||
+|&emsp;&emsp;&emsp;&emsp;connectedPowerList|年均上网电量（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;constructionInstallationCost|建筑安装费用|number||
+|&emsp;&emsp;&emsp;&emsp;constructionInstallationCostRatio|建安费占总投资比例|number||
+|&emsp;&emsp;&emsp;&emsp;constructionInterest|建设期利息|number||
+|&emsp;&emsp;&emsp;&emsp;constructionPeriod|建设期 默认12。可输入12、24、36、48等|integer||
+|&emsp;&emsp;&emsp;&emsp;constructionPeriodInterest|建设期利息|number||
+|&emsp;&emsp;&emsp;&emsp;constructionVATRate|建安增值税率（销项税率）|number||
+|&emsp;&emsp;&emsp;&emsp;corporateIncomeTaxRate|企业所得税率 默认25|number||
+|&emsp;&emsp;&emsp;&emsp;corporateIncomeTaxRateList|企业所得税率（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;costOfCapitalList|资本成本率（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;deductibleTax|可抵扣税款|number||
+|&emsp;&emsp;&emsp;&emsp;depreciationList|折旧（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;depreciationPeriod|折旧期|integer||
+|&emsp;&emsp;&emsp;&emsp;electricityPriceList|上网电价（含税）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;equipmentCostRatio|设备费占总投资比例|number||
+|&emsp;&emsp;&emsp;&emsp;equipmentPurchaseCost|设备购置费|number||
+|&emsp;&emsp;&emsp;&emsp;equipmentVATRate|设备增值税率（销项税率）|number||
+|&emsp;&emsp;&emsp;&emsp;equityRatio|自有资金比例|number||
+|&emsp;&emsp;&emsp;&emsp;fixedAssetOriginalValue|固定资产原值|number||
+|&emsp;&emsp;&emsp;&emsp;governmentInterestSubsidyYears|政府贴息年限|integer||
+|&emsp;&emsp;&emsp;&emsp;immediateRefundDuration|持续年限|integer||
+|&emsp;&emsp;&emsp;&emsp;immediateRefundRatio|即征即返比例|number||
+|&emsp;&emsp;&emsp;&emsp;insuranceCostBaseList|取费基数（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;insuranceCostList|保险费（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;insuranceRateList|保险费率（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;interestExpenseList|利息支出|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;interestSubsidyRatio|贴息比例|number||
+|&emsp;&emsp;&emsp;&emsp;landRentalFeeList|租地费（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;loanPrincipal|其中：贷款本金|number||
+|&emsp;&emsp;&emsp;&emsp;loanRepaymentPeriod|还贷期 默认15。最大值不超过运营期限|integer||
+|&emsp;&emsp;&emsp;&emsp;longTermLoanRateList|长期贷款利率（按年，与还贷期有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;maintenanceCostBaseList|取费基数（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;maintenanceCostList|维修费（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;maintenanceCostUnitList|单元维修费（按年 与运营期限有关） |array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;maintenanceRateList|维修费率（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;materialCostList|材料费（按年 与运营期限有关） |array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;materialCostUnitList|单元材料费（按年 与运营期限有关） |array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;operationPeriod|运营期限（风电默认20年、光伏默认25年）|integer||
+|&emsp;&emsp;&emsp;&emsp;operationRateList|投运率（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;otherAnnualExpensesList|其他逐年支出（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;otherExpenditureDtoList|其他支出|array|其他支出|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;otherExpenditure|其他支出 默认0|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;otherExpenditureList|其他支出（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;otherExpenditureName|其他支出名称|string||
+|&emsp;&emsp;&emsp;&emsp;otherExpensesList|其他费用（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;otherExpensesUnitList|单元其他费用（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;projectCapital|项目建设资本金|number||
+|&emsp;&emsp;&emsp;&emsp;projectDynamicInvestment|工程动态投资|number||
+|&emsp;&emsp;&emsp;&emsp;projectLoan|项目建设贷款|number||
+|&emsp;&emsp;&emsp;&emsp;projectStaticInvestment|其中：工程静态投资|number||
+|&emsp;&emsp;&emsp;&emsp;residualValueRate|残值率|number||
+|&emsp;&emsp;&emsp;&emsp;salaryAndBenefitsList|工资和福利|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;salaryList|工资（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;staffNumberList|定员（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalInvestment|总投资|number||
+|&emsp;&emsp;&emsp;&emsp;unitCostDynamic|单位造价（动态）|number||
+|&emsp;&emsp;&emsp;&emsp;unitCostStatic|单位造价（静态）|number||
+|&emsp;&emsp;&emsp;&emsp;unitCostTotalInvestment|单位造价（总投资）|number||
+|&emsp;&emsp;&emsp;&emsp;utilizationHoursList|年均利用小时（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalEquity|流动资金资本金|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalFeeStandard|流动资金取费标准|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalLoan|流动资金|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanRateList|流动资金贷款利率（按年，与还贷期有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanRatio|流动资金贷款|number||
+|&emsp;&emsp;&emsp;&emsp;workingCapitalRatio|流动资金比例|number||
+|&emsp;&emsp;profitAndTaxRespDTO|利税表|ProfitAndTaxRespDTO|ProfitAndTaxRespDTO|
+|&emsp;&emsp;&emsp;&emsp;actualPaidVAT|实缴增值税|number||
+|&emsp;&emsp;&emsp;&emsp;actualPaidVATList|实缴增值税（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;businessTaxAndSurcharge|营业税金及附加|number||
+|&emsp;&emsp;&emsp;&emsp;businessTaxAndSurchargeList|营业税金及附加（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;deductibleInputVAT|可抵扣的进项税|number||
+|&emsp;&emsp;&emsp;&emsp;deductibleInputVATList|可抵扣的进项税（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;enterpriseIncomeTax|企业所得税|number||
+|&emsp;&emsp;&emsp;&emsp;enterpriseIncomeTaxList|企业所得税（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;governmentInterestSubsidy|政府贴息|number||
+|&emsp;&emsp;&emsp;&emsp;governmentInterestSubsidyList|政府贴息（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;investmentProfitTaxRate|投资利税率|number||
+|&emsp;&emsp;&emsp;&emsp;investmentProfitTaxRateList|投资利税率（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;outputVAT|销项税|number||
+|&emsp;&emsp;&emsp;&emsp;outputVATList|销项税（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;payableVAT|应缴增值税|number||
+|&emsp;&emsp;&emsp;&emsp;payableVATList|应缴增值税（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;taxableSubsidyIncome|补贴收入（应税）|number||
+|&emsp;&emsp;&emsp;&emsp;taxableSubsidyIncomeList|补贴收入（应税）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalProfit|利润总额|number||
+|&emsp;&emsp;&emsp;&emsp;totalProfitAndTax|利税总额|number||
+|&emsp;&emsp;&emsp;&emsp;totalProfitAndTaxList|利税总额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalProfitList|利润总额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalSubsidyIncome|补贴收入（全部）|number||
+|&emsp;&emsp;&emsp;&emsp;totalSubsidyIncomeList|补贴收入（全部）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;vatPreference|增值税优惠|number||
+|&emsp;&emsp;&emsp;&emsp;vatPreferenceList|增值税优惠（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;profitRespDTO|利润表|ProfitRespDTO|ProfitRespDTO|
+|&emsp;&emsp;&emsp;&emsp;breakevenAnnualOutput|盈亏平衡点（年产量）|number||
+|&emsp;&emsp;&emsp;&emsp;breakevenAnnualOutputList|盈亏平衡点（年产量）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;breakevenCapacityUtilization|盈亏平衡点（生产能力利用率）|number||
+|&emsp;&emsp;&emsp;&emsp;breakevenCapacityUtilizationList|盈亏平衡点（生产能力利用率）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;businessTaxAndSurcharge|营业税金及附加|number||
+|&emsp;&emsp;&emsp;&emsp;businessTaxAndSurchargeList|营业税金及附加（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;distributableProfit|可供投资者分配利润|number||
+|&emsp;&emsp;&emsp;&emsp;distributableProfitList|可供投资者分配利润（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;ebit|息税前利润|number||
+|&emsp;&emsp;&emsp;&emsp;ebitList|息税前利润（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;ebitda|息税折旧摊销前利润|number||
+|&emsp;&emsp;&emsp;&emsp;ebitdaList|息税折旧摊销前利润（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;electricityPriceWithVAT|电价（含增值税）|number||
+|&emsp;&emsp;&emsp;&emsp;electricityPriceWithVATList|电价（含增值税）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;electricityPriceWithoutVAT|电价（不含增值税）|number||
+|&emsp;&emsp;&emsp;&emsp;electricityPriceWithoutVATList|电价（不含增值税）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;electricitySales|上网电量|number||
+|&emsp;&emsp;&emsp;&emsp;electricitySalesList|上网电量（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;incomeTax|所得税|number||
+|&emsp;&emsp;&emsp;&emsp;incomeTaxList|所得税（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;netProfit|净利润|number||
+|&emsp;&emsp;&emsp;&emsp;netProfitList|净利润（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;nopat|税后净营业利润|number||
+|&emsp;&emsp;&emsp;&emsp;nopatList|税后净营业利润（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;operatingRevenue|营业收入|number||
+|&emsp;&emsp;&emsp;&emsp;operatingRevenueList|营业收入（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;payableProfit|应付利润|number||
+|&emsp;&emsp;&emsp;&emsp;payableProfitList|应付利润（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;priorYearLossCoverage|弥补以前年度亏损|number||
+|&emsp;&emsp;&emsp;&emsp;priorYearLossCoverageList|弥补以前年度亏损（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;retainedEarnings|未分配利润|number||
+|&emsp;&emsp;&emsp;&emsp;retainedEarningsList|未分配利润（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;statutorySurplusReserve|提取法定盈余公积金|number||
+|&emsp;&emsp;&emsp;&emsp;statutorySurplusReserveList|提取法定盈余公积金（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;taxFreeSubsidyIncome|补贴收入（免税）|number||
+|&emsp;&emsp;&emsp;&emsp;taxFreeSubsidyIncomeList|补贴收入（免税）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;taxRate|税率|number||
+|&emsp;&emsp;&emsp;&emsp;taxRateList|税率（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;taxableIncome|应纳税所得额|number||
+|&emsp;&emsp;&emsp;&emsp;taxableIncomeList|应纳税所得额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;taxableSubsidyIncome|补贴收入（应税）|number||
+|&emsp;&emsp;&emsp;&emsp;taxableSubsidyIncomeList|补贴收入（应税）（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalCost|总成本费用|number||
+|&emsp;&emsp;&emsp;&emsp;totalCostList|总成本费用（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalProfit|利润总额|number||
+|&emsp;&emsp;&emsp;&emsp;totalProfitList|利润总额（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;sensitivityAnalysisRespDTO|敏感性分析表|SensitivityAnalysisRespDTO|SensitivityAnalysisRespDTO|
+|&emsp;&emsp;&emsp;&emsp;sensitivityItemList||array|SensitivityItemRespDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;adjustedValue||number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;capitalIrr||number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;changeRate||number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;irrAfterTax||number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;irrBeforeTax||number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;sensitivityType||integer||
+|&emsp;&emsp;totalCostRespDTO|总成本费用表|TotalCostRespDTO|TotalCostRespDTO|
+|&emsp;&emsp;&emsp;&emsp;amortizationFee|摊销费|number||
+|&emsp;&emsp;&emsp;&emsp;amortizationFeeList|摊销费（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;depreciation|折旧|number||
+|&emsp;&emsp;&emsp;&emsp;depreciationList|折旧（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;fixedCost|固定成本|number||
+|&emsp;&emsp;&emsp;&emsp;fixedCostList|固定成本（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;insuranceFee|保险费|number||
+|&emsp;&emsp;&emsp;&emsp;insuranceFeeList|保险费（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;interestExpense|利息支出|number||
+|&emsp;&emsp;&emsp;&emsp;interestExpenseList|利息支出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;landLeaseFee|租地费|number||
+|&emsp;&emsp;&emsp;&emsp;landLeaseFeeList|租地费（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;maintenanceFee|维修费|number||
+|&emsp;&emsp;&emsp;&emsp;maintenanceFeeList|维修费（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;materialCost|材料费|number||
+|&emsp;&emsp;&emsp;&emsp;materialCostList|材料费（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;operatingCost|经营成本|number||
+|&emsp;&emsp;&emsp;&emsp;operatingCostList|经营成本（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;otherAnnualExpenses|其他逐年支出|number||
+|&emsp;&emsp;&emsp;&emsp;otherAnnualExpensesList|其他逐年支出（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;otherExpenditureDtoList|其他支出|array|其他支出|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;otherExpenditure|其他支出 默认0|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;otherExpenditureList|其他支出（按年 与运营期限有关）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;otherExpenditureName|其他支出名称|string||
+|&emsp;&emsp;&emsp;&emsp;otherExpenses|其他费用|number||
+|&emsp;&emsp;&emsp;&emsp;otherExpensesList|其他费用（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;totalCost|总成本费用|number||
+|&emsp;&emsp;&emsp;&emsp;totalCostList|总成本费用（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;variableCost|可变成本|number||
+|&emsp;&emsp;&emsp;&emsp;variableCostList|可变成本（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|&emsp;&emsp;&emsp;&emsp;wagesAndBenefits|工资和福利|number||
+|&emsp;&emsp;&emsp;&emsp;wagesAndBenefitsList|工资和福利（按年）|array|年度数据 ReqDTO|
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
+|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
+|msg||string||
+
+
+**响应示例**:
+```javascript
+{
+	"code": 0,
+	"data": {
+		"assetsAndLiabilitiesRespDTO": {
+			"accumulatedSurplusFund": 0,
+			"accumulatedSurplusFundList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"accumulatedSurplusReserve": 0,
+			"accumulatedSurplusReserveList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"accumulatedUndistributedProfits": 0,
+			"accumulatedUndistributedProfitsList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"assetLiabilityRatio": 0,
+			"assetLiabilityRatioList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"balanceSheetBalance": 0,
+			"balanceSheetBalanceList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"capital": 0,
+			"capitalList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"capitalReserve": 0,
+			"capitalReserveList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"constructionInProgress": 0,
+			"constructionInProgressList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"constructionInvestmentLoan": 0,
+			"constructionInvestmentLoanList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"currentAssets": 0,
+			"currentAssetsList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"currentYearShortTermLoan": 0,
+			"currentYearShortTermLoanList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"deductibleVATAssets": 0,
+			"deductibleVATAssetsList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"netFixedAssets": 0,
+			"netFixedAssetsList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"netIntangibleAndOtherAssets": 0,
+			"netIntangibleAndOtherAssetsList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"otherCurrentLiabilities": 0,
+			"otherCurrentLiabilitiesList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalAssets": 0,
+			"totalAssetsList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalCurrentAssets": 0,
+			"totalCurrentAssetsList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalCurrentLiabilities": 0,
+			"totalCurrentLiabilitiesList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalEquity": 0,
+			"totalEquityList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalLiabilities": 0,
+			"totalLiabilitiesAndEquity": 0,
+			"totalLiabilitiesAndEquityList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalLiabilitiesList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"workingCapitalLoan": 0,
+			"workingCapitalLoanList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			]
+		},
+		"equityCashFlowRespDTO": {
+			"businessTaxOutflow": 0,
+			"businessTaxOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"capitalCashOutflow": 0,
+			"capitalCashOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"capitalIr": 0,
+			"capitalIrList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"cashInflow": 0,
+			"cashInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"cashOutflow": 0,
+			"cashOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"fixedAssetsResidualInflow": 0,
+			"fixedAssetsResidualInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"incomeTaxOutflow": 0,
+			"incomeTaxOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"loanInterestPaymentOutflow": 0,
+			"loanInterestPaymentOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"loanPrincipalRepaymentOutflow": 0,
+			"loanPrincipalRepaymentOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"maintenanceInvestmentOutflow": 0,
+			"maintenanceInvestmentOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"netCashFlow": 0,
+			"netCashFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"npv": 0,
+			"npvList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"operatingCostOutflow": 0,
+			"operatingCostOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"operatingRevenueInflow": 0,
+			"operatingRevenueInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"subsidyIncomeInflow": 0,
+			"subsidyIncomeInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"workingCapitalRecoveryInflow": 0,
+			"workingCapitalRecoveryInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			]
+		},
+		"financialPlanCashFlowRespDTO": {
+			"accumulatedSurplusFund": 0,
+			"accumulatedSurplusFundList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"bondFinancingCash": 0,
+			"bondFinancingCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"businessTaxCash": 0,
+			"businessTaxCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"capitalInvestmentCash": 0,
+			"capitalInvestmentCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"constructionInvestmentCash": 0,
+			"constructionInvestmentCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"constructionLoanCash": 0,
+			"constructionLoanCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"debtRepaymentCash": 0,
+			"debtRepaymentCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"dividendPaymentCash": 0,
+			"dividendPaymentCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"financingActivitiesNetCashFlow": 0,
+			"financingActivitiesNetCashFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"financingCashInflow": 0,
+			"financingCashInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"financingCashOutflow": 0,
+			"financingCashOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"incomeTaxCash": 0,
+			"incomeTaxCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"inputVATCash": 0,
+			"inputVATCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"interestPaymentCash": 0,
+			"interestPaymentCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"investingActivitiesNetCashFlow": 0,
+			"investingActivitiesNetCashFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"investingCashInflow": 0,
+			"investingCashInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"investingCashOutflow": 0,
+			"investingCashOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"longTermLoanInterestCash": 0,
+			"longTermLoanInterestCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"longTermLoanRepaymentCash": 0,
+			"longTermLoanRepaymentCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"maintenanceInvestmentCash": 0,
+			"maintenanceInvestmentCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"netCashFlow": 0,
+			"netCashFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"operatingActivitiesNetCashFlow": 0,
+			"operatingActivitiesNetCashFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"operatingCashInflow": 0,
+			"operatingCashInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"operatingCashOutflow": 0,
+			"operatingCashOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"operatingCostCash": 0,
+			"operatingCostCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"operatingRevenueCash": 0,
+			"operatingRevenueCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"otherFinancingCashInflow": 0,
+			"otherFinancingCashInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"otherFinancingCashOutflow": 0,
+			"otherFinancingCashOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"otherInvestingCashOutflow": 0,
+			"otherInvestingCashOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"otherOperatingCashInflow": 0,
+			"otherOperatingCashInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"otherOperatingCashOutflow": 0,
+			"otherOperatingCashOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"outputVATCash": 0,
+			"outputVATCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"shortTermLoanCash": 0,
+			"shortTermLoanCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"shortTermLoanInterestCash": 0,
+			"shortTermLoanInterestCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"shortTermLoanRepaymentCash": 0,
+			"shortTermLoanRepaymentCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"subsidyIncomeCash": 0,
+			"subsidyIncomeCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"vatPaymentCash": 0,
+			"vatPaymentCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"workingCapitalCash": 0,
+			"workingCapitalCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"workingCapitalLoanCash": 0,
+			"workingCapitalLoanCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"workingCapitalLoanInterestCash": 0,
+			"workingCapitalLoanInterestCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"workingCapitalRepaymentCash": 0,
+			"workingCapitalRepaymentCashList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			]
+		},
+		"financialSummaryRespDTO": {
+			"assetLiabilityRatio": 0,
+			"averageAnnualElectricitySales": 0,
+			"averageElectricityPriceWithVAT": 0,
+			"averageElectricityPriceWithoutVAT": 0,
+			"breakevenAnnualOutput": 0,
+			"breakevenCapacityUtilization": 0,
+			"constructionPeriodInterest": 0,
+			"equityIrr": 0,
+			"equityNpv": 0,
+			"eva": 0,
+			"installedCapacity": 0,
+			"irrAfterTax": 0,
+			"irrBeforeTax": 0,
+			"npvAfterTax": 0,
+			"npvBeforeTax": 0,
+			"paybackPeriodAfterTax": 0,
+			"paybackPeriodBeforeTax": 0,
+			"profitTaxRatio": 0,
+			"roe": 0,
+			"roi": 0,
+			"totalCost": 0,
+			"totalInvestment": 0,
+			"totalPowerGenerationProfit": 0,
+			"totalSalesRevenueWithoutVAT": 0,
+			"totalSalesTaxAndSurcharge": 0,
+			"workingCapital": 0
+		},
+		"investmentCashFlowRespDTO": {
+			"adjustedIncomeTax": 0,
+			"adjustedIncomeTaxList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"afterTaxIRR": 0,
+			"afterTaxIRRList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"afterTaxNPV": 0,
+			"afterTaxNPVList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"afterTaxNetCashFlow": 0,
+			"afterTaxNetCashFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"afterTaxPaybackPeriod": 0,
+			"afterTaxPaybackPeriodList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"businessTaxOutflow": 0,
+			"businessTaxOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"cashInflow": 0,
+			"cashInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"cashOutflow": 0,
+			"cashOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"constructionInvestmentOutflow": 0,
+			"constructionInvestmentOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"cumulativeAfterTaxNetCashFlow": 0,
+			"cumulativeAfterTaxNetCashFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"cumulativePreTaxNetCashFlow": 0,
+			"cumulativePreTaxNetCashFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"fixedAssetsResidualInflow": 0,
+			"fixedAssetsResidualInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"maintenanceInvestmentOutflow": 0,
+			"maintenanceInvestmentOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"operatingCostOutflow": 0,
+			"operatingCostOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"operatingRevenueInflow": 0,
+			"operatingRevenueInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"preTaxIRR": 0,
+			"preTaxIRRList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"preTaxNPV": 0,
+			"preTaxNPVList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"preTaxNetCashFlow": 0,
+			"preTaxNetCashFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"preTaxPaybackPeriod": 0,
+			"preTaxPaybackPeriodList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"subsidyIncomeInflow": 0,
+			"subsidyIncomeInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"workingCapitalOutflow": 0,
+			"workingCapitalOutflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"workingCapitalRecoveryInflow": 0,
+			"workingCapitalRecoveryInflowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			]
+		},
+		"loanRepaymentRespDTO": {
+			"beginningLoanBalanceFlow": 0,
+			"beginningLoanBalanceFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"beginningLoanBalanceLong": 0,
+			"beginningLoanBalanceLongList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"beginningLoanBalanceShort": 0,
+			"beginningLoanBalanceShortList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"currentInterestPaymentFlow": 0,
+			"currentInterestPaymentFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"currentInterestPaymentLong": 0,
+			"currentInterestPaymentLongList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"currentInterestPaymentShort": 0,
+			"currentInterestPaymentShortList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"currentPrincipalAndInterestPaymentFlow": 0,
+			"currentPrincipalAndInterestPaymentFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"currentPrincipalAndInterestPaymentLong": 0,
+			"currentPrincipalAndInterestPaymentLongList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"currentPrincipalAndInterestPaymentShort": 0,
+			"currentPrincipalAndInterestPaymentShortList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"currentPrincipalRepaymentFlow": 0,
+			"currentPrincipalRepaymentFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"currentPrincipalRepaymentLong": 0,
+			"currentPrincipalRepaymentLongList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"currentPrincipalRepaymentShort": 0,
+			"currentPrincipalRepaymentShortList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"endingLoanBalanceFlow": 0,
+			"endingLoanBalanceFlowList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"endingLoanBalanceLong": 0,
+			"endingLoanBalanceLongList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"endingLoanBalanceShort": 0,
+			"endingLoanBalanceShortList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"longTermLoan": 0,
+			"longTermLoanList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"shortTermLoan": 0,
+			"shortTermLoanList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalInterestRepayment": 0,
+			"totalInterestRepaymentList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalPrincipalRepayment": 0,
+			"totalPrincipalRepaymentList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"workingCapitalLoan": 0,
+			"workingCapitalLoanList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			]
+		},
+		"mainParametersRespDTO": {
+			"actualInstalledCapacity": 0,
+			"amortizationCostList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"benchmarkInternalRateOfReturn": 0,
+			"benefitsAndInsuranceList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"benefitsAndInsuranceRateList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"businessTaxAndSurcharges": 0,
+			"capitalBenchmarkInternalRateOfReturn": 0,
+			"connectedPowerList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"constructionInstallationCost": 0,
+			"constructionInstallationCostRatio": 0,
+			"constructionInterest": 0,
+			"constructionPeriod": 0,
+			"constructionPeriodInterest": 0,
+			"constructionVATRate": 0,
+			"corporateIncomeTaxRate": 0,
+			"corporateIncomeTaxRateList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"costOfCapitalList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"deductibleTax": 0,
+			"depreciationList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"depreciationPeriod": 0,
+			"electricityPriceList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"equipmentCostRatio": 0,
+			"equipmentPurchaseCost": 0,
+			"equipmentVATRate": 0,
+			"equityRatio": 0,
+			"fixedAssetOriginalValue": 0,
+			"governmentInterestSubsidyYears": 0,
+			"immediateRefundDuration": 0,
+			"immediateRefundRatio": 0,
+			"insuranceCostBaseList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"insuranceCostList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"insuranceRateList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"interestExpenseList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"interestSubsidyRatio": 0,
+			"landRentalFeeList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"loanPrincipal": 0,
+			"loanRepaymentPeriod": 0,
+			"longTermLoanRateList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"maintenanceCostBaseList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"maintenanceCostList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"maintenanceCostUnitList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"maintenanceRateList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"materialCostList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"materialCostUnitList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"operationPeriod": 0,
+			"operationRateList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"otherAnnualExpensesList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"otherExpenditureDtoList": [
+				{
+					"otherExpenditure": 0,
+					"otherExpenditureList": [
+						{
+							"data": 0,
+							"year": 0
+						}
+					],
+					"otherExpenditureName": ""
+				}
+			],
+			"otherExpensesList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"otherExpensesUnitList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"projectCapital": 0,
+			"projectDynamicInvestment": 0,
+			"projectLoan": 0,
+			"projectStaticInvestment": 0,
+			"residualValueRate": 0,
+			"salaryAndBenefitsList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"salaryList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"staffNumberList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalInvestment": 0,
+			"unitCostDynamic": 0,
+			"unitCostStatic": 0,
+			"unitCostTotalInvestment": 0,
+			"utilizationHoursList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"workingCapitalEquity": 0,
+			"workingCapitalFeeStandard": 0,
+			"workingCapitalLoan": 0,
+			"workingCapitalLoanRateList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"workingCapitalLoanRatio": 0,
+			"workingCapitalRatio": 0
+		},
+		"profitAndTaxRespDTO": {
+			"actualPaidVAT": 0,
+			"actualPaidVATList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"businessTaxAndSurcharge": 0,
+			"businessTaxAndSurchargeList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"deductibleInputVAT": 0,
+			"deductibleInputVATList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"enterpriseIncomeTax": 0,
+			"enterpriseIncomeTaxList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"governmentInterestSubsidy": 0,
+			"governmentInterestSubsidyList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"investmentProfitTaxRate": 0,
+			"investmentProfitTaxRateList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"outputVAT": 0,
+			"outputVATList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"payableVAT": 0,
+			"payableVATList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"taxableSubsidyIncome": 0,
+			"taxableSubsidyIncomeList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalProfit": 0,
+			"totalProfitAndTax": 0,
+			"totalProfitAndTaxList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalProfitList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalSubsidyIncome": 0,
+			"totalSubsidyIncomeList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"vatPreference": 0,
+			"vatPreferenceList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			]
+		},
+		"profitRespDTO": {
+			"breakevenAnnualOutput": 0,
+			"breakevenAnnualOutputList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"breakevenCapacityUtilization": 0,
+			"breakevenCapacityUtilizationList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"businessTaxAndSurcharge": 0,
+			"businessTaxAndSurchargeList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"distributableProfit": 0,
+			"distributableProfitList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"ebit": 0,
+			"ebitList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"ebitda": 0,
+			"ebitdaList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"electricityPriceWithVAT": 0,
+			"electricityPriceWithVATList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"electricityPriceWithoutVAT": 0,
+			"electricityPriceWithoutVATList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"electricitySales": 0,
+			"electricitySalesList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"incomeTax": 0,
+			"incomeTaxList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"netProfit": 0,
+			"netProfitList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"nopat": 0,
+			"nopatList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"operatingRevenue": 0,
+			"operatingRevenueList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"payableProfit": 0,
+			"payableProfitList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"priorYearLossCoverage": 0,
+			"priorYearLossCoverageList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"retainedEarnings": 0,
+			"retainedEarningsList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"statutorySurplusReserve": 0,
+			"statutorySurplusReserveList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"taxFreeSubsidyIncome": 0,
+			"taxFreeSubsidyIncomeList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"taxRate": 0,
+			"taxRateList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"taxableIncome": 0,
+			"taxableIncomeList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"taxableSubsidyIncome": 0,
+			"taxableSubsidyIncomeList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalCost": 0,
+			"totalCostList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalProfit": 0,
+			"totalProfitList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			]
+		},
+		"sensitivityAnalysisRespDTO": {
+			"sensitivityItemList": [
+				{
+					"adjustedValue": 0,
+					"capitalIrr": 0,
+					"changeRate": 0,
+					"irrAfterTax": 0,
+					"irrBeforeTax": 0,
+					"sensitivityType": 0
+				}
+			]
+		},
+		"totalCostRespDTO": {
+			"amortizationFee": 0,
+			"amortizationFeeList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"depreciation": 0,
+			"depreciationList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"fixedCost": 0,
+			"fixedCostList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"insuranceFee": 0,
+			"insuranceFeeList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"interestExpense": 0,
+			"interestExpenseList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"landLeaseFee": 0,
+			"landLeaseFeeList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"maintenanceFee": 0,
+			"maintenanceFeeList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"materialCost": 0,
+			"materialCostList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"operatingCost": 0,
+			"operatingCostList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"otherAnnualExpenses": 0,
+			"otherAnnualExpensesList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"otherExpenditureDtoList": [
+				{}
+			],
+			"otherExpenses": 0,
+			"otherExpensesList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"totalCost": 0,
+			"totalCostList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"variableCost": 0,
+			"variableCostList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			],
+			"wagesAndBenefits": 0,
+			"wagesAndBenefitsList": [
+				{
+					"data": 0,
+					"year": 0
+				}
+			]
+		}
+	},
+	"msg": ""
+}
+```
