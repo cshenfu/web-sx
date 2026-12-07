@@ -270,7 +270,7 @@ import UploadBox from '@/views/qinchuan/components/shared/UploadBox.vue'
 import Upload from '@/components/steps/components/upload/Upload.vue'
 import JSZip from 'jszip'
 import * as XLSX from 'xlsx'
-import { checkAreaPointData, coverPoints, getDeviceSetting, getPlatformWindDeviceList, getSimpleCapacityList } from '@/api/modules/wind/firstStep'
+import { checkAreaPointData, coverPoints, getDeviceSetting, getPlatformWindDeviceList } from '@/api/modules/wind/firstStep'
 import { formatKMLFileEvent } from '@/utils/formatKMLFile'
 import { useOssUpload } from '@/components/ossClient/index'
 import { PACKAGE_TYPE } from '@/views/qinchuan/js/Reportwizardmockdata'
@@ -429,7 +429,6 @@ if (savedFanRows.length) {
 let nextFanTypeId = Math.max(2, ...fanTypeRows.map((row) => Number(row.id) + 1))
 const userDeviceList = ref([])
 const platformDeviceList = ref([])
-const simpleCapacityList = ref([])
 const fanDeviceLoading = ref(false)
 const platformDeviceLoading = ref(false)
 let fanDeviceRequestId = 0
@@ -711,15 +710,6 @@ function refreshSelectedUserFanDevices() {
     .map(row => String(row.model).trim())
   return loadFanDeviceSettings(deviceNames.join(','))
 }
-async function loadSimpleCapacityList() {
-  try {
-    const response = await getSimpleCapacityList()
-    if (Number(response?.code) === 200) simpleCapacityList.value = parseArrayValue(response.data).map(Number).filter(Number.isFinite)
-  } catch (error) {
-    console.warn('获取平台支持的风机功率列表失败:', error)
-  }
-}
-
 async function handleFanTypeModeChange(value) {
   form.fanTypeMode = value
   form.preferHubHeight = ''
@@ -1372,7 +1362,6 @@ function validateForm() {
     if (!rows.length) fail('fan', '请至少输入一组有效的风机类型信息')
     if (rows.some((row) => !row.model || !row.power || !Number.isFinite(Number(row.power)) || Number(row.power) <= 0)) fail('fan', '请完善风机类型和单机容量')
     if (rows.length > 5) fail('fan', '最多只能添加5组倾向风机类型')
-    if (rows.some((row) => Number(row.power) < 5 || !simpleCapacityList.value.includes(Number(row.power)))) fail('fan', '风机额定功率暂未收录，请调整额定功率或联系平台客服处理')
     const keys = rows.map((row) => `${row.model}|${row.power}`)
     if (new Set(keys).size !== keys.length) fail('fan', '风机类型信息中存在重复项')
   }
@@ -1548,7 +1537,6 @@ function extractSavedProjectId(response) {
 async function submitStep(isDraft) {
   submitError.value = ''
   if (anyUploadProcessing.value) { submitError.value = '文件仍在解析或上传中，请稍候再提交'; return }
-  if (form.fanTypeMode === 'prefer' && !simpleCapacityList.value.length) await loadSimpleCapacityList()
   if (form.fieldAreaSource === 'custom' && fieldInputMode.value === 'manual') await syncManualFieldPoints()
   if (!isDistributedMode.value && form.boosterLocationSource === 'custom' && boosterInputMode.value === 'manual') await syncManualBoosterPoints()
 
@@ -1618,7 +1606,6 @@ onMounted(() => {
   loadFanDeviceSettings(selectedUserFanNames.join(','))
   if (form.fanTypeMode === 'prefer') {
     loadPlatformFanDevices()
-    loadSimpleCapacityList()
   }
   if (isProposalMode.value) {
     ensureProposalObsPath()
