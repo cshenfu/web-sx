@@ -458,7 +458,6 @@ async function handleRemoveFile(group, step) {
     await fileApi.updateFile({
       id: record.id,
       aiProjectId: record.aiProjectId ?? props.project?.id,
-      ...(props.stageCode ? { projectStage: await fileApi.getProjectStageCode(props.stageCode) } : {}),
       firstBusinessTitle: record.firstBusinessTitle || props.fileCode,
       secondaryBusinessTitle: record.secondaryBusinessTitle || '',
       fileTypeTag: record.fileTypeTag,
