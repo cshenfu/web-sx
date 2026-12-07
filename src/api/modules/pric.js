@@ -25,7 +25,7 @@ export async function deletProjectById(projectId) {
 // 计算
 
 export async function comprehensiveFinanceData(projectId) {
-    return await publicService.post(`/admin-api/fin/finance-calculate/comprehensiveFinanceData/${projectId}`);
+    return await publicService.post(`/admin-api/fin/finance-calculate/comprehensiveFinanceData/${projectId}`,{portalType: 'shanxi'});
 }
 
 
