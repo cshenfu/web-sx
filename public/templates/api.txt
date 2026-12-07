@@ -1,2411 +1,983 @@
-
-
-## 计算项目生成财务数据
-
-
-**接口地址**:`/admin-api/fin/finance-calculate/comprehensiveFinanceData/{id}`
-
-
-**请求方式**:`POST`
-
-
-**请求数据类型**:`application/json`
-
-
-**响应数据类型**:`*/*`
-
-
-**接口描述**:
-
-
-**请求参数**:
-
-
-**请求参数**:
-
-
-| 参数名称 | 参数说明 | 请求类型    | 是否必须 | 数据类型 | schema |
-| -------- | -------- | ----- | -------- | -------- | ------ |
-|id|id|path|true|integer(int64)||
-
-
-**响应状态**:
-
-
-| 状态码 | 说明 | schema |
-| -------- | -------- | ----- | 
-|200|OK|CommonResult«FinanceDataRespDTO»|
-|201|Created||
-|401|Unauthorized||
-|403|Forbidden||
-|404|Not Found||
-
-
-**响应参数**:
-
-
-| 参数名称 | 参数说明 | 类型 | schema |
-| -------- | -------- | ----- |----- | 
-|code||integer(int32)|integer(int32)|
-|data||FinanceDataRespDTO|FinanceDataRespDTO|
-|&emsp;&emsp;assetsAndLiabilitiesRespDTO|资产负债表|AssetsAndLiabilitiesRespDTO|AssetsAndLiabilitiesRespDTO|
-|&emsp;&emsp;&emsp;&emsp;accumulatedSurplusFund|累计盈余资金|number||
-|&emsp;&emsp;&emsp;&emsp;accumulatedSurplusFundList|累计盈余资金（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;accumulatedSurplusReserve|累计盈余公积金|number||
-|&emsp;&emsp;&emsp;&emsp;accumulatedSurplusReserveList|累计盈余公积金（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;accumulatedUndistributedProfits|累计未分配利润|number||
-|&emsp;&emsp;&emsp;&emsp;accumulatedUndistributedProfitsList|累计未分配利润（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;assetLiabilityRatio|资产负债率|number||
-|&emsp;&emsp;&emsp;&emsp;assetLiabilityRatioList|资产负债率（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;balanceSheetBalance|资产负债平衡|number||
-|&emsp;&emsp;&emsp;&emsp;balanceSheetBalanceList|资产负债平衡（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;capital|资本金|number||
-|&emsp;&emsp;&emsp;&emsp;capitalList|资本金（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;capitalReserve|资本公积|number||
-|&emsp;&emsp;&emsp;&emsp;capitalReserveList|资本公积（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;constructionInProgress|在建工程|number||
-|&emsp;&emsp;&emsp;&emsp;constructionInProgressList|在建工程（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;constructionInvestmentLoan|建设投资借款|number||
-|&emsp;&emsp;&emsp;&emsp;constructionInvestmentLoanList|建设投资借款（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;currentAssets|流动资产|number||
-|&emsp;&emsp;&emsp;&emsp;currentAssetsList|流动资产（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;currentYearShortTermLoan|本年短期借款|number||
-|&emsp;&emsp;&emsp;&emsp;currentYearShortTermLoanList|本年短期借款（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;deductibleVATAssets|可抵扣增值税形成资产|number||
-|&emsp;&emsp;&emsp;&emsp;deductibleVATAssetsList|可抵扣增值税形成资产（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;netFixedAssets|固定资产净值|number||
-|&emsp;&emsp;&emsp;&emsp;netFixedAssetsList|固定资产净值（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;netIntangibleAndOtherAssets|无形及其他资产净值|number||
-|&emsp;&emsp;&emsp;&emsp;netIntangibleAndOtherAssetsList|无形及其他资产净值（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;otherCurrentLiabilities|其他流动负债|number||
-|&emsp;&emsp;&emsp;&emsp;otherCurrentLiabilitiesList|其他流动负债（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalAssets|资产总额|number||
-|&emsp;&emsp;&emsp;&emsp;totalAssetsList|资产总额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalCurrentAssets|流动资产总额|number||
-|&emsp;&emsp;&emsp;&emsp;totalCurrentAssetsList|流动资产总额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalCurrentLiabilities|流动负债总额|number||
-|&emsp;&emsp;&emsp;&emsp;totalCurrentLiabilitiesList|流动负债总额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalEquity|所有者权益总额|number||
-|&emsp;&emsp;&emsp;&emsp;totalEquityList|所有者权益总额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalLiabilities|负债小计|number||
-|&emsp;&emsp;&emsp;&emsp;totalLiabilitiesAndEquity|负债及所有者权益总额|number||
-|&emsp;&emsp;&emsp;&emsp;totalLiabilitiesAndEquityList|负债及所有者权益总额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalLiabilitiesList|负债小计（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalLoan|流动资金借款|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanList|流动资金借款（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;equityCashFlowRespDTO|资本金现金流量表|EquityCashFlowRespDTO|EquityCashFlowRespDTO|
-|&emsp;&emsp;&emsp;&emsp;businessTaxOutflow|营业税金及附加现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;businessTaxOutflowList|营业税金及附加现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;capitalCashOutflow|项目资本金现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;capitalCashOutflowList|项目资本金现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;capitalIr|资本金内部收益率|number||
-|&emsp;&emsp;&emsp;&emsp;capitalIrList|资本金内部收益率（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;cashInflow|现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;cashInflowList|现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;cashOutflow|现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;cashOutflowList|现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;fixedAssetsResidualInflow|回收固定资产余值现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;fixedAssetsResidualInflowList|回收固定资产余值现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;incomeTaxOutflow|所得税现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;incomeTaxOutflowList|所得税现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;loanInterestPaymentOutflow|借款利息支付现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;loanInterestPaymentOutflowList|借款利息支付现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;loanPrincipalRepaymentOutflow|借款本金偿还现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;loanPrincipalRepaymentOutflowList|借款本金偿还现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;maintenanceInvestmentOutflow|维持运营投资现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;maintenanceInvestmentOutflowList|维持运营投资现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;netCashFlow|净现金流量|number||
-|&emsp;&emsp;&emsp;&emsp;netCashFlowList|净现金流量（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;npv|净现值|number||
-|&emsp;&emsp;&emsp;&emsp;npvList|净现值（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;operatingCostOutflow|经营成本现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;operatingCostOutflowList|经营成本现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;operatingRevenueInflow|营业收入现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;operatingRevenueInflowList|营业收入现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;subsidyIncomeInflow|补贴收入现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;subsidyIncomeInflowList|补贴收入现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalRecoveryInflow|回收流动资金现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalRecoveryInflowList|回收流动资金现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;financialPlanCashFlowRespDTO|财务计划现金流量表|FinancialPlanCashFlowRespDTO|FinancialPlanCashFlowRespDTO|
-|&emsp;&emsp;&emsp;&emsp;accumulatedSurplusFund|累计盈余资金|number||
-|&emsp;&emsp;&emsp;&emsp;accumulatedSurplusFundList|累计盈余资金（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;bondFinancingCash|债券筹资现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;bondFinancingCashList|债券筹资现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;businessTaxCash|营业税金及附加现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;businessTaxCashList|营业税金及附加现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;capitalInvestmentCash|项目资本金投入现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;capitalInvestmentCashList|项目资本金投入现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;constructionInvestmentCash|建设投资现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;constructionInvestmentCashList|建设投资现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;constructionLoanCash|建设投资借款现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;constructionLoanCashList|建设投资借款现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;debtRepaymentCash|偿还债务本金现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;debtRepaymentCashList|偿还债务本金现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;dividendPaymentCash|应付利润（股利分配）现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;dividendPaymentCashList|应付利润（股利分配）现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;financingActivitiesNetCashFlow|筹资活动净现金流量|number||
-|&emsp;&emsp;&emsp;&emsp;financingActivitiesNetCashFlowList|筹资活动净现金流量（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;financingCashInflow|筹资活动现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;financingCashInflowList|筹资活动现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;financingCashOutflow|筹资活动现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;financingCashOutflowList|筹资活动现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;incomeTaxCash|所得税现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;incomeTaxCashList|所得税现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;inputVATCash|增值税进项税额现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;inputVATCashList|增值税进项税额现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;interestPaymentCash|利息支出现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;interestPaymentCashList|利息支出现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;investingActivitiesNetCashFlow|投资活动净现金流量|number||
-|&emsp;&emsp;&emsp;&emsp;investingActivitiesNetCashFlowList|投资活动净现金流量（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;investingCashInflow|投资活动现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;investingCashInflowList|投资活动现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;investingCashOutflow|投资活动现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;investingCashOutflowList|投资活动现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;longTermLoanInterestCash|长期借款利息现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;longTermLoanInterestCashList|长期借款利息现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;longTermLoanRepaymentCash|偿还长期借款本金现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;longTermLoanRepaymentCashList|偿还长期借款本金现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;maintenanceInvestmentCash|维持运营投资现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;maintenanceInvestmentCashList|维持运营投资现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;netCashFlow|净现金流量|number||
-|&emsp;&emsp;&emsp;&emsp;netCashFlowList|净现金流量（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;operatingActivitiesNetCashFlow|经营活动净现金流量|number||
-|&emsp;&emsp;&emsp;&emsp;operatingActivitiesNetCashFlowList|经营活动净现金流量（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;operatingCashInflow|经营活动现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;operatingCashInflowList|经营活动现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;operatingCashOutflow|经营活动现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;operatingCashOutflowList|经营活动现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;operatingCostCash|经营成本现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;operatingCostCashList|经营成本现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;operatingRevenueCash|营业收入现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;operatingRevenueCashList|营业收入现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;otherFinancingCashInflow|其他筹资活动现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;otherFinancingCashInflowList|其他筹资活动现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;otherFinancingCashOutflow|其他筹资活动现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;otherFinancingCashOutflowList|其他筹资活动现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;otherInvestingCashOutflow|其他投资活动现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;otherInvestingCashOutflowList|其他投资活动现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;otherOperatingCashInflow|其他经营活动现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;otherOperatingCashInflowList|其他经营活动现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;otherOperatingCashOutflow|其他经营活动现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;otherOperatingCashOutflowList|其他经营活动现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;outputVATCash|增值税销项税额现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;outputVATCashList|增值税销项税额现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;shortTermLoanCash|短期借款现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;shortTermLoanCashList|短期借款现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;shortTermLoanInterestCash|短期借款利息现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;shortTermLoanInterestCashList|短期借款利息现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;shortTermLoanRepaymentCash|偿还短期借款本金现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;shortTermLoanRepaymentCashList|偿还短期借款本金现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;subsidyIncomeCash|补贴收入现金流入（不含增值税优惠）|number||
-|&emsp;&emsp;&emsp;&emsp;subsidyIncomeCashList|补贴收入现金流入（不含增值税优惠）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;vatPaymentCash|增值税现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;vatPaymentCashList|增值税现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalCash|流动资金现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalCashList|流动资金现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanCash|流动资金借款现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanCashList|流动资金借款现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanInterestCash|流动资金借款利息现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanInterestCashList|流动资金借款利息现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalRepaymentCash|偿还流动资金本金现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalRepaymentCashList|偿还流动资金本金现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;financialSummaryRespDTO|财务汇总表|FinancialSummaryRespDTO|FinancialSummaryRespDTO|
-|&emsp;&emsp;&emsp;&emsp;assetLiabilityRatio|资产负债率|number||
-|&emsp;&emsp;&emsp;&emsp;averageAnnualElectricitySales|年均上网电量|number||
-|&emsp;&emsp;&emsp;&emsp;averageElectricityPriceWithVAT|经营期平均电价（含增值税）|number||
-|&emsp;&emsp;&emsp;&emsp;averageElectricityPriceWithoutVAT|经营期平均电价（不含增值税）|number||
-|&emsp;&emsp;&emsp;&emsp;breakevenAnnualOutput|盈亏平衡点（年产量）|number||
-|&emsp;&emsp;&emsp;&emsp;breakevenCapacityUtilization|盈亏平衡点（生产能力利用率）|number||
-|&emsp;&emsp;&emsp;&emsp;constructionPeriodInterest|建设期利息|number||
-|&emsp;&emsp;&emsp;&emsp;equityIrr|资本金内部收益率|number||
-|&emsp;&emsp;&emsp;&emsp;equityNpv|资本金财务净现值|number||
-|&emsp;&emsp;&emsp;&emsp;eva|经济增加值（EVA）（全周期平均）|number||
-|&emsp;&emsp;&emsp;&emsp;installedCapacity|装机容量|number||
-|&emsp;&emsp;&emsp;&emsp;irrAfterTax|全部投资内部收益率（所得税后）|number||
-|&emsp;&emsp;&emsp;&emsp;irrBeforeTax|全部投资内部收益率（所得税前）|number||
-|&emsp;&emsp;&emsp;&emsp;npvAfterTax|全部投资财务净现值（所得税后）|number||
-|&emsp;&emsp;&emsp;&emsp;npvBeforeTax|全部投资财务净现值（所得税前）|number||
-|&emsp;&emsp;&emsp;&emsp;paybackPeriodAfterTax|投资回收期（所得税后）|number||
-|&emsp;&emsp;&emsp;&emsp;paybackPeriodBeforeTax|投资回收期（所得税前）|number||
-|&emsp;&emsp;&emsp;&emsp;profitTaxRatio|投资利税率|number||
-|&emsp;&emsp;&emsp;&emsp;roe|项目资本金净利润率（ROE）|number||
-|&emsp;&emsp;&emsp;&emsp;roi|总投资收益率（ROI）|number||
-|&emsp;&emsp;&emsp;&emsp;totalCost|总成本费用|number||
-|&emsp;&emsp;&emsp;&emsp;totalInvestment|总投资|number||
-|&emsp;&emsp;&emsp;&emsp;totalPowerGenerationProfit|发电利润总额|number||
-|&emsp;&emsp;&emsp;&emsp;totalSalesRevenueWithoutVAT|销售收入总额（不含增值税）|number||
-|&emsp;&emsp;&emsp;&emsp;totalSalesTaxAndSurcharge|销售税金附加总额|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapital|流动资金|number||
-|&emsp;&emsp;investmentCashFlowRespDTO|投资现金流量表|InvestmentCashFlowRespDTO|InvestmentCashFlowRespDTO|
-|&emsp;&emsp;&emsp;&emsp;adjustedIncomeTax|调整所得税|number||
-|&emsp;&emsp;&emsp;&emsp;adjustedIncomeTaxList|调整所得税（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;afterTaxIRR|投资内部收益率（所得税后）|number||
-|&emsp;&emsp;&emsp;&emsp;afterTaxIRRList|投资内部收益率（所得税后）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;afterTaxNPV|所得税后净现值|number||
-|&emsp;&emsp;&emsp;&emsp;afterTaxNPVList|所得税后净现值（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;afterTaxNetCashFlow|所得税后净现金流量|number||
-|&emsp;&emsp;&emsp;&emsp;afterTaxNetCashFlowList|所得税后净现金流量（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;afterTaxPaybackPeriod|投资回收期（所得税后）|number||
-|&emsp;&emsp;&emsp;&emsp;afterTaxPaybackPeriodList|投资回收期（所得税后）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;businessTaxOutflow|营业税金及附加现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;businessTaxOutflowList|营业税金及附加现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;cashInflow|现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;cashInflowList|现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;cashOutflow|现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;cashOutflowList|现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;constructionInvestmentOutflow|建设投资现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;constructionInvestmentOutflowList|建设投资现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;cumulativeAfterTaxNetCashFlow|累计所得税后净现金流量|number||
-|&emsp;&emsp;&emsp;&emsp;cumulativeAfterTaxNetCashFlowList|累计所得税后净现金流量（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;cumulativePreTaxNetCashFlow|累计所得税前净现金流量|number||
-|&emsp;&emsp;&emsp;&emsp;cumulativePreTaxNetCashFlowList|累计所得税前净现金流量（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;fixedAssetsResidualInflow|回收固定资产余值现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;fixedAssetsResidualInflowList|回收固定资产余值现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;maintenanceInvestmentOutflow|维持运营投资现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;maintenanceInvestmentOutflowList|维持运营投资现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;operatingCostOutflow|经营成本现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;operatingCostOutflowList|经营成本现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;operatingRevenueInflow|营业收入现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;operatingRevenueInflowList|营业收入现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;preTaxIRR|投资内部收益率（所得税前）|number||
-|&emsp;&emsp;&emsp;&emsp;preTaxIRRList|投资内部收益率（所得税前）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;preTaxNPV|所得税前净现值|number||
-|&emsp;&emsp;&emsp;&emsp;preTaxNPVList|所得税前净现值（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;preTaxNetCashFlow|所得税前净现金流量|number||
-|&emsp;&emsp;&emsp;&emsp;preTaxNetCashFlowList|所得税前净现金流量（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;preTaxPaybackPeriod|投资回收期（所得税前）|number||
-|&emsp;&emsp;&emsp;&emsp;preTaxPaybackPeriodList|投资回收期（所得税前）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;subsidyIncomeInflow|补贴收入现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;subsidyIncomeInflowList|补贴收入现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalOutflow|流动资金现金流出|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalOutflowList|流动资金现金流出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalRecoveryInflow|回收流动资金现金流入|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalRecoveryInflowList|回收流动资金现金流入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;loanRepaymentRespDTO|还本付息表|LoanRepaymentAndInterestPaymentRespDTO|LoanRepaymentAndInterestPaymentRespDTO|
-|&emsp;&emsp;&emsp;&emsp;beginningLoanBalanceFlow|流动-期初借款余额|number||
-|&emsp;&emsp;&emsp;&emsp;beginningLoanBalanceFlowList|流动-期初借款余额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;beginningLoanBalanceLong|长期-期初借款余额|number||
-|&emsp;&emsp;&emsp;&emsp;beginningLoanBalanceLongList|长期-期初借款余额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;beginningLoanBalanceShort|短期-期初借款余额|number||
-|&emsp;&emsp;&emsp;&emsp;beginningLoanBalanceShortList|短期-期初借款余额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;currentInterestPaymentFlow|流动-当期付息|number||
-|&emsp;&emsp;&emsp;&emsp;currentInterestPaymentFlowList|流动-当期付息（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;currentInterestPaymentLong|长期-当期付息|number||
-|&emsp;&emsp;&emsp;&emsp;currentInterestPaymentLongList|长期-当期付息（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;currentInterestPaymentShort|短期-当期付息|number||
-|&emsp;&emsp;&emsp;&emsp;currentInterestPaymentShortList|短期-当期付息（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;currentPrincipalAndInterestPaymentFlow|流动-当期还本付息|number||
-|&emsp;&emsp;&emsp;&emsp;currentPrincipalAndInterestPaymentFlowList|流动-当期还本付息（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;currentPrincipalAndInterestPaymentLong|长期-当期还本付息|number||
-|&emsp;&emsp;&emsp;&emsp;currentPrincipalAndInterestPaymentLongList|长期-当期还本付息（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;currentPrincipalAndInterestPaymentShort|短期-当期还本付息|number||
-|&emsp;&emsp;&emsp;&emsp;currentPrincipalAndInterestPaymentShortList|短期-当期还本付息（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;currentPrincipalRepaymentFlow|流动-当期还本|number||
-|&emsp;&emsp;&emsp;&emsp;currentPrincipalRepaymentFlowList|流动-当期还本（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;currentPrincipalRepaymentLong|长期-当期还本|number||
-|&emsp;&emsp;&emsp;&emsp;currentPrincipalRepaymentLongList|长期-当期还本（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;currentPrincipalRepaymentShort|短期-当期还本|number||
-|&emsp;&emsp;&emsp;&emsp;currentPrincipalRepaymentShortList|短期-当期还本（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;endingLoanBalanceFlow|流动-期末借款余额|number||
-|&emsp;&emsp;&emsp;&emsp;endingLoanBalanceFlowList|流动-期末借款余额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;endingLoanBalanceLong|长期-期末借款余额|number||
-|&emsp;&emsp;&emsp;&emsp;endingLoanBalanceLongList|长期-期末借款余额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;endingLoanBalanceShort|短期-期末借款余额|number||
-|&emsp;&emsp;&emsp;&emsp;endingLoanBalanceShortList|短期-期末借款余额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;longTermLoan|长期借款（项目建设贷款）|number||
-|&emsp;&emsp;&emsp;&emsp;longTermLoanList|长期借款（项目建设贷款）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;shortTermLoan|短期借款|number||
-|&emsp;&emsp;&emsp;&emsp;shortTermLoanList|短期借款（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalInterestRepayment|当期偿还利息合计|number||
-|&emsp;&emsp;&emsp;&emsp;totalInterestRepaymentList|当期偿还利息合计（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalPrincipalRepayment|当期偿还本金合计|number||
-|&emsp;&emsp;&emsp;&emsp;totalPrincipalRepaymentList|当期偿还本金合计（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalLoan|流动资金借款|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanList|流动资金借款（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;mainParametersRespDTO|主要计算参数表|MainParametersRespDTO|MainParametersRespDTO|
-|&emsp;&emsp;&emsp;&emsp;actualInstalledCapacity|实际装机容量（必填）|number||
-|&emsp;&emsp;&emsp;&emsp;amortizationCostList|摊销费（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;benchmarkInternalRateOfReturn|投资基准内部收益率|number||
-|&emsp;&emsp;&emsp;&emsp;benefitsAndInsuranceList|福利社保等（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;benefitsAndInsuranceRateList|福利社保比例（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;businessTaxAndSurcharges|营业税金及附加|number||
-|&emsp;&emsp;&emsp;&emsp;capitalBenchmarkInternalRateOfReturn|资本金基准内部收益率|number||
-|&emsp;&emsp;&emsp;&emsp;connectedPowerList|年均上网电量（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;constructionInstallationCost|建筑安装费用|number||
-|&emsp;&emsp;&emsp;&emsp;constructionInstallationCostRatio|建安费占总投资比例|number||
-|&emsp;&emsp;&emsp;&emsp;constructionInterest|建设期利息|number||
-|&emsp;&emsp;&emsp;&emsp;constructionPeriod|建设期 默认12。可输入12、24、36、48等|integer||
-|&emsp;&emsp;&emsp;&emsp;constructionPeriodInterest|建设期利息|number||
-|&emsp;&emsp;&emsp;&emsp;constructionVATRate|建安增值税率（销项税率）|number||
-|&emsp;&emsp;&emsp;&emsp;corporateIncomeTaxRate|企业所得税率 默认25|number||
-|&emsp;&emsp;&emsp;&emsp;corporateIncomeTaxRateList|企业所得税率（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;costOfCapitalList|资本成本率（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;deductibleTax|可抵扣税款|number||
-|&emsp;&emsp;&emsp;&emsp;depreciationList|折旧（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;depreciationPeriod|折旧期|integer||
-|&emsp;&emsp;&emsp;&emsp;electricityPriceList|上网电价（含税）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;equipmentCostRatio|设备费占总投资比例|number||
-|&emsp;&emsp;&emsp;&emsp;equipmentPurchaseCost|设备购置费|number||
-|&emsp;&emsp;&emsp;&emsp;equipmentVATRate|设备增值税率（销项税率）|number||
-|&emsp;&emsp;&emsp;&emsp;equityRatio|自有资金比例|number||
-|&emsp;&emsp;&emsp;&emsp;fixedAssetOriginalValue|固定资产原值|number||
-|&emsp;&emsp;&emsp;&emsp;governmentInterestSubsidyYears|政府贴息年限|integer||
-|&emsp;&emsp;&emsp;&emsp;immediateRefundDuration|持续年限|integer||
-|&emsp;&emsp;&emsp;&emsp;immediateRefundRatio|即征即返比例|number||
-|&emsp;&emsp;&emsp;&emsp;insuranceCostBaseList|取费基数（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;insuranceCostList|保险费（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;insuranceRateList|保险费率（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;interestExpenseList|利息支出|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;interestSubsidyRatio|贴息比例|number||
-|&emsp;&emsp;&emsp;&emsp;landRentalFeeList|租地费（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;loanPrincipal|其中：贷款本金|number||
-|&emsp;&emsp;&emsp;&emsp;loanRepaymentPeriod|还贷期 默认15。最大值不超过运营期限|integer||
-|&emsp;&emsp;&emsp;&emsp;longTermLoanRateList|长期贷款利率（按年，与还贷期有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;maintenanceCostBaseList|取费基数（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;maintenanceCostList|维修费（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;maintenanceCostUnitList|单元维修费（按年 与运营期限有关） |array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;maintenanceRateList|维修费率（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;materialCostList|材料费（按年 与运营期限有关） |array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;materialCostUnitList|单元材料费（按年 与运营期限有关） |array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;operationPeriod|运营期限（风电默认20年、光伏默认25年）|integer||
-|&emsp;&emsp;&emsp;&emsp;operationRateList|投运率（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;otherAnnualExpensesList|其他逐年支出（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;otherExpenditureDtoList|其他支出|array|其他支出|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;otherExpenditure|其他支出 默认0|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;otherExpenditureList|其他支出（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;otherExpenditureName|其他支出名称|string||
-|&emsp;&emsp;&emsp;&emsp;otherExpensesList|其他费用（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;otherExpensesUnitList|单元其他费用（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;projectCapital|项目建设资本金|number||
-|&emsp;&emsp;&emsp;&emsp;projectDynamicInvestment|工程动态投资|number||
-|&emsp;&emsp;&emsp;&emsp;projectLoan|项目建设贷款|number||
-|&emsp;&emsp;&emsp;&emsp;projectStaticInvestment|其中：工程静态投资|number||
-|&emsp;&emsp;&emsp;&emsp;residualValueRate|残值率|number||
-|&emsp;&emsp;&emsp;&emsp;salaryAndBenefitsList|工资和福利|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;salaryList|工资（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;staffNumberList|定员（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalInvestment|总投资|number||
-|&emsp;&emsp;&emsp;&emsp;unitCostDynamic|单位造价（动态）|number||
-|&emsp;&emsp;&emsp;&emsp;unitCostStatic|单位造价（静态）|number||
-|&emsp;&emsp;&emsp;&emsp;unitCostTotalInvestment|单位造价（总投资）|number||
-|&emsp;&emsp;&emsp;&emsp;utilizationHoursList|年均利用小时（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalEquity|流动资金资本金|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalFeeStandard|流动资金取费标准|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalLoan|流动资金|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanRateList|流动资金贷款利率（按年，与还贷期有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalLoanRatio|流动资金贷款|number||
-|&emsp;&emsp;&emsp;&emsp;workingCapitalRatio|流动资金比例|number||
-|&emsp;&emsp;profitAndTaxRespDTO|利税表|ProfitAndTaxRespDTO|ProfitAndTaxRespDTO|
-|&emsp;&emsp;&emsp;&emsp;actualPaidVAT|实缴增值税|number||
-|&emsp;&emsp;&emsp;&emsp;actualPaidVATList|实缴增值税（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;businessTaxAndSurcharge|营业税金及附加|number||
-|&emsp;&emsp;&emsp;&emsp;businessTaxAndSurchargeList|营业税金及附加（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;deductibleInputVAT|可抵扣的进项税|number||
-|&emsp;&emsp;&emsp;&emsp;deductibleInputVATList|可抵扣的进项税（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;enterpriseIncomeTax|企业所得税|number||
-|&emsp;&emsp;&emsp;&emsp;enterpriseIncomeTaxList|企业所得税（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;governmentInterestSubsidy|政府贴息|number||
-|&emsp;&emsp;&emsp;&emsp;governmentInterestSubsidyList|政府贴息（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;investmentProfitTaxRate|投资利税率|number||
-|&emsp;&emsp;&emsp;&emsp;investmentProfitTaxRateList|投资利税率（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;outputVAT|销项税|number||
-|&emsp;&emsp;&emsp;&emsp;outputVATList|销项税（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;payableVAT|应缴增值税|number||
-|&emsp;&emsp;&emsp;&emsp;payableVATList|应缴增值税（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;taxableSubsidyIncome|补贴收入（应税）|number||
-|&emsp;&emsp;&emsp;&emsp;taxableSubsidyIncomeList|补贴收入（应税）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalProfit|利润总额|number||
-|&emsp;&emsp;&emsp;&emsp;totalProfitAndTax|利税总额|number||
-|&emsp;&emsp;&emsp;&emsp;totalProfitAndTaxList|利税总额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalProfitList|利润总额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalSubsidyIncome|补贴收入（全部）|number||
-|&emsp;&emsp;&emsp;&emsp;totalSubsidyIncomeList|补贴收入（全部）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;vatPreference|增值税优惠|number||
-|&emsp;&emsp;&emsp;&emsp;vatPreferenceList|增值税优惠（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;profitRespDTO|利润表|ProfitRespDTO|ProfitRespDTO|
-|&emsp;&emsp;&emsp;&emsp;breakevenAnnualOutput|盈亏平衡点（年产量）|number||
-|&emsp;&emsp;&emsp;&emsp;breakevenAnnualOutputList|盈亏平衡点（年产量）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;breakevenCapacityUtilization|盈亏平衡点（生产能力利用率）|number||
-|&emsp;&emsp;&emsp;&emsp;breakevenCapacityUtilizationList|盈亏平衡点（生产能力利用率）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;businessTaxAndSurcharge|营业税金及附加|number||
-|&emsp;&emsp;&emsp;&emsp;businessTaxAndSurchargeList|营业税金及附加（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;distributableProfit|可供投资者分配利润|number||
-|&emsp;&emsp;&emsp;&emsp;distributableProfitList|可供投资者分配利润（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;ebit|息税前利润|number||
-|&emsp;&emsp;&emsp;&emsp;ebitList|息税前利润（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;ebitda|息税折旧摊销前利润|number||
-|&emsp;&emsp;&emsp;&emsp;ebitdaList|息税折旧摊销前利润（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;electricityPriceWithVAT|电价（含增值税）|number||
-|&emsp;&emsp;&emsp;&emsp;electricityPriceWithVATList|电价（含增值税）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;electricityPriceWithoutVAT|电价（不含增值税）|number||
-|&emsp;&emsp;&emsp;&emsp;electricityPriceWithoutVATList|电价（不含增值税）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;electricitySales|上网电量|number||
-|&emsp;&emsp;&emsp;&emsp;electricitySalesList|上网电量（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;incomeTax|所得税|number||
-|&emsp;&emsp;&emsp;&emsp;incomeTaxList|所得税（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;netProfit|净利润|number||
-|&emsp;&emsp;&emsp;&emsp;netProfitList|净利润（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;nopat|税后净营业利润|number||
-|&emsp;&emsp;&emsp;&emsp;nopatList|税后净营业利润（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;operatingRevenue|营业收入|number||
-|&emsp;&emsp;&emsp;&emsp;operatingRevenueList|营业收入（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;payableProfit|应付利润|number||
-|&emsp;&emsp;&emsp;&emsp;payableProfitList|应付利润（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;priorYearLossCoverage|弥补以前年度亏损|number||
-|&emsp;&emsp;&emsp;&emsp;priorYearLossCoverageList|弥补以前年度亏损（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;retainedEarnings|未分配利润|number||
-|&emsp;&emsp;&emsp;&emsp;retainedEarningsList|未分配利润（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;statutorySurplusReserve|提取法定盈余公积金|number||
-|&emsp;&emsp;&emsp;&emsp;statutorySurplusReserveList|提取法定盈余公积金（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;taxFreeSubsidyIncome|补贴收入（免税）|number||
-|&emsp;&emsp;&emsp;&emsp;taxFreeSubsidyIncomeList|补贴收入（免税）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;taxRate|税率|number||
-|&emsp;&emsp;&emsp;&emsp;taxRateList|税率（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;taxableIncome|应纳税所得额|number||
-|&emsp;&emsp;&emsp;&emsp;taxableIncomeList|应纳税所得额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;taxableSubsidyIncome|补贴收入（应税）|number||
-|&emsp;&emsp;&emsp;&emsp;taxableSubsidyIncomeList|补贴收入（应税）（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalCost|总成本费用|number||
-|&emsp;&emsp;&emsp;&emsp;totalCostList|总成本费用（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalProfit|利润总额|number||
-|&emsp;&emsp;&emsp;&emsp;totalProfitList|利润总额（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;sensitivityAnalysisRespDTO|敏感性分析表|SensitivityAnalysisRespDTO|SensitivityAnalysisRespDTO|
-|&emsp;&emsp;&emsp;&emsp;sensitivityItemList||array|SensitivityItemRespDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;adjustedValue||number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;capitalIrr||number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;changeRate||number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;irrAfterTax||number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;irrBeforeTax||number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;sensitivityType||integer||
-|&emsp;&emsp;totalCostRespDTO|总成本费用表|TotalCostRespDTO|TotalCostRespDTO|
-|&emsp;&emsp;&emsp;&emsp;amortizationFee|摊销费|number||
-|&emsp;&emsp;&emsp;&emsp;amortizationFeeList|摊销费（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;depreciation|折旧|number||
-|&emsp;&emsp;&emsp;&emsp;depreciationList|折旧（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;fixedCost|固定成本|number||
-|&emsp;&emsp;&emsp;&emsp;fixedCostList|固定成本（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;insuranceFee|保险费|number||
-|&emsp;&emsp;&emsp;&emsp;insuranceFeeList|保险费（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;interestExpense|利息支出|number||
-|&emsp;&emsp;&emsp;&emsp;interestExpenseList|利息支出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;landLeaseFee|租地费|number||
-|&emsp;&emsp;&emsp;&emsp;landLeaseFeeList|租地费（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;maintenanceFee|维修费|number||
-|&emsp;&emsp;&emsp;&emsp;maintenanceFeeList|维修费（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;materialCost|材料费|number||
-|&emsp;&emsp;&emsp;&emsp;materialCostList|材料费（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;operatingCost|经营成本|number||
-|&emsp;&emsp;&emsp;&emsp;operatingCostList|经营成本（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;otherAnnualExpenses|其他逐年支出|number||
-|&emsp;&emsp;&emsp;&emsp;otherAnnualExpensesList|其他逐年支出（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;otherExpenditureDtoList|其他支出|array|其他支出|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;otherExpenditure|其他支出 默认0|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;otherExpenditureList|其他支出（按年 与运营期限有关）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;otherExpenditureName|其他支出名称|string||
-|&emsp;&emsp;&emsp;&emsp;otherExpenses|其他费用|number||
-|&emsp;&emsp;&emsp;&emsp;otherExpensesList|其他费用（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;totalCost|总成本费用|number||
-|&emsp;&emsp;&emsp;&emsp;totalCostList|总成本费用（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;variableCost|可变成本|number||
-|&emsp;&emsp;&emsp;&emsp;variableCostList|可变成本（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|&emsp;&emsp;&emsp;&emsp;wagesAndBenefits|工资和福利|number||
-|&emsp;&emsp;&emsp;&emsp;wagesAndBenefitsList|工资和福利（按年）|array|年度数据 ReqDTO|
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;data|年度数据|number||
-|&emsp;&emsp;&emsp;&emsp;&emsp;&emsp;year|年度序号(建设期+运营期)|integer||
-|msg||string||
-
-
-**响应示例**:
-```javascript
-{
-	"code": 0,
-	"data": {
-		"assetsAndLiabilitiesRespDTO": {
-			"accumulatedSurplusFund": 0,
-			"accumulatedSurplusFundList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"accumulatedSurplusReserve": 0,
-			"accumulatedSurplusReserveList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"accumulatedUndistributedProfits": 0,
-			"accumulatedUndistributedProfitsList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"assetLiabilityRatio": 0,
-			"assetLiabilityRatioList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"balanceSheetBalance": 0,
-			"balanceSheetBalanceList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"capital": 0,
-			"capitalList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"capitalReserve": 0,
-			"capitalReserveList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"constructionInProgress": 0,
-			"constructionInProgressList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"constructionInvestmentLoan": 0,
-			"constructionInvestmentLoanList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"currentAssets": 0,
-			"currentAssetsList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"currentYearShortTermLoan": 0,
-			"currentYearShortTermLoanList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"deductibleVATAssets": 0,
-			"deductibleVATAssetsList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"netFixedAssets": 0,
-			"netFixedAssetsList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"netIntangibleAndOtherAssets": 0,
-			"netIntangibleAndOtherAssetsList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"otherCurrentLiabilities": 0,
-			"otherCurrentLiabilitiesList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalAssets": 0,
-			"totalAssetsList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalCurrentAssets": 0,
-			"totalCurrentAssetsList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalCurrentLiabilities": 0,
-			"totalCurrentLiabilitiesList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalEquity": 0,
-			"totalEquityList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalLiabilities": 0,
-			"totalLiabilitiesAndEquity": 0,
-			"totalLiabilitiesAndEquityList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalLiabilitiesList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"workingCapitalLoan": 0,
-			"workingCapitalLoanList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			]
-		},
-		"equityCashFlowRespDTO": {
-			"businessTaxOutflow": 0,
-			"businessTaxOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"capitalCashOutflow": 0,
-			"capitalCashOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"capitalIr": 0,
-			"capitalIrList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"cashInflow": 0,
-			"cashInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"cashOutflow": 0,
-			"cashOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"fixedAssetsResidualInflow": 0,
-			"fixedAssetsResidualInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"incomeTaxOutflow": 0,
-			"incomeTaxOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"loanInterestPaymentOutflow": 0,
-			"loanInterestPaymentOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"loanPrincipalRepaymentOutflow": 0,
-			"loanPrincipalRepaymentOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"maintenanceInvestmentOutflow": 0,
-			"maintenanceInvestmentOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"netCashFlow": 0,
-			"netCashFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"npv": 0,
-			"npvList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"operatingCostOutflow": 0,
-			"operatingCostOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"operatingRevenueInflow": 0,
-			"operatingRevenueInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"subsidyIncomeInflow": 0,
-			"subsidyIncomeInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"workingCapitalRecoveryInflow": 0,
-			"workingCapitalRecoveryInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			]
-		},
-		"financialPlanCashFlowRespDTO": {
-			"accumulatedSurplusFund": 0,
-			"accumulatedSurplusFundList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"bondFinancingCash": 0,
-			"bondFinancingCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"businessTaxCash": 0,
-			"businessTaxCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"capitalInvestmentCash": 0,
-			"capitalInvestmentCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"constructionInvestmentCash": 0,
-			"constructionInvestmentCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"constructionLoanCash": 0,
-			"constructionLoanCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"debtRepaymentCash": 0,
-			"debtRepaymentCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"dividendPaymentCash": 0,
-			"dividendPaymentCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"financingActivitiesNetCashFlow": 0,
-			"financingActivitiesNetCashFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"financingCashInflow": 0,
-			"financingCashInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"financingCashOutflow": 0,
-			"financingCashOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"incomeTaxCash": 0,
-			"incomeTaxCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"inputVATCash": 0,
-			"inputVATCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"interestPaymentCash": 0,
-			"interestPaymentCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"investingActivitiesNetCashFlow": 0,
-			"investingActivitiesNetCashFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"investingCashInflow": 0,
-			"investingCashInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"investingCashOutflow": 0,
-			"investingCashOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"longTermLoanInterestCash": 0,
-			"longTermLoanInterestCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"longTermLoanRepaymentCash": 0,
-			"longTermLoanRepaymentCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"maintenanceInvestmentCash": 0,
-			"maintenanceInvestmentCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"netCashFlow": 0,
-			"netCashFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"operatingActivitiesNetCashFlow": 0,
-			"operatingActivitiesNetCashFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"operatingCashInflow": 0,
-			"operatingCashInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"operatingCashOutflow": 0,
-			"operatingCashOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"operatingCostCash": 0,
-			"operatingCostCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"operatingRevenueCash": 0,
-			"operatingRevenueCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"otherFinancingCashInflow": 0,
-			"otherFinancingCashInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"otherFinancingCashOutflow": 0,
-			"otherFinancingCashOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"otherInvestingCashOutflow": 0,
-			"otherInvestingCashOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"otherOperatingCashInflow": 0,
-			"otherOperatingCashInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"otherOperatingCashOutflow": 0,
-			"otherOperatingCashOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"outputVATCash": 0,
-			"outputVATCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"shortTermLoanCash": 0,
-			"shortTermLoanCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"shortTermLoanInterestCash": 0,
-			"shortTermLoanInterestCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"shortTermLoanRepaymentCash": 0,
-			"shortTermLoanRepaymentCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"subsidyIncomeCash": 0,
-			"subsidyIncomeCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"vatPaymentCash": 0,
-			"vatPaymentCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"workingCapitalCash": 0,
-			"workingCapitalCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"workingCapitalLoanCash": 0,
-			"workingCapitalLoanCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"workingCapitalLoanInterestCash": 0,
-			"workingCapitalLoanInterestCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"workingCapitalRepaymentCash": 0,
-			"workingCapitalRepaymentCashList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			]
-		},
-		"financialSummaryRespDTO": {
-			"assetLiabilityRatio": 0,
-			"averageAnnualElectricitySales": 0,
-			"averageElectricityPriceWithVAT": 0,
-			"averageElectricityPriceWithoutVAT": 0,
-			"breakevenAnnualOutput": 0,
-			"breakevenCapacityUtilization": 0,
-			"constructionPeriodInterest": 0,
-			"equityIrr": 0,
-			"equityNpv": 0,
-			"eva": 0,
-			"installedCapacity": 0,
-			"irrAfterTax": 0,
-			"irrBeforeTax": 0,
-			"npvAfterTax": 0,
-			"npvBeforeTax": 0,
-			"paybackPeriodAfterTax": 0,
-			"paybackPeriodBeforeTax": 0,
-			"profitTaxRatio": 0,
-			"roe": 0,
-			"roi": 0,
-			"totalCost": 0,
-			"totalInvestment": 0,
-			"totalPowerGenerationProfit": 0,
-			"totalSalesRevenueWithoutVAT": 0,
-			"totalSalesTaxAndSurcharge": 0,
-			"workingCapital": 0
-		},
-		"investmentCashFlowRespDTO": {
-			"adjustedIncomeTax": 0,
-			"adjustedIncomeTaxList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"afterTaxIRR": 0,
-			"afterTaxIRRList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"afterTaxNPV": 0,
-			"afterTaxNPVList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"afterTaxNetCashFlow": 0,
-			"afterTaxNetCashFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"afterTaxPaybackPeriod": 0,
-			"afterTaxPaybackPeriodList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"businessTaxOutflow": 0,
-			"businessTaxOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"cashInflow": 0,
-			"cashInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"cashOutflow": 0,
-			"cashOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"constructionInvestmentOutflow": 0,
-			"constructionInvestmentOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"cumulativeAfterTaxNetCashFlow": 0,
-			"cumulativeAfterTaxNetCashFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"cumulativePreTaxNetCashFlow": 0,
-			"cumulativePreTaxNetCashFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"fixedAssetsResidualInflow": 0,
-			"fixedAssetsResidualInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"maintenanceInvestmentOutflow": 0,
-			"maintenanceInvestmentOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"operatingCostOutflow": 0,
-			"operatingCostOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"operatingRevenueInflow": 0,
-			"operatingRevenueInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"preTaxIRR": 0,
-			"preTaxIRRList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"preTaxNPV": 0,
-			"preTaxNPVList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"preTaxNetCashFlow": 0,
-			"preTaxNetCashFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"preTaxPaybackPeriod": 0,
-			"preTaxPaybackPeriodList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"subsidyIncomeInflow": 0,
-			"subsidyIncomeInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"workingCapitalOutflow": 0,
-			"workingCapitalOutflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"workingCapitalRecoveryInflow": 0,
-			"workingCapitalRecoveryInflowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			]
-		},
-		"loanRepaymentRespDTO": {
-			"beginningLoanBalanceFlow": 0,
-			"beginningLoanBalanceFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"beginningLoanBalanceLong": 0,
-			"beginningLoanBalanceLongList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"beginningLoanBalanceShort": 0,
-			"beginningLoanBalanceShortList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"currentInterestPaymentFlow": 0,
-			"currentInterestPaymentFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"currentInterestPaymentLong": 0,
-			"currentInterestPaymentLongList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"currentInterestPaymentShort": 0,
-			"currentInterestPaymentShortList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"currentPrincipalAndInterestPaymentFlow": 0,
-			"currentPrincipalAndInterestPaymentFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"currentPrincipalAndInterestPaymentLong": 0,
-			"currentPrincipalAndInterestPaymentLongList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"currentPrincipalAndInterestPaymentShort": 0,
-			"currentPrincipalAndInterestPaymentShortList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"currentPrincipalRepaymentFlow": 0,
-			"currentPrincipalRepaymentFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"currentPrincipalRepaymentLong": 0,
-			"currentPrincipalRepaymentLongList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"currentPrincipalRepaymentShort": 0,
-			"currentPrincipalRepaymentShortList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"endingLoanBalanceFlow": 0,
-			"endingLoanBalanceFlowList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"endingLoanBalanceLong": 0,
-			"endingLoanBalanceLongList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"endingLoanBalanceShort": 0,
-			"endingLoanBalanceShortList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"longTermLoan": 0,
-			"longTermLoanList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"shortTermLoan": 0,
-			"shortTermLoanList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalInterestRepayment": 0,
-			"totalInterestRepaymentList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalPrincipalRepayment": 0,
-			"totalPrincipalRepaymentList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"workingCapitalLoan": 0,
-			"workingCapitalLoanList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			]
-		},
-		"mainParametersRespDTO": {
-			"actualInstalledCapacity": 0,
-			"amortizationCostList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"benchmarkInternalRateOfReturn": 0,
-			"benefitsAndInsuranceList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"benefitsAndInsuranceRateList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"businessTaxAndSurcharges": 0,
-			"capitalBenchmarkInternalRateOfReturn": 0,
-			"connectedPowerList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"constructionInstallationCost": 0,
-			"constructionInstallationCostRatio": 0,
-			"constructionInterest": 0,
-			"constructionPeriod": 0,
-			"constructionPeriodInterest": 0,
-			"constructionVATRate": 0,
-			"corporateIncomeTaxRate": 0,
-			"corporateIncomeTaxRateList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"costOfCapitalList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"deductibleTax": 0,
-			"depreciationList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"depreciationPeriod": 0,
-			"electricityPriceList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"equipmentCostRatio": 0,
-			"equipmentPurchaseCost": 0,
-			"equipmentVATRate": 0,
-			"equityRatio": 0,
-			"fixedAssetOriginalValue": 0,
-			"governmentInterestSubsidyYears": 0,
-			"immediateRefundDuration": 0,
-			"immediateRefundRatio": 0,
-			"insuranceCostBaseList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"insuranceCostList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"insuranceRateList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"interestExpenseList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"interestSubsidyRatio": 0,
-			"landRentalFeeList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"loanPrincipal": 0,
-			"loanRepaymentPeriod": 0,
-			"longTermLoanRateList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"maintenanceCostBaseList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"maintenanceCostList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"maintenanceCostUnitList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"maintenanceRateList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"materialCostList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"materialCostUnitList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"operationPeriod": 0,
-			"operationRateList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"otherAnnualExpensesList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"otherExpenditureDtoList": [
-				{
-					"otherExpenditure": 0,
-					"otherExpenditureList": [
-						{
-							"data": 0,
-							"year": 0
-						}
-					],
-					"otherExpenditureName": ""
-				}
-			],
-			"otherExpensesList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"otherExpensesUnitList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"projectCapital": 0,
-			"projectDynamicInvestment": 0,
-			"projectLoan": 0,
-			"projectStaticInvestment": 0,
-			"residualValueRate": 0,
-			"salaryAndBenefitsList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"salaryList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"staffNumberList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalInvestment": 0,
-			"unitCostDynamic": 0,
-			"unitCostStatic": 0,
-			"unitCostTotalInvestment": 0,
-			"utilizationHoursList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"workingCapitalEquity": 0,
-			"workingCapitalFeeStandard": 0,
-			"workingCapitalLoan": 0,
-			"workingCapitalLoanRateList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"workingCapitalLoanRatio": 0,
-			"workingCapitalRatio": 0
-		},
-		"profitAndTaxRespDTO": {
-			"actualPaidVAT": 0,
-			"actualPaidVATList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"businessTaxAndSurcharge": 0,
-			"businessTaxAndSurchargeList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"deductibleInputVAT": 0,
-			"deductibleInputVATList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"enterpriseIncomeTax": 0,
-			"enterpriseIncomeTaxList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"governmentInterestSubsidy": 0,
-			"governmentInterestSubsidyList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"investmentProfitTaxRate": 0,
-			"investmentProfitTaxRateList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"outputVAT": 0,
-			"outputVATList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"payableVAT": 0,
-			"payableVATList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"taxableSubsidyIncome": 0,
-			"taxableSubsidyIncomeList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalProfit": 0,
-			"totalProfitAndTax": 0,
-			"totalProfitAndTaxList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalProfitList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalSubsidyIncome": 0,
-			"totalSubsidyIncomeList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"vatPreference": 0,
-			"vatPreferenceList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			]
-		},
-		"profitRespDTO": {
-			"breakevenAnnualOutput": 0,
-			"breakevenAnnualOutputList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"breakevenCapacityUtilization": 0,
-			"breakevenCapacityUtilizationList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"businessTaxAndSurcharge": 0,
-			"businessTaxAndSurchargeList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"distributableProfit": 0,
-			"distributableProfitList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"ebit": 0,
-			"ebitList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"ebitda": 0,
-			"ebitdaList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"electricityPriceWithVAT": 0,
-			"electricityPriceWithVATList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"electricityPriceWithoutVAT": 0,
-			"electricityPriceWithoutVATList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"electricitySales": 0,
-			"electricitySalesList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"incomeTax": 0,
-			"incomeTaxList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"netProfit": 0,
-			"netProfitList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"nopat": 0,
-			"nopatList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"operatingRevenue": 0,
-			"operatingRevenueList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"payableProfit": 0,
-			"payableProfitList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"priorYearLossCoverage": 0,
-			"priorYearLossCoverageList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"retainedEarnings": 0,
-			"retainedEarningsList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"statutorySurplusReserve": 0,
-			"statutorySurplusReserveList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"taxFreeSubsidyIncome": 0,
-			"taxFreeSubsidyIncomeList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"taxRate": 0,
-			"taxRateList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"taxableIncome": 0,
-			"taxableIncomeList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"taxableSubsidyIncome": 0,
-			"taxableSubsidyIncomeList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalCost": 0,
-			"totalCostList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalProfit": 0,
-			"totalProfitList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			]
-		},
-		"sensitivityAnalysisRespDTO": {
-			"sensitivityItemList": [
-				{
-					"adjustedValue": 0,
-					"capitalIrr": 0,
-					"changeRate": 0,
-					"irrAfterTax": 0,
-					"irrBeforeTax": 0,
-					"sensitivityType": 0
-				}
-			]
-		},
-		"totalCostRespDTO": {
-			"amortizationFee": 0,
-			"amortizationFeeList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"depreciation": 0,
-			"depreciationList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"fixedCost": 0,
-			"fixedCostList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"insuranceFee": 0,
-			"insuranceFeeList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"interestExpense": 0,
-			"interestExpenseList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"landLeaseFee": 0,
-			"landLeaseFeeList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"maintenanceFee": 0,
-			"maintenanceFeeList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"materialCost": 0,
-			"materialCostList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"operatingCost": 0,
-			"operatingCostList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"otherAnnualExpenses": 0,
-			"otherAnnualExpensesList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"otherExpenditureDtoList": [
-				{}
-			],
-			"otherExpenses": 0,
-			"otherExpensesList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"totalCost": 0,
-			"totalCostList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"variableCost": 0,
-			"variableCostList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			],
-			"wagesAndBenefits": 0,
-			"wagesAndBenefitsList": [
-				{
-					"data": 0,
-					"year": 0
-				}
-			]
-		}
-	},
-	"msg": ""
-}
-```
+610102	西安市	新城区	县级人民政府	新城区人民政府	1
+610102	西安市	新城区	自然资源部门	西安市自然资源和规划局新城分局	2
+610102	西安市	新城区	林业部门	新城区林业局	3
+610102	西安市	新城区	水利/水务部门	新城区城市管理执法局	4
+610102	西安市	新城区	生态环境部门（区县对接）	西安市生态环境局新城分局	5
+610102	西安市	新城区	文化和旅游部门	新城区文化和旅游局	6
+610102	西安市	新城区	人民武装部/军事科	陕西省新城区人民武装部军事科	7
+610102	西安市	新城区	应急管理部门	新城区应急管理局	8
+610102	西安市	新城区	党委政法委员会	中共新城区委政法委员会	9
+610103	西安市	碑林区	县级人民政府	碑林区人民政府	10
+610103	西安市	碑林区	自然资源部门	西安市自然资源和规划局碑林分局	11
+610103	西安市	碑林区	林业部门	碑林区林业局	12
+610103	西安市	碑林区	水利/水务部门	碑林区城市管理执法局	13
+610103	西安市	碑林区	生态环境部门（区县对接）	西安市生态环境局碑林分局	14
+610103	西安市	碑林区	文化和旅游部门	碑林区文化和旅游局	15
+610103	西安市	碑林区	人民武装部/军事科	陕西省碑林区人民武装部军事科	16
+610103	西安市	碑林区	应急管理部门	碑林区应急管理局	17
+610103	西安市	碑林区	党委政法委员会	中共碑林区委政法委员会	18
+610104	西安市	莲湖区	县级人民政府	莲湖区人民政府	19
+610104	西安市	莲湖区	自然资源部门	西安市自然资源和规划局莲湖分局	20
+610104	西安市	莲湖区	林业部门	莲湖区林业局	21
+610104	西安市	莲湖区	水利/水务部门	莲湖区城市管理执法局	22
+610104	西安市	莲湖区	生态环境部门（区县对接）	西安市生态环境局莲湖分局	23
+610104	西安市	莲湖区	文化和旅游部门	莲湖区文化和旅游局	24
+610104	西安市	莲湖区	人民武装部/军事科	陕西省莲湖区人民武装部军事科	25
+610104	西安市	莲湖区	应急管理部门	莲湖区应急管理局	26
+610104	西安市	莲湖区	党委政法委员会	中共莲湖区委政法委员会	27
+610111	西安市	灞桥区	县级人民政府	灞桥区人民政府	28
+610111	西安市	灞桥区	自然资源部门	西安市自然资源和规划局灞桥分局	29
+610111	西安市	灞桥区	林业部门	灞桥区林业局	30
+610111	西安市	灞桥区	水利/水务部门	灞桥区水务局	31
+610111	西安市	灞桥区	生态环境部门（区县对接）	西安市生态环境局灞桥分局	32
+610111	西安市	灞桥区	文化和旅游部门	灞桥区文化和旅游局	33
+610111	西安市	灞桥区	人民武装部/军事科	陕西省灞桥区人民武装部军事科	34
+610111	西安市	灞桥区	应急管理部门	灞桥区应急管理局	35
+610111	西安市	灞桥区	党委政法委员会	中共灞桥区委政法委员会	36
+610112	西安市	未央区	县级人民政府	未央区人民政府	37
+610112	西安市	未央区	自然资源部门	西安市自然资源和规划局未央分局	38
+610112	西安市	未央区	林业部门	西安市未央区农业农村和林业水务局	39
+610112	西安市	未央区	水利/水务部门	西安市未央区农业农村和林业水务局	40
+610112	西安市	未央区	生态环境部门（区县对接）	西安市生态环境局未央分局	41
+610112	西安市	未央区	文化和旅游部门	未央区文化和旅游局	42
+610112	西安市	未央区	人民武装部/军事科	陕西省未央区人民武装部军事科	43
+610112	西安市	未央区	应急管理部门	未央区应急管理局	44
+610112	西安市	未央区	党委政法委员会	中共未央区委政法委员会	45
+610113	西安市	雁塔区	县级人民政府	雁塔区人民政府	46
+610113	西安市	雁塔区	自然资源部门	西安市自然资源和规划局雁塔分局	47
+610113	西安市	雁塔区	林业部门	西安市雁塔区农业农村和林业水务局	48
+610113	西安市	雁塔区	水利/水务部门	西安市雁塔区农业农村和林业水务局	49
+610113	西安市	雁塔区	生态环境部门（区县对接）	西安市生态环境局雁塔分局	50
+610113	西安市	雁塔区	文化和旅游部门	雁塔区文化和旅游局	51
+610113	西安市	雁塔区	人民武装部/军事科	陕西省雁塔区人民武装部军事科	52
+610113	西安市	雁塔区	应急管理部门	雁塔区应急管理局	53
+610113	西安市	雁塔区	党委政法委员会	中共雁塔区委政法委员会	54
+610114	西安市	阎良区	县级人民政府	阎良区人民政府	55
+610114	西安市	阎良区	自然资源部门	西安市自然资源和规划局阎良分局	56
+610114	西安市	阎良区	林业部门	阎良区林业局	57
+610114	西安市	阎良区	水利/水务部门	阎良区水务局	58
+610114	西安市	阎良区	生态环境部门（区县对接）	西安市生态环境局阎良分局	59
+610114	西安市	阎良区	文化和旅游部门	阎良区文化和旅游局	60
+610114	西安市	阎良区	人民武装部/军事科	陕西省阎良区人民武装部军事科	61
+610114	西安市	阎良区	应急管理部门	阎良区应急管理局	62
+610114	西安市	阎良区	党委政法委员会	中共阎良区委政法委员会	63
+610115	西安市	临潼区	县级人民政府	临潼区人民政府	64
+610115	西安市	临潼区	自然资源部门	西安市自然资源和规划局临潼分局	65
+610115	西安市	临潼区	林业部门	临潼区林业局	66
+610115	西安市	临潼区	水利/水务部门	临潼区水务局	67
+610115	西安市	临潼区	生态环境部门（区县对接）	西安市生态环境局临潼分局	68
+610115	西安市	临潼区	文化和旅游部门	临潼区文化和旅游局	69
+610115	西安市	临潼区	人民武装部/军事科	陕西省临潼区人民武装部军事科	70
+610115	西安市	临潼区	应急管理部门	临潼区应急管理局	71
+610115	西安市	临潼区	党委政法委员会	中共临潼区委政法委员会	72
+610116	西安市	长安区	县级人民政府	长安区人民政府	73
+610116	西安市	长安区	自然资源部门	西安市自然资源和规划局长安分局	74
+610116	西安市	长安区	林业部门	长安区林业局	75
+610116	西安市	长安区	水利/水务部门	长安区水务局	76
+610116	西安市	长安区	生态环境部门（区县对接）	西安市生态环境局长安分局	77
+610116	西安市	长安区	文化和旅游部门	西安市长安区文化和旅游体育局	78
+610116	西安市	长安区	人民武装部/军事科	陕西省长安区人民武装部军事科	79
+610116	西安市	长安区	应急管理部门	西安市长安区应急管理局	80
+610116	西安市	长安区	党委政法委员会	中共长安区委政法委员会	81
+610117	西安市	高陵区	县级人民政府	高陵区人民政府	82
+610117	西安市	高陵区	自然资源部门	西安市自然资源和规划局高陵分局	83
+610117	西安市	高陵区	林业部门	高陵区林业局	84
+610117	西安市	高陵区	水利/水务部门	高陵区水务局	85
+610117	西安市	高陵区	生态环境部门（区县对接）	西安市生态环境局高陵分局	86
+610117	西安市	高陵区	文化和旅游部门	高陵区文化和旅游局	87
+610117	西安市	高陵区	人民武装部/军事科	陕西省高陵区人民武装部军事科	88
+610117	西安市	高陵区	应急管理部门	高陵区应急管理局	89
+610117	西安市	高陵区	党委政法委员会	中共高陵区委政法委员会	90
+610118	西安市	鄠邑区	县级人民政府	鄠邑区人民政府	91
+610118	西安市	鄠邑区	自然资源部门	西安市自然资源和规划局鄠邑分局	92
+610118	西安市	鄠邑区	林业部门	鄠邑区林业局	93
+610118	西安市	鄠邑区	水利/水务部门	鄠邑区水务局	94
+610118	西安市	鄠邑区	生态环境部门（区县对接）	西安市生态环境局鄠邑分局	95
+610118	西安市	鄠邑区	文化和旅游部门	鄠邑区文化和旅游局	96
+610118	西安市	鄠邑区	人民武装部/军事科	陕西省鄠邑区人民武装部军事科	97
+610118	西安市	鄠邑区	应急管理部门	鄠邑区应急管理局	98
+610118	西安市	鄠邑区	党委政法委员会	中共鄠邑区委政法委员会	99
+610122	西安市	蓝田县	县级人民政府	蓝田县人民政府	100
+610122	西安市	蓝田县	自然资源部门	西安市自然资源和规划局蓝田分局	101
+610122	西安市	蓝田县	林业部门	蓝田县林业局	102
+610122	西安市	蓝田县	水利/水务部门	蓝田县水务局	103
+610122	西安市	蓝田县	生态环境部门（区县对接）	西安市蓝田县生态环境局	104
+610122	西安市	蓝田县	文化和旅游部门	蓝田县文化和旅游局	105
+610122	西安市	蓝田县	人民武装部/军事科	陕西省蓝田县人民武装部军事科	106
+610122	西安市	蓝田县	应急管理部门	蓝田县应急管理局	107
+610122	西安市	蓝田县	党委政法委员会	中共蓝田县委政法委员会	108
+610124	西安市	周至县	县级人民政府	周至县人民政府	109
+610124	西安市	周至县	自然资源部门	西安市自然资源和规划局周至分局	110
+610124	西安市	周至县	林业部门	周至县林业局	111
+610124	西安市	周至县	水利/水务部门	周至县水务局	112
+610124	西安市	周至县	生态环境部门（区县对接）	西安市周至县生态环境局	113
+610124	西安市	周至县	文化和旅游部门	周至县文化和旅游局	114
+610124	西安市	周至县	人民武装部/军事科	陕西省周至县人民武装部军事科	115
+610124	西安市	周至县	应急管理部门	周至县应急管理局	116
+610124	西安市	周至县	党委政法委员会	中共周至县委政法委员会	117
+610202	铜川市	王益区	县级人民政府	王益区人民政府	118
+610202	铜川市	王益区	自然资源部门	铜川市自然资源局王益分局	119
+610202	铜川市	王益区	林业部门	王益区林业局	120
+610202	铜川市	王益区	水利/水务部门	王益区水利局	121
+610202	铜川市	王益区	生态环境部门（区县对接）	铜川市生态环境局王益分局	122
+610202	铜川市	王益区	文化和旅游部门	王益区文化和旅游局	123
+610202	铜川市	王益区	人民武装部/军事科	陕西省王益区人民武装部军事科	124
+610202	铜川市	王益区	应急管理部门	王益区应急管理局	125
+610202	铜川市	王益区	党委政法委员会	中共王益区委政法委员会	126
+610203	铜川市	印台区	县级人民政府	印台区人民政府	127
+610203	铜川市	印台区	自然资源部门	铜川市自然资源局印台分局	128
+610203	铜川市	印台区	林业部门	印台区林业局	129
+610203	铜川市	印台区	水利/水务部门	印台区水利局	130
+610203	铜川市	印台区	生态环境部门（区县对接）	铜川市生态环境局印台分局	131
+610203	铜川市	印台区	文化和旅游部门	印台区文化和旅游局	132
+610203	铜川市	印台区	人民武装部/军事科	陕西省印台区人民武装部军事科	133
+610203	铜川市	印台区	应急管理部门	印台区应急管理局	134
+610203	铜川市	印台区	党委政法委员会	中共印台区委政法委员会	135
+610204	铜川市	耀州区	县级人民政府	耀州区人民政府	136
+610204	铜川市	耀州区	自然资源部门	铜川市自然资源局耀州分局	137
+610204	铜川市	耀州区	林业部门	耀州区林业局	138
+610204	铜川市	耀州区	水利/水务部门	耀州区水利局	139
+610204	铜川市	耀州区	生态环境部门（区县对接）	铜川市生态环境局耀州分局	140
+610204	铜川市	耀州区	文化和旅游部门	耀州区文化和旅游局	141
+610204	铜川市	耀州区	人民武装部/军事科	陕西省耀州区人民武装部军事科	142
+610204	铜川市	耀州区	应急管理部门	耀州区应急管理局	143
+610204	铜川市	耀州区	党委政法委员会	中共耀州区委政法委员会	144
+610222	铜川市	宜君县	县级人民政府	宜君县人民政府	145
+610222	铜川市	宜君县	自然资源部门	铜川市自然资源局宜君分局	146
+610222	铜川市	宜君县	林业部门	宜君县林业局	147
+610222	铜川市	宜君县	水利/水务部门	宜君县水利局	148
+610222	铜川市	宜君县	生态环境部门（区县对接）	铜川市生态环境局宜君分局	149
+610222	铜川市	宜君县	文化和旅游部门	宜君县文化和旅游局	150
+610222	铜川市	宜君县	人民武装部/军事科	陕西省宜君县人民武装部军事科	151
+610222	铜川市	宜君县	应急管理部门	宜君县应急管理局	152
+610222	铜川市	宜君县	党委政法委员会	中共宜君县委政法委员会	153
+610302	宝鸡市	渭滨区	县级人民政府	渭滨区人民政府	154
+610302	宝鸡市	渭滨区	自然资源部门	宝鸡市自然资源和规划局渭滨分局	155
+610302	宝鸡市	渭滨区	林业部门	渭滨区林业局	156
+610302	宝鸡市	渭滨区	水利/水务部门	渭滨区水利局	157
+610302	宝鸡市	渭滨区	生态环境部门（区县对接）	宝鸡市生态环境局渭滨分局	158
+610302	宝鸡市	渭滨区	文化和旅游部门	渭滨区文化和旅游局	159
+610302	宝鸡市	渭滨区	人民武装部/军事科	陕西省渭滨区人民武装部军事科	160
+610302	宝鸡市	渭滨区	应急管理部门	渭滨区应急管理局	161
+610302	宝鸡市	渭滨区	党委政法委员会	中共渭滨区委政法委员会	162
+610303	宝鸡市	金台区	县级人民政府	金台区人民政府	163
+610303	宝鸡市	金台区	自然资源部门	宝鸡市自然资源和规划局金台分局	164
+610303	宝鸡市	金台区	林业部门	金台区林业局	165
+610303	宝鸡市	金台区	水利/水务部门	金台区水利局	166
+610303	宝鸡市	金台区	生态环境部门（区县对接）	宝鸡市生态环境局金台分局	167
+610303	宝鸡市	金台区	文化和旅游部门	金台区文化和旅游局	168
+610303	宝鸡市	金台区	人民武装部/军事科	陕西省金台区人民武装部军事科	169
+610303	宝鸡市	金台区	应急管理部门	金台区应急管理局	170
+610303	宝鸡市	金台区	党委政法委员会	中共金台区委政法委员会	171
+610304	宝鸡市	陈仓区	县级人民政府	陈仓区人民政府	172
+610304	宝鸡市	陈仓区	自然资源部门	宝鸡市自然资源和规划局陈仓分局	173
+610304	宝鸡市	陈仓区	林业部门	陈仓区林业局	174
+610304	宝鸡市	陈仓区	水利/水务部门	陈仓区水利局	175
+610304	宝鸡市	陈仓区	生态环境部门（区县对接）	宝鸡市生态环境局陈仓分局	176
+610304	宝鸡市	陈仓区	文化和旅游部门	陈仓区文化和旅游局	177
+610304	宝鸡市	陈仓区	人民武装部/军事科	陕西省陈仓区人民武装部军事科	178
+610304	宝鸡市	陈仓区	应急管理部门	陈仓区应急管理局	179
+610304	宝鸡市	陈仓区	党委政法委员会	中共陈仓区委政法委员会	180
+610305	宝鸡市	凤翔区	县级人民政府	凤翔区人民政府	181
+610305	宝鸡市	凤翔区	自然资源部门	宝鸡市自然资源和规划局凤翔分局	182
+610305	宝鸡市	凤翔区	林业部门	凤翔区林业局	183
+610305	宝鸡市	凤翔区	水利/水务部门	凤翔区水利局	184
+610305	宝鸡市	凤翔区	生态环境部门（区县对接）	宝鸡市生态环境局凤翔分局	185
+610305	宝鸡市	凤翔区	文化和旅游部门	凤翔区文化和旅游局	186
+610305	宝鸡市	凤翔区	人民武装部/军事科	陕西省凤翔区人民武装部军事科	187
+610305	宝鸡市	凤翔区	应急管理部门	凤翔区应急管理局	188
+610305	宝鸡市	凤翔区	党委政法委员会	中共凤翔区委政法委员会	189
+610323	宝鸡市	岐山县	县级人民政府	岐山县人民政府	190
+610323	宝鸡市	岐山县	自然资源部门	岐山县自然资源局	191
+610323	宝鸡市	岐山县	林业部门	岐山县林业局	192
+610323	宝鸡市	岐山县	水利/水务部门	岐山县水利局	193
+610323	宝鸡市	岐山县	生态环境部门（区县对接）	宝鸡市生态环境局岐山分局	194
+610323	宝鸡市	岐山县	文化和旅游部门	岐山县文化和旅游局	195
+610323	宝鸡市	岐山县	人民武装部/军事科	陕西省岐山县人民武装部军事科	196
+610323	宝鸡市	岐山县	应急管理部门	岐山县应急管理局	197
+610323	宝鸡市	岐山县	党委政法委员会	中共岐山县委政法委员会	198
+610324	宝鸡市	扶风县	县级人民政府	扶风县人民政府	199
+610324	宝鸡市	扶风县	自然资源部门	扶风县自然资源局	200
+610324	宝鸡市	扶风县	林业部门	扶风县林业局	201
+610324	宝鸡市	扶风县	水利/水务部门	扶风县水利局	202
+610324	宝鸡市	扶风县	生态环境部门（区县对接）	宝鸡市生态环境局扶风分局	203
+610324	宝鸡市	扶风县	文化和旅游部门	扶风县文化和旅游局	204
+610324	宝鸡市	扶风县	人民武装部/军事科	陕西省扶风县人民武装部军事科	205
+610324	宝鸡市	扶风县	应急管理部门	扶风县应急管理局	206
+610324	宝鸡市	扶风县	党委政法委员会	中共扶风县委政法委员会	207
+610326	宝鸡市	眉县	县级人民政府	眉县人民政府	208
+610326	宝鸡市	眉县	自然资源部门	眉县自然资源局	209
+610326	宝鸡市	眉县	林业部门	眉县林业局	210
+610326	宝鸡市	眉县	水利/水务部门	眉县水利局	211
+610326	宝鸡市	眉县	生态环境部门（区县对接）	宝鸡市生态环境局眉县分局	212
+610326	宝鸡市	眉县	文化和旅游部门	眉县文化和旅游局	213
+610326	宝鸡市	眉县	人民武装部/军事科	陕西省眉县人民武装部军事科	214
+610326	宝鸡市	眉县	应急管理部门	眉县应急管理局	215
+610326	宝鸡市	眉县	党委政法委员会	中共眉县委政法委员会	216
+610327	宝鸡市	陇县	县级人民政府	陇县人民政府	217
+610327	宝鸡市	陇县	自然资源部门	陇县自然资源局	218
+610327	宝鸡市	陇县	林业部门	陇县林业局	219
+610327	宝鸡市	陇县	水利/水务部门	陇县水利局	220
+610327	宝鸡市	陇县	生态环境部门（区县对接）	宝鸡市生态环境局陇县分局	221
+610327	宝鸡市	陇县	文化和旅游部门	陇县文化和旅游局	222
+610327	宝鸡市	陇县	人民武装部/军事科	陕西省陇县人民武装部军事科	223
+610327	宝鸡市	陇县	应急管理部门	陇县应急管理局	224
+610327	宝鸡市	陇县	党委政法委员会	中共陇县委政法委员会	225
+610328	宝鸡市	千阳县	县级人民政府	千阳县人民政府	226
+610328	宝鸡市	千阳县	自然资源部门	千阳县自然资源局	227
+610328	宝鸡市	千阳县	林业部门	千阳县林业局	228
+610328	宝鸡市	千阳县	水利/水务部门	千阳县水利局	229
+610328	宝鸡市	千阳县	生态环境部门（区县对接）	宝鸡市生态环境局千阳分局	230
+610328	宝鸡市	千阳县	文化和旅游部门	千阳县文化和旅游局	231
+610328	宝鸡市	千阳县	人民武装部/军事科	陕西省千阳县人民武装部军事科	232
+610328	宝鸡市	千阳县	应急管理部门	千阳县应急管理局	233
+610328	宝鸡市	千阳县	党委政法委员会	中共千阳县委政法委员会	234
+610329	宝鸡市	麟游县	县级人民政府	麟游县人民政府	235
+610329	宝鸡市	麟游县	自然资源部门	麟游县自然资源局	236
+610329	宝鸡市	麟游县	林业部门	麟游县林业局	237
+610329	宝鸡市	麟游县	水利/水务部门	麟游县水利局	238
+610329	宝鸡市	麟游县	生态环境部门（区县对接）	宝鸡市生态环境局麟游分局	239
+610329	宝鸡市	麟游县	文化和旅游部门	麟游县文化和旅游局	240
+610329	宝鸡市	麟游县	人民武装部/军事科	陕西省麟游县人民武装部军事科	241
+610329	宝鸡市	麟游县	应急管理部门	麟游县应急管理局	242
+610329	宝鸡市	麟游县	党委政法委员会	中共麟游县委政法委员会	243
+610330	宝鸡市	凤县	县级人民政府	凤县人民政府	244
+610330	宝鸡市	凤县	自然资源部门	凤县自然资源局	245
+610330	宝鸡市	凤县	林业部门	凤县林业局	246
+610330	宝鸡市	凤县	水利/水务部门	凤县水利局	247
+610330	宝鸡市	凤县	生态环境部门（区县对接）	宝鸡市生态环境局凤县分局	248
+610330	宝鸡市	凤县	文化和旅游部门	凤县文化和旅游局	249
+610330	宝鸡市	凤县	人民武装部/军事科	陕西省凤县人民武装部军事科	250
+610330	宝鸡市	凤县	应急管理部门	凤县应急管理局	251
+610330	宝鸡市	凤县	党委政法委员会	中共凤县委政法委员会	252
+610331	宝鸡市	太白县	县级人民政府	太白县人民政府	253
+610331	宝鸡市	太白县	自然资源部门	太白县自然资源局	254
+610331	宝鸡市	太白县	林业部门	太白县林业局	255
+610331	宝鸡市	太白县	水利/水务部门	太白县水利局	256
+610331	宝鸡市	太白县	生态环境部门（区县对接）	宝鸡市生态环境局太白分局	257
+610331	宝鸡市	太白县	文化和旅游部门	太白县文化和旅游局	258
+610331	宝鸡市	太白县	人民武装部/军事科	陕西省太白县人民武装部军事科	259
+610331	宝鸡市	太白县	应急管理部门	太白县应急管理局	260
+610331	宝鸡市	太白县	党委政法委员会	中共太白县委政法委员会	261
+610402	咸阳市	秦都区	县级人民政府	秦都区人民政府	262
+610402	咸阳市	秦都区	自然资源部门	秦都区自然资源局	263
+610402	咸阳市	秦都区	林业部门	秦都区林业局	264
+610402	咸阳市	秦都区	水利/水务部门	秦都区水利局	265
+610402	咸阳市	秦都区	生态环境部门（区县对接）	咸阳市生态环境局秦都分局	266
+610402	咸阳市	秦都区	文化和旅游部门	秦都区文化和旅游局	267
+610402	咸阳市	秦都区	人民武装部/军事科	陕西省秦都区人民武装部军事科	268
+610402	咸阳市	秦都区	应急管理部门	秦都区应急管理局	269
+610402	咸阳市	秦都区	党委政法委员会	中共秦都区委政法委员会	270
+610403	咸阳市	杨陵区	县级人民政府	杨陵区人民政府	271
+610403	咸阳市	杨陵区	自然资源部门	杨陵区自然资源局	272
+610403	咸阳市	杨陵区	林业部门	杨陵区自然资源局	273
+610403	咸阳市	杨陵区	水利/水务部门	杨陵区水务局	274
+610403	咸阳市	杨陵区	生态环境部门（区县对接）	杨陵区生态环境局	275
+610403	咸阳市	杨陵区	文化和旅游部门	杨陵区文化和旅游体育局	276
+610403	咸阳市	杨陵区	人民武装部/军事科	陕西省杨陵区人民武装部军事科	277
+610403	咸阳市	杨陵区	应急管理部门	杨陵区应急管理局	278
+610403	咸阳市	杨陵区	党委政法委员会	中国共产党杨陵区委员会政法委员会	279
+610404	咸阳市	渭城区	县级人民政府	渭城区人民政府	280
+610404	咸阳市	渭城区	自然资源部门	渭城区自然资源局	281
+610404	咸阳市	渭城区	林业部门	渭城区林业局	282
+610404	咸阳市	渭城区	水利/水务部门	渭城区水利局	283
+610404	咸阳市	渭城区	生态环境部门（区县对接）	咸阳市生态环境局渭城分局	284
+610404	咸阳市	渭城区	文化和旅游部门	渭城区文化和旅游局	285
+610404	咸阳市	渭城区	人民武装部/军事科	陕西省渭城区人民武装部军事科	286
+610404	咸阳市	渭城区	应急管理部门	渭城区应急管理局	287
+610404	咸阳市	渭城区	党委政法委员会	中共渭城区委政法委员会	288
+610422	咸阳市	三原县	县级人民政府	三原县人民政府	289
+610422	咸阳市	三原县	自然资源部门	三原县自然资源局	290
+610422	咸阳市	三原县	林业部门	三原县林业局	291
+610422	咸阳市	三原县	水利/水务部门	三原县水利局	292
+610422	咸阳市	三原县	生态环境部门（区县对接）	咸阳市生态环境局三原分局	293
+610422	咸阳市	三原县	文化和旅游部门	三原县文化和旅游局	294
+610422	咸阳市	三原县	人民武装部/军事科	陕西省三原县人民武装部军事科	295
+610422	咸阳市	三原县	应急管理部门	三原县应急管理局	296
+610422	咸阳市	三原县	党委政法委员会	中共三原县委政法委员会	297
+610423	咸阳市	泾阳县	县级人民政府	泾阳县人民政府	298
+610423	咸阳市	泾阳县	自然资源部门	泾阳县自然资源局	299
+610423	咸阳市	泾阳县	林业部门	泾阳县林业局	300
+610423	咸阳市	泾阳县	水利/水务部门	泾阳县水利局	301
+610423	咸阳市	泾阳县	生态环境部门（区县对接）	咸阳市生态环境局泾阳分局	302
+610423	咸阳市	泾阳县	文化和旅游部门	泾阳县文化和旅游局	303
+610423	咸阳市	泾阳县	人民武装部/军事科	陕西省泾阳县人民武装部军事科	304
+610423	咸阳市	泾阳县	应急管理部门	泾阳县应急管理局	305
+610423	咸阳市	泾阳县	党委政法委员会	中共泾阳县委政法委员会	306
+610424	咸阳市	乾县	县级人民政府	乾县人民政府	307
+610424	咸阳市	乾县	自然资源部门	乾县自然资源局	308
+610424	咸阳市	乾县	林业部门	乾县林业局	309
+610424	咸阳市	乾县	水利/水务部门	乾县水利局	310
+610424	咸阳市	乾县	生态环境部门（区县对接）	咸阳市生态环境局乾县分局	311
+610424	咸阳市	乾县	文化和旅游部门	乾县文化和旅游局	312
+610424	咸阳市	乾县	人民武装部/军事科	陕西省乾县人民武装部军事科	313
+610424	咸阳市	乾县	应急管理部门	乾县应急管理局	314
+610424	咸阳市	乾县	党委政法委员会	中共乾县委政法委员会	315
+610425	咸阳市	礼泉县	县级人民政府	礼泉县人民政府	316
+610425	咸阳市	礼泉县	自然资源部门	礼泉县自然资源局	317
+610425	咸阳市	礼泉县	林业部门	礼泉县林业局	318
+610425	咸阳市	礼泉县	水利/水务部门	礼泉县水利局	319
+610425	咸阳市	礼泉县	生态环境部门（区县对接）	咸阳市生态环境局礼泉分局	320
+610425	咸阳市	礼泉县	文化和旅游部门	礼泉县文化和旅游局	321
+610425	咸阳市	礼泉县	人民武装部/军事科	陕西省礼泉县人民武装部军事科	322
+610425	咸阳市	礼泉县	应急管理部门	礼泉县应急管理局	323
+610425	咸阳市	礼泉县	党委政法委员会	中共礼泉县委政法委员会	324
+610426	咸阳市	永寿县	县级人民政府	永寿县人民政府	325
+610426	咸阳市	永寿县	自然资源部门	永寿县自然资源局	326
+610426	咸阳市	永寿县	林业部门	永寿县林业局	327
+610426	咸阳市	永寿县	水利/水务部门	永寿县水利局	328
+610426	咸阳市	永寿县	生态环境部门（区县对接）	咸阳市生态环境局永寿分局	329
+610426	咸阳市	永寿县	文化和旅游部门	永寿县文化和旅游局	330
+610426	咸阳市	永寿县	人民武装部/军事科	陕西省永寿县人民武装部军事科	331
+610426	咸阳市	永寿县	应急管理部门	永寿县应急管理局	332
+610426	咸阳市	永寿县	党委政法委员会	中共永寿县委政法委员会	333
+610428	咸阳市	长武县	县级人民政府	长武县人民政府	334
+610428	咸阳市	长武县	自然资源部门	长武县自然资源局	335
+610428	咸阳市	长武县	林业部门	长武县林业局	336
+610428	咸阳市	长武县	水利/水务部门	长武县水利局	337
+610428	咸阳市	长武县	生态环境部门（区县对接）	咸阳市生态环境局长武分局	338
+610428	咸阳市	长武县	文化和旅游部门	长武县文化和旅游局	339
+610428	咸阳市	长武县	人民武装部/军事科	陕西省长武县人民武装部军事科	340
+610428	咸阳市	长武县	应急管理部门	长武县应急管理局	341
+610428	咸阳市	长武县	党委政法委员会	中共长武县委政法委员会	342
+610429	咸阳市	旬邑县	县级人民政府	旬邑县人民政府	343
+610429	咸阳市	旬邑县	自然资源部门	旬邑县自然资源局	344
+610429	咸阳市	旬邑县	林业部门	旬邑县林业局	345
+610429	咸阳市	旬邑县	水利/水务部门	旬邑县水利局	346
+610429	咸阳市	旬邑县	生态环境部门（区县对接）	咸阳市生态环境局旬邑分局	347
+610429	咸阳市	旬邑县	文化和旅游部门	旬邑县文化和旅游局	348
+610429	咸阳市	旬邑县	人民武装部/军事科	陕西省旬邑县人民武装部军事科	349
+610429	咸阳市	旬邑县	应急管理部门	旬邑县应急管理局	350
+610429	咸阳市	旬邑县	党委政法委员会	中共旬邑县委政法委员会	351
+610430	咸阳市	淳化县	县级人民政府	淳化县人民政府	352
+610430	咸阳市	淳化县	自然资源部门	淳化县自然资源局	353
+610430	咸阳市	淳化县	林业部门	淳化县林业局	354
+610430	咸阳市	淳化县	水利/水务部门	淳化县水利局	355
+610430	咸阳市	淳化县	生态环境部门（区县对接）	咸阳市生态环境局淳化分局	356
+610430	咸阳市	淳化县	文化和旅游部门	淳化县文化和旅游局	357
+610430	咸阳市	淳化县	人民武装部/军事科	陕西省淳化县人民武装部军事科	358
+610430	咸阳市	淳化县	应急管理部门	淳化县应急管理局	359
+610430	咸阳市	淳化县	党委政法委员会	中共淳化县委政法委员会	360
+610431	咸阳市	武功县	县级人民政府	武功县人民政府	361
+610431	咸阳市	武功县	自然资源部门	武功县自然资源局	362
+610431	咸阳市	武功县	林业部门	武功县林业局	363
+610431	咸阳市	武功县	水利/水务部门	武功县水利局	364
+610431	咸阳市	武功县	生态环境部门（区县对接）	咸阳市生态环境局武功分局	365
+610431	咸阳市	武功县	文化和旅游部门	武功县文化和旅游局	366
+610431	咸阳市	武功县	人民武装部/军事科	陕西省武功县人民武装部军事科	367
+610431	咸阳市	武功县	应急管理部门	武功县应急管理局	368
+610431	咸阳市	武功县	党委政法委员会	中共武功县委政法委员会	369
+610481	咸阳市	兴平市	县级人民政府	兴平市人民政府	370
+610481	咸阳市	兴平市	自然资源部门	兴平市自然资源局	371
+610481	咸阳市	兴平市	林业部门	兴平市林业局	372
+610481	咸阳市	兴平市	水利/水务部门	兴平市水利局	373
+610481	咸阳市	兴平市	生态环境部门（区县对接）	咸阳市生态环境局兴平分局	374
+610481	咸阳市	兴平市	文化和旅游部门	兴平市文化和旅游局	375
+610481	咸阳市	兴平市	人民武装部/军事科	陕西省兴平市人民武装部军事科	376
+610481	咸阳市	兴平市	应急管理部门	兴平市应急管理局	377
+610481	咸阳市	兴平市	党委政法委员会	中共兴平市委政法委员会	378
+610482	咸阳市	彬州市	县级人民政府	彬州市人民政府	379
+610482	咸阳市	彬州市	自然资源部门	彬州市自然资源局	380
+610482	咸阳市	彬州市	林业部门	彬州市林业局	381
+610482	咸阳市	彬州市	水利/水务部门	彬州市水利局	382
+610482	咸阳市	彬州市	生态环境部门（区县对接）	咸阳市生态环境局彬州分局	383
+610482	咸阳市	彬州市	文化和旅游部门	彬州市文化和旅游局	384
+610482	咸阳市	彬州市	人民武装部/军事科	陕西省彬州市人民武装部军事科	385
+610482	咸阳市	彬州市	应急管理部门	彬州市应急管理局	386
+610482	咸阳市	彬州市	党委政法委员会	中共彬州市委政法委员会	387
+610502	渭南市	临渭区	县级人民政府	临渭区人民政府	388
+610502	渭南市	临渭区	自然资源部门	临渭区自然资源局	389
+610502	渭南市	临渭区	林业部门	临渭区林业局	390
+610502	渭南市	临渭区	水利/水务部门	临渭区水利局	391
+610502	渭南市	临渭区	生态环境部门（区县对接）	渭南市生态环境局临渭分局	392
+610502	渭南市	临渭区	文化和旅游部门	临渭区文化和旅游局	393
+610502	渭南市	临渭区	人民武装部/军事科	陕西省临渭区人民武装部军事科	394
+610502	渭南市	临渭区	应急管理部门	临渭区应急管理局	395
+610502	渭南市	临渭区	党委政法委员会	中共临渭区委政法委员会	396
+610503	渭南市	华州区	县级人民政府	华州区人民政府	397
+610503	渭南市	华州区	自然资源部门	华州区自然资源局	398
+610503	渭南市	华州区	林业部门	华州区林业局	399
+610503	渭南市	华州区	水利/水务部门	华州区水利局	400
+610503	渭南市	华州区	生态环境部门（区县对接）	渭南市生态环境局华州分局	401
+610503	渭南市	华州区	文化和旅游部门	华州区文化和旅游局	402
+610503	渭南市	华州区	人民武装部/军事科	陕西省华州区人民武装部军事科	403
+610503	渭南市	华州区	应急管理部门	华州区应急管理局	404
+610503	渭南市	华州区	党委政法委员会	中共华州区委政法委员会	405
+610522	渭南市	潼关县	县级人民政府	潼关县人民政府	406
+610522	渭南市	潼关县	自然资源部门	潼关县自然资源局	407
+610522	渭南市	潼关县	林业部门	潼关县林业局	408
+610522	渭南市	潼关县	水利/水务部门	潼关县水利局	409
+610522	渭南市	潼关县	生态环境部门（区县对接）	渭南市生态环境局潼关分局	410
+610522	渭南市	潼关县	文化和旅游部门	潼关县文化和旅游局	411
+610522	渭南市	潼关县	人民武装部/军事科	陕西省潼关县人民武装部军事科	412
+610522	渭南市	潼关县	应急管理部门	潼关县应急管理局	413
+610522	渭南市	潼关县	党委政法委员会	中共潼关县委政法委员会	414
+610523	渭南市	大荔县	县级人民政府	大荔县人民政府	415
+610523	渭南市	大荔县	自然资源部门	大荔县自然资源局	416
+610523	渭南市	大荔县	林业部门	大荔县林业局	417
+610523	渭南市	大荔县	水利/水务部门	大荔县水利局	418
+610523	渭南市	大荔县	生态环境部门（区县对接）	渭南市生态环境局大荔分局	419
+610523	渭南市	大荔县	文化和旅游部门	大荔县文化和旅游局	420
+610523	渭南市	大荔县	人民武装部/军事科	陕西省大荔县人民武装部军事科	421
+610523	渭南市	大荔县	应急管理部门	大荔县应急管理局	422
+610523	渭南市	大荔县	党委政法委员会	中共大荔县委政法委员会	423
+610524	渭南市	合阳县	县级人民政府	合阳县人民政府	424
+610524	渭南市	合阳县	自然资源部门	合阳县自然资源局	425
+610524	渭南市	合阳县	林业部门	合阳县林业局	426
+610524	渭南市	合阳县	水利/水务部门	合阳县水利局	427
+610524	渭南市	合阳县	生态环境部门（区县对接）	渭南市生态环境局合阳分局	428
+610524	渭南市	合阳县	文化和旅游部门	合阳县文化和旅游局	429
+610524	渭南市	合阳县	人民武装部/军事科	陕西省合阳县人民武装部军事科	430
+610524	渭南市	合阳县	应急管理部门	合阳县应急管理局	431
+610524	渭南市	合阳县	党委政法委员会	中共合阳县委政法委员会	432
+610525	渭南市	澄城县	县级人民政府	澄城县人民政府	433
+610525	渭南市	澄城县	自然资源部门	澄城县自然资源局	434
+610525	渭南市	澄城县	林业部门	澄城县林业局	435
+610525	渭南市	澄城县	水利/水务部门	澄城县水利局	436
+610525	渭南市	澄城县	生态环境部门（区县对接）	渭南市生态环境局澄城分局	437
+610525	渭南市	澄城县	文化和旅游部门	澄城县文化和旅游局	438
+610525	渭南市	澄城县	人民武装部/军事科	陕西省澄城县人民武装部军事科	439
+610525	渭南市	澄城县	应急管理部门	澄城县应急管理局	440
+610525	渭南市	澄城县	党委政法委员会	中共澄城县委政法委员会	441
+610526	渭南市	蒲城县	县级人民政府	蒲城县人民政府	442
+610526	渭南市	蒲城县	自然资源部门	蒲城县自然资源局	443
+610526	渭南市	蒲城县	林业部门	蒲城县林业局	444
+610526	渭南市	蒲城县	水利/水务部门	蒲城县水利局	445
+610526	渭南市	蒲城县	生态环境部门（区县对接）	渭南市生态环境局蒲城分局	446
+610526	渭南市	蒲城县	文化和旅游部门	蒲城县文化和旅游局	447
+610526	渭南市	蒲城县	人民武装部/军事科	陕西省蒲城县人民武装部军事科	448
+610526	渭南市	蒲城县	应急管理部门	蒲城县应急管理局	449
+610526	渭南市	蒲城县	党委政法委员会	中共蒲城县委政法委员会	450
+610527	渭南市	白水县	县级人民政府	白水县人民政府	451
+610527	渭南市	白水县	自然资源部门	白水县自然资源局	452
+610527	渭南市	白水县	林业部门	白水县林业局	453
+610527	渭南市	白水县	水利/水务部门	白水县水利局	454
+610527	渭南市	白水县	生态环境部门（区县对接）	渭南市生态环境局白水分局	455
+610527	渭南市	白水县	文化和旅游部门	白水县文化和旅游局	456
+610527	渭南市	白水县	人民武装部/军事科	陕西省白水县人民武装部军事科	457
+610527	渭南市	白水县	应急管理部门	白水县应急管理局	458
+610527	渭南市	白水县	党委政法委员会	中共白水县委政法委员会	459
+610528	渭南市	富平县	县级人民政府	富平县人民政府	460
+610528	渭南市	富平县	自然资源部门	富平县自然资源局	461
+610528	渭南市	富平县	林业部门	富平县林业局	462
+610528	渭南市	富平县	水利/水务部门	富平县水利局	463
+610528	渭南市	富平县	生态环境部门（区县对接）	渭南市生态环境局富平分局	464
+610528	渭南市	富平县	文化和旅游部门	富平县文化和旅游局	465
+610528	渭南市	富平县	人民武装部/军事科	陕西省富平县人民武装部军事科	466
+610528	渭南市	富平县	应急管理部门	富平县应急管理局	467
+610528	渭南市	富平县	党委政法委员会	中共富平县委政法委员会	468
+610581	渭南市	韩城市	县级人民政府	韩城市人民政府	469
+610581	渭南市	韩城市	自然资源部门	韩城市自然资源局	470
+610581	渭南市	韩城市	林业部门	韩城市林业局	471
+610581	渭南市	韩城市	水利/水务部门	韩城市水利局	472
+610581	渭南市	韩城市	生态环境部门（区县对接）	渭南市生态环境局韩城分局	473
+610581	渭南市	韩城市	文化和旅游部门	韩城市文化和旅游局	474
+610581	渭南市	韩城市	人民武装部/军事科	陕西省韩城市人民武装部军事科	475
+610581	渭南市	韩城市	应急管理部门	韩城市应急管理局	476
+610581	渭南市	韩城市	党委政法委员会	中共韩城市委政法委员会	477
+610582	渭南市	华阴市	县级人民政府	华阴市人民政府	478
+610582	渭南市	华阴市	自然资源部门	华阴市自然资源局	479
+610582	渭南市	华阴市	林业部门	华阴市林业局	480
+610582	渭南市	华阴市	水利/水务部门	华阴市水利局	481
+610582	渭南市	华阴市	生态环境部门（区县对接）	渭南市生态环境局华阴分局	482
+610582	渭南市	华阴市	文化和旅游部门	华阴市文化和旅游局	483
+610582	渭南市	华阴市	人民武装部/军事科	陕西省华阴市人民武装部军事科	484
+610582	渭南市	华阴市	应急管理部门	华阴市应急管理局	485
+610582	渭南市	华阴市	党委政法委员会	中共华阴市委政法委员会	486
+610602	延安市	宝塔区	县级人民政府	宝塔区人民政府	487
+610602	延安市	宝塔区	自然资源部门	宝塔区自然资源局	488
+610602	延安市	宝塔区	林业部门	宝塔区林业局	489
+610602	延安市	宝塔区	水利/水务部门	宝塔区水利局	490
+610602	延安市	宝塔区	生态环境部门（区县对接）	延安市生态环境局宝塔分局	491
+610602	延安市	宝塔区	文化和旅游部门	宝塔区文化和旅游局	492
+610602	延安市	宝塔区	人民武装部/军事科	陕西省宝塔区人民武装部军事科	493
+610602	延安市	宝塔区	应急管理部门	宝塔区应急管理局	494
+610602	延安市	宝塔区	党委政法委员会	中共宝塔区委政法委员会	495
+610603	延安市	安塞区	县级人民政府	安塞区人民政府	496
+610603	延安市	安塞区	自然资源部门	安塞区自然资源局	497
+610603	延安市	安塞区	林业部门	安塞区林业局	498
+610603	延安市	安塞区	水利/水务部门	安塞区水利局	499
+610603	延安市	安塞区	生态环境部门（区县对接）	延安市生态环境局安塞分局	500
+610603	延安市	安塞区	文化和旅游部门	安塞区文化和旅游局	501
+610603	延安市	安塞区	人民武装部/军事科	陕西省安塞区人民武装部军事科	502
+610603	延安市	安塞区	应急管理部门	安塞区应急管理局	503
+610603	延安市	安塞区	党委政法委员会	中共安塞区委政法委员会	504
+610621	延安市	延长县	县级人民政府	延长县人民政府	505
+610621	延安市	延长县	自然资源部门	延长县自然资源局	506
+610621	延安市	延长县	林业部门	延长县林业局	507
+610621	延安市	延长县	水利/水务部门	延长县水利局	508
+610621	延安市	延长县	生态环境部门（区县对接）	延安市生态环境局延长分局	509
+610621	延安市	延长县	文化和旅游部门	延长县文化和旅游局	510
+610621	延安市	延长县	人民武装部/军事科	陕西省延长县人民武装部军事科	511
+610621	延安市	延长县	应急管理部门	延长县应急管理局	512
+610621	延安市	延长县	党委政法委员会	中共延长县委政法委员会	513
+610622	延安市	延川县	县级人民政府	延川县人民政府	514
+610622	延安市	延川县	自然资源部门	延川县自然资源局	515
+610622	延安市	延川县	林业部门	延川县林业局	516
+610622	延安市	延川县	水利/水务部门	延川县水利局	517
+610622	延安市	延川县	生态环境部门（区县对接）	延安市生态环境局延川分局	518
+610622	延安市	延川县	文化和旅游部门	延川县文化和旅游局	519
+610622	延安市	延川县	人民武装部/军事科	陕西省延川县人民武装部军事科	520
+610622	延安市	延川县	应急管理部门	延川县应急管理局	521
+610622	延安市	延川县	党委政法委员会	中共延川县委政法委员会	522
+610625	延安市	志丹县	县级人民政府	志丹县人民政府	523
+610625	延安市	志丹县	自然资源部门	志丹县自然资源局	524
+610625	延安市	志丹县	林业部门	志丹县林业局	525
+610625	延安市	志丹县	水利/水务部门	志丹县水利局	526
+610625	延安市	志丹县	生态环境部门（区县对接）	延安市生态环境局志丹分局	527
+610625	延安市	志丹县	文化和旅游部门	志丹县文化和旅游局	528
+610625	延安市	志丹县	人民武装部/军事科	陕西省志丹县人民武装部军事科	529
+610625	延安市	志丹县	应急管理部门	志丹县应急管理局	530
+610625	延安市	志丹县	党委政法委员会	中共志丹县委政法委员会	531
+610626	延安市	吴起县	县级人民政府	吴起县人民政府	532
+610626	延安市	吴起县	自然资源部门	吴起县自然资源局	533
+610626	延安市	吴起县	林业部门	吴起县林业局	534
+610626	延安市	吴起县	水利/水务部门	吴起县水利局	535
+610626	延安市	吴起县	生态环境部门（区县对接）	延安市生态环境局吴起分局	536
+610626	延安市	吴起县	文化和旅游部门	吴起县文化和旅游局	537
+610626	延安市	吴起县	人民武装部/军事科	陕西省吴起县人民武装部军事科	538
+610626	延安市	吴起县	应急管理部门	吴起县应急管理局	539
+610626	延安市	吴起县	党委政法委员会	中共吴起县委政法委员会	540
+610627	延安市	甘泉县	县级人民政府	甘泉县人民政府	541
+610627	延安市	甘泉县	自然资源部门	甘泉县自然资源局	542
+610627	延安市	甘泉县	林业部门	甘泉县林业局	543
+610627	延安市	甘泉县	水利/水务部门	甘泉县水利局	544
+610627	延安市	甘泉县	生态环境部门（区县对接）	延安市生态环境局甘泉分局	545
+610627	延安市	甘泉县	文化和旅游部门	甘泉县文化和旅游局	546
+610627	延安市	甘泉县	人民武装部/军事科	陕西省甘泉县人民武装部军事科	547
+610627	延安市	甘泉县	应急管理部门	甘泉县应急管理局	548
+610627	延安市	甘泉县	党委政法委员会	中共甘泉县委政法委员会	549
+610628	延安市	富县	县级人民政府	富县人民政府	550
+610628	延安市	富县	自然资源部门	富县自然资源局	551
+610628	延安市	富县	林业部门	富县林业局	552
+610628	延安市	富县	水利/水务部门	富县水利局	553
+610628	延安市	富县	生态环境部门（区县对接）	延安市生态环境局富县分局	554
+610628	延安市	富县	文化和旅游部门	富县文化和旅游局	555
+610628	延安市	富县	人民武装部/军事科	陕西省富县人民武装部军事科	556
+610628	延安市	富县	应急管理部门	富县应急管理局	557
+610628	延安市	富县	党委政法委员会	中共富县委政法委员会	558
+610629	延安市	洛川县	县级人民政府	洛川县人民政府	559
+610629	延安市	洛川县	自然资源部门	洛川县自然资源局	560
+610629	延安市	洛川县	林业部门	洛川县林业局	561
+610629	延安市	洛川县	水利/水务部门	洛川县水利局	562
+610629	延安市	洛川县	生态环境部门（区县对接）	延安市生态环境局洛川分局	563
+610629	延安市	洛川县	文化和旅游部门	洛川县文化和旅游局	564
+610629	延安市	洛川县	人民武装部/军事科	陕西省洛川县人民武装部军事科	565
+610629	延安市	洛川县	应急管理部门	洛川县应急管理局	566
+610629	延安市	洛川县	党委政法委员会	中共洛川县委政法委员会	567
+610630	延安市	宜川县	县级人民政府	宜川县人民政府	568
+610630	延安市	宜川县	自然资源部门	宜川县自然资源局	569
+610630	延安市	宜川县	林业部门	宜川县林业局	570
+610630	延安市	宜川县	水利/水务部门	宜川县水利局	571
+610630	延安市	宜川县	生态环境部门（区县对接）	延安市生态环境局宜川分局	572
+610630	延安市	宜川县	文化和旅游部门	宜川县文化和旅游局	573
+610630	延安市	宜川县	人民武装部/军事科	陕西省宜川县人民武装部军事科	574
+610630	延安市	宜川县	应急管理部门	宜川县应急管理局	575
+610630	延安市	宜川县	党委政法委员会	中共宜川县委政法委员会	576
+610631	延安市	黄龙县	县级人民政府	黄龙县人民政府	577
+610631	延安市	黄龙县	自然资源部门	黄龙县自然资源局	578
+610631	延安市	黄龙县	林业部门	黄龙县林业局	579
+610631	延安市	黄龙县	水利/水务部门	黄龙县水利局	580
+610631	延安市	黄龙县	生态环境部门（区县对接）	延安市生态环境局黄龙分局	581
+610631	延安市	黄龙县	文化和旅游部门	黄龙县文化和旅游局	582
+610631	延安市	黄龙县	人民武装部/军事科	陕西省黄龙县人民武装部军事科	583
+610631	延安市	黄龙县	应急管理部门	黄龙县应急管理局	584
+610631	延安市	黄龙县	党委政法委员会	中共黄龙县委政法委员会	585
+610632	延安市	黄陵县	县级人民政府	黄陵县人民政府	586
+610632	延安市	黄陵县	自然资源部门	黄陵县自然资源局	587
+610632	延安市	黄陵县	林业部门	黄陵县林业局	588
+610632	延安市	黄陵县	水利/水务部门	黄陵县水利局	589
+610632	延安市	黄陵县	生态环境部门（区县对接）	延安市生态环境局黄陵分局	590
+610632	延安市	黄陵县	文化和旅游部门	黄陵县文化和旅游局	591
+610632	延安市	黄陵县	人民武装部/军事科	陕西省黄陵县人民武装部军事科	592
+610632	延安市	黄陵县	应急管理部门	黄陵县应急管理局	593
+610632	延安市	黄陵县	党委政法委员会	中共黄陵县委政法委员会	594
+610681	延安市	子长市	县级人民政府	子长市人民政府	595
+610681	延安市	子长市	自然资源部门	子长市自然资源局	596
+610681	延安市	子长市	林业部门	子长市林业局	597
+610681	延安市	子长市	水利/水务部门	子长市水利局	598
+610681	延安市	子长市	生态环境部门（区县对接）	延安市生态环境局子长分局	599
+610681	延安市	子长市	文化和旅游部门	子长市文化和旅游局	600
+610681	延安市	子长市	人民武装部/军事科	陕西省子长市人民武装部军事科	601
+610681	延安市	子长市	应急管理部门	子长市应急管理局	602
+610681	延安市	子长市	党委政法委员会	中共子长市委政法委员会	603
+610702	汉中市	汉台区	县级人民政府	汉台区人民政府	604
+610702	汉中市	汉台区	自然资源部门	汉中市自然资源局汉台分局	605
+610702	汉中市	汉台区	林业部门	汉台区林业局	606
+610702	汉中市	汉台区	水利/水务部门	汉台区水利局	607
+610702	汉中市	汉台区	生态环境部门（区县对接）	汉中市生态环境局汉台分局	608
+610702	汉中市	汉台区	文化和旅游部门	汉台区文化和旅游局	609
+610702	汉中市	汉台区	人民武装部/军事科	陕西省汉台区人民武装部军事科	610
+610702	汉中市	汉台区	应急管理部门	汉台区应急管理局	611
+610702	汉中市	汉台区	党委政法委员会	中共汉台区委政法委员会	612
+610703	汉中市	南郑区	县级人民政府	南郑区人民政府	613
+610703	汉中市	南郑区	自然资源部门	汉中市自然资源局南郑分局	614
+610703	汉中市	南郑区	林业部门	南郑区林业局	615
+610703	汉中市	南郑区	水利/水务部门	南郑区水利局	616
+610703	汉中市	南郑区	生态环境部门（区县对接）	汉中市生态环境局南郑分局	617
+610703	汉中市	南郑区	文化和旅游部门	南郑区文化和旅游局	618
+610703	汉中市	南郑区	人民武装部/军事科	陕西省南郑区人民武装部军事科	619
+610703	汉中市	南郑区	应急管理部门	南郑区应急管理局	620
+610703	汉中市	南郑区	党委政法委员会	中共南郑区委政法委员会	621
+610722	汉中市	城固县	县级人民政府	城固县人民政府	622
+610722	汉中市	城固县	自然资源部门	城固县自然资源局	623
+610722	汉中市	城固县	林业部门	城固县林业局	624
+610722	汉中市	城固县	水利/水务部门	城固县水利局	625
+610722	汉中市	城固县	生态环境部门（区县对接）	汉中市生态环境局城固分局	626
+610722	汉中市	城固县	文化和旅游部门	城固县文化和旅游局	627
+610722	汉中市	城固县	人民武装部/军事科	陕西省城固县人民武装部军事科	628
+610722	汉中市	城固县	应急管理部门	城固县应急管理局	629
+610722	汉中市	城固县	党委政法委员会	中共城固县委政法委员会	630
+610723	汉中市	洋县	县级人民政府	洋县人民政府	631
+610723	汉中市	洋县	自然资源部门	洋县自然资源局	632
+610723	汉中市	洋县	林业部门	洋县林业局	633
+610723	汉中市	洋县	水利/水务部门	洋县水利局	634
+610723	汉中市	洋县	生态环境部门（区县对接）	汉中市生态环境局洋县分局	635
+610723	汉中市	洋县	文化和旅游部门	洋县文化和旅游局	636
+610723	汉中市	洋县	人民武装部/军事科	陕西省洋县人民武装部军事科	637
+610723	汉中市	洋县	应急管理部门	洋县应急管理局	638
+610723	汉中市	洋县	党委政法委员会	中共洋县委政法委员会	639
+610724	汉中市	西乡县	县级人民政府	西乡县人民政府	640
+610724	汉中市	西乡县	自然资源部门	西乡县自然资源局	641
+610724	汉中市	西乡县	林业部门	西乡县林业局	642
+610724	汉中市	西乡县	水利/水务部门	西乡县水利局	643
+610724	汉中市	西乡县	生态环境部门（区县对接）	汉中市生态环境局西乡分局	644
+610724	汉中市	西乡县	文化和旅游部门	西乡县文化和旅游局	645
+610724	汉中市	西乡县	人民武装部/军事科	陕西省西乡县人民武装部军事科	646
+610724	汉中市	西乡县	应急管理部门	西乡县应急管理局	647
+610724	汉中市	西乡县	党委政法委员会	中共西乡县委政法委员会	648
+610725	汉中市	勉县	县级人民政府	勉县人民政府	649
+610725	汉中市	勉县	自然资源部门	勉县自然资源局	650
+610725	汉中市	勉县	林业部门	勉县林业局	651
+610725	汉中市	勉县	水利/水务部门	勉县水利局	652
+610725	汉中市	勉县	生态环境部门（区县对接）	汉中市生态环境局勉县分局	653
+610725	汉中市	勉县	文化和旅游部门	勉县文化和旅游局	654
+610725	汉中市	勉县	人民武装部/军事科	陕西省勉县人民武装部军事科	655
+610725	汉中市	勉县	应急管理部门	勉县应急管理局	656
+610725	汉中市	勉县	党委政法委员会	中共勉县委政法委员会	657
+610726	汉中市	宁强县	县级人民政府	宁强县人民政府	658
+610726	汉中市	宁强县	自然资源部门	宁强县自然资源局	659
+610726	汉中市	宁强县	林业部门	宁强县林业局	660
+610726	汉中市	宁强县	水利/水务部门	宁强县水利局	661
+610726	汉中市	宁强县	生态环境部门（区县对接）	汉中市生态环境局宁强分局	662
+610726	汉中市	宁强县	文化和旅游部门	宁强县文化和旅游局	663
+610726	汉中市	宁强县	人民武装部/军事科	陕西省宁强县人民武装部军事科	664
+610726	汉中市	宁强县	应急管理部门	宁强县应急管理局	665
+610726	汉中市	宁强县	党委政法委员会	中共宁强县委政法委员会	666
+610727	汉中市	略阳县	县级人民政府	略阳县人民政府	667
+610727	汉中市	略阳县	自然资源部门	略阳县自然资源局	668
+610727	汉中市	略阳县	林业部门	略阳县林业局	669
+610727	汉中市	略阳县	水利/水务部门	略阳县水利局	670
+610727	汉中市	略阳县	生态环境部门（区县对接）	汉中市生态环境局略阳分局	671
+610727	汉中市	略阳县	文化和旅游部门	略阳县文化和旅游局	672
+610727	汉中市	略阳县	人民武装部/军事科	陕西省略阳县人民武装部军事科	673
+610727	汉中市	略阳县	应急管理部门	略阳县应急管理局	674
+610727	汉中市	略阳县	党委政法委员会	中共略阳县委政法委员会	675
+610728	汉中市	镇巴县	县级人民政府	镇巴县人民政府	676
+610728	汉中市	镇巴县	自然资源部门	镇巴县自然资源局	677
+610728	汉中市	镇巴县	林业部门	镇巴县林业局	678
+610728	汉中市	镇巴县	水利/水务部门	镇巴县水利局	679
+610728	汉中市	镇巴县	生态环境部门（区县对接）	汉中市生态环境局镇巴分局	680
+610728	汉中市	镇巴县	文化和旅游部门	镇巴县文化和旅游局	681
+610728	汉中市	镇巴县	人民武装部/军事科	陕西省镇巴县人民武装部军事科	682
+610728	汉中市	镇巴县	应急管理部门	镇巴县应急管理局	683
+610728	汉中市	镇巴县	党委政法委员会	中共镇巴县委政法委员会	684
+610729	汉中市	留坝县	县级人民政府	留坝县人民政府	685
+610729	汉中市	留坝县	自然资源部门	留坝县自然资源局	686
+610729	汉中市	留坝县	林业部门	留坝县林业局	687
+610729	汉中市	留坝县	水利/水务部门	留坝县水利局	688
+610729	汉中市	留坝县	生态环境部门（区县对接）	汉中市生态环境局留坝分局	689
+610729	汉中市	留坝县	文化和旅游部门	留坝县文化和旅游局	690
+610729	汉中市	留坝县	人民武装部/军事科	陕西省留坝县人民武装部军事科	691
+610729	汉中市	留坝县	应急管理部门	留坝县应急管理局	692
+610729	汉中市	留坝县	党委政法委员会	中共留坝县委政法委员会	693
+610730	汉中市	佛坪县	县级人民政府	佛坪县人民政府	694
+610730	汉中市	佛坪县	自然资源部门	佛坪县自然资源局	695
+610730	汉中市	佛坪县	林业部门	佛坪县林业局	696
+610730	汉中市	佛坪县	水利/水务部门	佛坪县水利局	697
+610730	汉中市	佛坪县	生态环境部门（区县对接）	汉中市生态环境局佛坪分局	698
+610730	汉中市	佛坪县	文化和旅游部门	佛坪县文化和旅游局	699
+610730	汉中市	佛坪县	人民武装部/军事科	陕西省佛坪县人民武装部军事科	700
+610730	汉中市	佛坪县	应急管理部门	佛坪县应急管理局	701
+610730	汉中市	佛坪县	党委政法委员会	中共佛坪县委政法委员会	702
+610802	榆林市	榆阳区	县级人民政府	榆阳区人民政府	703
+610802	榆林市	榆阳区	自然资源部门	榆阳区自然资源局	704
+610802	榆林市	榆阳区	林业部门	榆阳区林业局	705
+610802	榆林市	榆阳区	水利/水务部门	榆阳区水利局	706
+610802	榆林市	榆阳区	生态环境部门（区县对接）	榆林市生态环境局榆阳分局	707
+610802	榆林市	榆阳区	文化和旅游部门	榆阳区文化和旅游局	708
+610802	榆林市	榆阳区	人民武装部/军事科	陕西省榆阳区人民武装部军事科	709
+610802	榆林市	榆阳区	应急管理部门	榆阳区应急管理局	710
+610802	榆林市	榆阳区	党委政法委员会	中共榆阳区委政法委员会	711
+610803	榆林市	横山区	县级人民政府	横山区人民政府	712
+610803	榆林市	横山区	自然资源部门	横山区自然资源局	713
+610803	榆林市	横山区	林业部门	横山区林业局	714
+610803	榆林市	横山区	水利/水务部门	横山区水利局	715
+610803	榆林市	横山区	生态环境部门（区县对接）	榆林市生态环境局横山分局	716
+610803	榆林市	横山区	文化和旅游部门	横山区文化和旅游局	717
+610803	榆林市	横山区	人民武装部/军事科	陕西省横山区人民武装部军事科	718
+610803	榆林市	横山区	应急管理部门	横山区应急管理局	719
+610803	榆林市	横山区	党委政法委员会	中共横山区委政法委员会	720
+610822	榆林市	府谷县	县级人民政府	府谷县人民政府	721
+610822	榆林市	府谷县	自然资源部门	府谷县自然资源局	722
+610822	榆林市	府谷县	林业部门	府谷县林业局	723
+610822	榆林市	府谷县	水利/水务部门	府谷县水利局	724
+610822	榆林市	府谷县	生态环境部门（区县对接）	榆林市生态环境局府谷分局	725
+610822	榆林市	府谷县	文化和旅游部门	府谷县文化和旅游局	726
+610822	榆林市	府谷县	人民武装部/军事科	陕西省府谷县人民武装部军事科	727
+610822	榆林市	府谷县	应急管理部门	府谷县应急管理局	728
+610822	榆林市	府谷县	党委政法委员会	中共府谷县委政法委员会	729
+610824	榆林市	靖边县	县级人民政府	靖边县人民政府	730
+610824	榆林市	靖边县	自然资源部门	靖边县自然资源局	731
+610824	榆林市	靖边县	林业部门	靖边县林业局	732
+610824	榆林市	靖边县	水利/水务部门	靖边县水利局	733
+610824	榆林市	靖边县	生态环境部门（区县对接）	榆林市生态环境局靖边分局	734
+610824	榆林市	靖边县	文化和旅游部门	靖边县文化和旅游局	735
+610824	榆林市	靖边县	人民武装部/军事科	陕西省靖边县人民武装部军事科	736
+610824	榆林市	靖边县	应急管理部门	靖边县应急管理局	737
+610824	榆林市	靖边县	党委政法委员会	中共靖边县委政法委员会	738
+610825	榆林市	定边县	县级人民政府	定边县人民政府	739
+610825	榆林市	定边县	自然资源部门	定边县自然资源局	740
+610825	榆林市	定边县	林业部门	定边县林业局	741
+610825	榆林市	定边县	水利/水务部门	定边县水利局	742
+610825	榆林市	定边县	生态环境部门（区县对接）	榆林市生态环境局定边分局	743
+610825	榆林市	定边县	文化和旅游部门	定边县文化和旅游局	744
+610825	榆林市	定边县	人民武装部/军事科	陕西省定边县人民武装部军事科	745
+610825	榆林市	定边县	应急管理部门	定边县应急管理局	746
+610825	榆林市	定边县	党委政法委员会	中共定边县委政法委员会	747
+610826	榆林市	绥德县	县级人民政府	绥德县人民政府	748
+610826	榆林市	绥德县	自然资源部门	绥德县自然资源局	749
+610826	榆林市	绥德县	林业部门	绥德县林业局	750
+610826	榆林市	绥德县	水利/水务部门	绥德县水利局	751
+610826	榆林市	绥德县	生态环境部门（区县对接）	榆林市生态环境局绥德分局	752
+610826	榆林市	绥德县	文化和旅游部门	绥德县文化和旅游局	753
+610826	榆林市	绥德县	人民武装部/军事科	陕西省绥德县人民武装部军事科	754
+610826	榆林市	绥德县	应急管理部门	绥德县应急管理局	755
+610826	榆林市	绥德县	党委政法委员会	中共绥德县委政法委员会	756
+610827	榆林市	米脂县	县级人民政府	米脂县人民政府	757
+610827	榆林市	米脂县	自然资源部门	米脂县自然资源局	758
+610827	榆林市	米脂县	林业部门	米脂县林业局	759
+610827	榆林市	米脂县	水利/水务部门	米脂县水利局	760
+610827	榆林市	米脂县	生态环境部门（区县对接）	榆林市生态环境局米脂分局	761
+610827	榆林市	米脂县	文化和旅游部门	米脂县文化和旅游局	762
+610827	榆林市	米脂县	人民武装部/军事科	陕西省米脂县人民武装部军事科	763
+610827	榆林市	米脂县	应急管理部门	米脂县应急管理局	764
+610827	榆林市	米脂县	党委政法委员会	中共米脂县委政法委员会	765
+610828	榆林市	佳县	县级人民政府	佳县人民政府	766
+610828	榆林市	佳县	自然资源部门	佳县自然资源局	767
+610828	榆林市	佳县	林业部门	佳县林业局	768
+610828	榆林市	佳县	水利/水务部门	佳县水利局	769
+610828	榆林市	佳县	生态环境部门（区县对接）	榆林市生态环境局佳县分局	770
+610828	榆林市	佳县	文化和旅游部门	佳县文化和旅游局	771
+610828	榆林市	佳县	人民武装部/军事科	陕西省佳县人民武装部军事科	772
+610828	榆林市	佳县	应急管理部门	佳县应急管理局	773
+610828	榆林市	佳县	党委政法委员会	中共佳县委政法委员会	774
+610829	榆林市	吴堡县	县级人民政府	吴堡县人民政府	775
+610829	榆林市	吴堡县	自然资源部门	吴堡县自然资源局	776
+610829	榆林市	吴堡县	林业部门	吴堡县林业局	777
+610829	榆林市	吴堡县	水利/水务部门	吴堡县水利局	778
+610829	榆林市	吴堡县	生态环境部门（区县对接）	榆林市生态环境局吴堡分局	779
+610829	榆林市	吴堡县	文化和旅游部门	吴堡县文化和旅游局	780
+610829	榆林市	吴堡县	人民武装部/军事科	陕西省吴堡县人民武装部军事科	781
+610829	榆林市	吴堡县	应急管理部门	吴堡县应急管理局	782
+610829	榆林市	吴堡县	党委政法委员会	中共吴堡县委政法委员会	783
+610830	榆林市	清涧县	县级人民政府	清涧县人民政府	784
+610830	榆林市	清涧县	自然资源部门	清涧县自然资源局	785
+610830	榆林市	清涧县	林业部门	清涧县林业局	786
+610830	榆林市	清涧县	水利/水务部门	清涧县水利局	787
+610830	榆林市	清涧县	生态环境部门（区县对接）	榆林市生态环境局清涧分局	788
+610830	榆林市	清涧县	文化和旅游部门	清涧县文化和旅游局	789
+610830	榆林市	清涧县	人民武装部/军事科	陕西省清涧县人民武装部军事科	790
+610830	榆林市	清涧县	应急管理部门	清涧县应急管理局	791
+610830	榆林市	清涧县	党委政法委员会	中共清涧县委政法委员会	792
+610831	榆林市	子洲县	县级人民政府	子洲县人民政府	793
+610831	榆林市	子洲县	自然资源部门	子洲县自然资源局	794
+610831	榆林市	子洲县	林业部门	子洲县林业局	795
+610831	榆林市	子洲县	水利/水务部门	子洲县水利局	796
+610831	榆林市	子洲县	生态环境部门（区县对接）	榆林市生态环境局子洲分局	797
+610831	榆林市	子洲县	文化和旅游部门	子洲县文化和旅游局	798
+610831	榆林市	子洲县	人民武装部/军事科	陕西省子洲县人民武装部军事科	799
+610831	榆林市	子洲县	应急管理部门	子洲县应急管理局	800
+610831	榆林市	子洲县	党委政法委员会	中共子洲县委政法委员会	801
+610881	榆林市	神木市	县级人民政府	神木市人民政府	802
+610881	榆林市	神木市	自然资源部门	神木市自然资源局	803
+610881	榆林市	神木市	林业部门	神木市林业局	804
+610881	榆林市	神木市	水利/水务部门	神木市水利局	805
+610881	榆林市	神木市	生态环境部门（区县对接）	榆林市生态环境局神木分局	806
+610881	榆林市	神木市	文化和旅游部门	神木市文化和旅游局	807
+610881	榆林市	神木市	人民武装部/军事科	陕西省神木市人民武装部军事科	808
+610881	榆林市	神木市	应急管理部门	神木市应急管理局	809
+610881	榆林市	神木市	党委政法委员会	中共神木市委政法委员会	810
+610902	安康市	汉滨区	县级人民政府	汉滨区人民政府	811
+610902	安康市	汉滨区	自然资源部门	汉滨区自然资源局	812
+610902	安康市	汉滨区	林业部门	汉滨区林业局	813
+610902	安康市	汉滨区	水利/水务部门	汉滨区水利局	814
+610902	安康市	汉滨区	生态环境部门（区县对接）	安康市生态环境局汉滨分局	815
+610902	安康市	汉滨区	文化和旅游部门	汉滨区文化和旅游局	816
+610902	安康市	汉滨区	人民武装部/军事科	陕西省汉滨区人民武装部军事科	817
+610902	安康市	汉滨区	应急管理部门	汉滨区应急管理局	818
+610902	安康市	汉滨区	党委政法委员会	中共汉滨区委政法委员会	819
+610921	安康市	汉阴县	县级人民政府	汉阴县人民政府	820
+610921	安康市	汉阴县	自然资源部门	汉阴县自然资源局	821
+610921	安康市	汉阴县	林业部门	汉阴县林业局	822
+610921	安康市	汉阴县	水利/水务部门	汉阴县水利局	823
+610921	安康市	汉阴县	生态环境部门（区县对接）	安康市生态环境局汉阴分局	824
+610921	安康市	汉阴县	文化和旅游部门	汉阴县文化和旅游局	825
+610921	安康市	汉阴县	人民武装部/军事科	陕西省汉阴县人民武装部军事科	826
+610921	安康市	汉阴县	应急管理部门	汉阴县应急管理局	827
+610921	安康市	汉阴县	党委政法委员会	中共汉阴县委政法委员会	828
+610922	安康市	石泉县	县级人民政府	石泉县人民政府	829
+610922	安康市	石泉县	自然资源部门	石泉县自然资源局	830
+610922	安康市	石泉县	林业部门	石泉县林业局	831
+610922	安康市	石泉县	水利/水务部门	石泉县水利局	832
+610922	安康市	石泉县	生态环境部门（区县对接）	安康市生态环境局石泉分局	833
+610922	安康市	石泉县	文化和旅游部门	石泉县文化和旅游广电局	834
+610922	安康市	石泉县	人民武装部/军事科	陕西省石泉县人民武装部军事科	835
+610922	安康市	石泉县	应急管理部门	石泉县应急管理局	836
+610922	安康市	石泉县	党委政法委员会	中共石泉县委政法委员会	837
+610923	安康市	宁陕县	县级人民政府	宁陕县人民政府	838
+610923	安康市	宁陕县	自然资源部门	宁陕县自然资源局	839
+610923	安康市	宁陕县	林业部门	宁陕县农业林业和水利局	840
+610923	安康市	宁陕县	水利/水务部门	宁陕县农业林业和水利局	841
+610923	安康市	宁陕县	生态环境部门（区县对接）	安康市生态环境局宁陕分局	842
+610923	安康市	宁陕县	文化和旅游部门	宁陕县文化和旅游广电局	843
+610923	安康市	宁陕县	人民武装部/军事科	陕西省宁陕县人民武装部军事科	844
+610923	安康市	宁陕县	应急管理部门	宁陕县应急管理局	845
+610923	安康市	宁陕县	党委政法委员会	中共宁陕县委政法委员会	846
+610924	安康市	紫阳县	县级人民政府	紫阳县人民政府	847
+610924	安康市	紫阳县	自然资源部门	紫阳县自然资源局	848
+610924	安康市	紫阳县	林业部门	紫阳县林业局	849
+610924	安康市	紫阳县	水利/水务部门	紫阳县水利局	850
+610924	安康市	紫阳县	生态环境部门（区县对接）	安康市生态环境局紫阳分局	851
+610924	安康市	紫阳县	文化和旅游部门	紫阳县文化和旅游广电局	852
+610924	安康市	紫阳县	人民武装部/军事科	陕西省紫阳县人民武装部军事科	853
+610924	安康市	紫阳县	应急管理部门	紫阳县应急管理局	854
+610924	安康市	紫阳县	党委政法委员会	中共紫阳县委政法委员会	855
+610925	安康市	岚皋县	县级人民政府	岚皋县人民政府	856
+610925	安康市	岚皋县	自然资源部门	岚皋县自然资源局	857
+610925	安康市	岚皋县	林业部门	岚皋县林业局	858
+610925	安康市	岚皋县	水利/水务部门	岚皋县水利局	859
+610925	安康市	岚皋县	生态环境部门（区县对接）	安康市生态环境局岚皋分局	860
+610925	安康市	岚皋县	文化和旅游部门	岚皋县文化和旅游局	861
+610925	安康市	岚皋县	人民武装部/军事科	陕西省岚皋县人民武装部军事科	862
+610925	安康市	岚皋县	应急管理部门	岚皋县应急管理局	863
+610925	安康市	岚皋县	党委政法委员会	中共岚皋县委政法委员会	864
+610926	安康市	平利县	县级人民政府	平利县人民政府	865
+610926	安康市	平利县	自然资源部门	平利县自然资源局	866
+610926	安康市	平利县	林业部门	平利县林业局	867
+610926	安康市	平利县	水利/水务部门	平利县水利局	868
+610926	安康市	平利县	生态环境部门（区县对接）	安康市生态环境局平利分局	869
+610926	安康市	平利县	文化和旅游部门	平利县文化和旅游局	870
+610926	安康市	平利县	人民武装部/军事科	陕西省平利县人民武装部军事科	871
+610926	安康市	平利县	应急管理部门	平利县应急管理局	872
+610926	安康市	平利县	党委政法委员会	中共平利县委政法委员会	873
+610927	安康市	镇坪县	县级人民政府	镇坪县人民政府	874
+610927	安康市	镇坪县	自然资源部门	镇坪县自然资源局	875
+610927	安康市	镇坪县	林业部门	镇坪县林业局	876
+610927	安康市	镇坪县	水利/水务部门	镇坪县水利局	877
+610927	安康市	镇坪县	生态环境部门（区县对接）	安康市生态环境局镇坪分局	878
+610927	安康市	镇坪县	文化和旅游部门	镇坪县文化和旅游局	879
+610927	安康市	镇坪县	人民武装部/军事科	陕西省镇坪县人民武装部军事科	880
+610927	安康市	镇坪县	应急管理部门	镇坪县应急管理局	881
+610927	安康市	镇坪县	党委政法委员会	中共镇坪县委政法委员会	882
+610929	安康市	白河县	县级人民政府	白河县人民政府	883
+610929	安康市	白河县	自然资源部门	白河县自然资源局	884
+610929	安康市	白河县	林业部门	白河县林业局	885
+610929	安康市	白河县	水利/水务部门	白河县水利局	886
+610929	安康市	白河县	生态环境部门（区县对接）	安康市生态环境局白河分局	887
+610929	安康市	白河县	文化和旅游部门	白河县文化和旅游局	888
+610929	安康市	白河县	人民武装部/军事科	陕西省白河县人民武装部军事科	889
+610929	安康市	白河县	应急管理部门	白河县应急管理局	890
+610929	安康市	白河县	党委政法委员会	中共白河县委政法委员会	891
+610981	安康市	旬阳市	县级人民政府	旬阳市人民政府	892
+610981	安康市	旬阳市	自然资源部门	旬阳市自然资源局	893
+610981	安康市	旬阳市	林业部门	旬阳市林业局	894
+610981	安康市	旬阳市	水利/水务部门	旬阳市水利局	895
+610981	安康市	旬阳市	生态环境部门（区县对接）	安康市生态环境局旬阳分局	896
+610981	安康市	旬阳市	文化和旅游部门	旬阳市文化和旅游局	897
+610981	安康市	旬阳市	人民武装部/军事科	陕西省旬阳市人民武装部军事科	898
+610981	安康市	旬阳市	应急管理部门	旬阳市应急管理局	899
+610981	安康市	旬阳市	党委政法委员会	中共旬阳市委政法委员会	900
+611002	商洛市	商州区	县级人民政府	商州区人民政府	901
+611002	商洛市	商州区	自然资源部门	商州区自然资源局	902
+611002	商洛市	商州区	林业部门	商州区林业局	903
+611002	商洛市	商州区	水利/水务部门	商州区水利局	904
+611002	商洛市	商州区	生态环境部门（区县对接）	商洛市生态环境局商州分局	905
+611002	商洛市	商州区	文化和旅游部门	商州区文化和旅游局	906
+611002	商洛市	商州区	人民武装部/军事科	陕西省商州区人民武装部军事科	907
+611002	商洛市	商州区	应急管理部门	商州区应急管理局	908
+611002	商洛市	商州区	党委政法委员会	中共商州区委政法委员会	909
+611021	商洛市	洛南县	县级人民政府	洛南县人民政府	910
+611021	商洛市	洛南县	自然资源部门	洛南县自然资源局	911
+611021	商洛市	洛南县	林业部门	洛南县林业局	912
+611021	商洛市	洛南县	水利/水务部门	洛南县水利局	913
+611021	商洛市	洛南县	生态环境部门（区县对接）	商洛市生态环境局洛南分局	914
+611021	商洛市	洛南县	文化和旅游部门	洛南县文化和旅游局	915
+611021	商洛市	洛南县	人民武装部/军事科	陕西省洛南县人民武装部军事科	916
+611021	商洛市	洛南县	应急管理部门	洛南县应急管理局	917
+611021	商洛市	洛南县	党委政法委员会	中共洛南县委政法委员会	918
+611022	商洛市	丹凤县	县级人民政府	丹凤县人民政府	919
+611022	商洛市	丹凤县	自然资源部门	丹凤县自然资源局	920
+611022	商洛市	丹凤县	林业部门	丹凤县林业局	921
+611022	商洛市	丹凤县	水利/水务部门	丹凤县水利局	922
+611022	商洛市	丹凤县	生态环境部门（区县对接）	商洛市生态环境局丹凤县分局	923
+611022	商洛市	丹凤县	文化和旅游部门	丹凤县文化和旅游局	924
+611022	商洛市	丹凤县	人民武装部/军事科	陕西省丹凤县人民武装部军事科	925
+611022	商洛市	丹凤县	应急管理部门	丹凤县应急管理局	926
+611022	商洛市	丹凤县	党委政法委员会	中共丹凤县委政法委员会	927
+611023	商洛市	商南县	县级人民政府	商南县人民政府	928
+611023	商洛市	商南县	自然资源部门	商南县自然资源局	929
+611023	商洛市	商南县	林业部门	商南县林业局	930
+611023	商洛市	商南县	水利/水务部门	商南县水利局	931
+611023	商洛市	商南县	生态环境部门（区县对接）	商洛市生态环境局商南分局	932
+611023	商洛市	商南县	文化和旅游部门	商南县文化和旅游局	933
+611023	商洛市	商南县	人民武装部/军事科	陕西省商南县人民武装部军事科	934
+611023	商洛市	商南县	应急管理部门	商南县应急管理局	935
+611023	商洛市	商南县	党委政法委员会	中共商南县委政法委员会	936
+611024	商洛市	山阳县	县级人民政府	山阳县人民政府	937
+611024	商洛市	山阳县	自然资源部门	山阳县自然资源局	938
+611024	商洛市	山阳县	林业部门	山阳县林业局	939
+611024	商洛市	山阳县	水利/水务部门	山阳县水利局	940
+611024	商洛市	山阳县	生态环境部门（区县对接）	商洛市生态环境局山阳县分局	941
+611024	商洛市	山阳县	文化和旅游部门	山阳县文化和旅游局	942
+611024	商洛市	山阳县	人民武装部/军事科	陕西省山阳县人民武装部军事科	943
+611024	商洛市	山阳县	应急管理部门	山阳县应急管理局	944
+611024	商洛市	山阳县	党委政法委员会	中共山阳县委政法委员会	945
+611025	商洛市	镇安县	县级人民政府	镇安县人民政府	946
+611025	商洛市	镇安县	自然资源部门	镇安县自然资源局	947
+611025	商洛市	镇安县	林业部门	镇安县林业局	948
+611025	商洛市	镇安县	水利/水务部门	镇安县水利局	949
+611025	商洛市	镇安县	生态环境部门（区县对接）	商洛市生态环境局镇安县分局	950
+611025	商洛市	镇安县	文化和旅游部门	镇安县文化和旅游局	951
+611025	商洛市	镇安县	人民武装部/军事科	陕西省镇安县人民武装部军事科	952
+611025	商洛市	镇安县	应急管理部门	镇安县应急管理局	953
+611025	商洛市	镇安县	党委政法委员会	中共镇安县委政法委员会	954
+611026	商洛市	柞水县	县级人民政府	柞水县人民政府	955
+611026	商洛市	柞水县	自然资源部门	柞水县自然资源局	956
+611026	商洛市	柞水县	林业部门	柞水县林业局	957
+611026	商洛市	柞水县	水利/水务部门	柞水县水利局	958
+611026	商洛市	柞水县	生态环境部门（区县对接）	商洛市生态环境局柞水分局	959
+611026	商洛市	柞水县	文化和旅游部门	柞水县文化和旅游局	960
+611026	商洛市	柞水县	人民武装部/军事科	陕西省柞水县人民武装部军事科	961
+611026	商洛市	柞水县	应急管理部门	柞水县应急管理局	962
+611026	商洛市	柞水县	党委政法委员会	中共柞水县委政法委员会	963
+610100	西安市		市级生态环境局	西安市生态环境局	964
+610100	西安市		市级行政审批服务局	西安市行政审批服务局	965
+610200	铜川市		市级生态环境局	铜川市生态环境局	966
+610200	铜川市		市级行政审批服务局	铜川市行政审批服务局	967
+610300	宝鸡市		市级生态环境局	宝鸡市生态环境局	968
+610300	宝鸡市		市级行政审批服务局	宝鸡市行政审批服务局	969
+610400	咸阳市		市级生态环境局	咸阳市生态环境局	970
+610400	咸阳市		市级行政审批服务局	咸阳市行政审批服务局	971
+610500	渭南市		市级生态环境局	渭南市生态环境局	972
+610500	渭南市		市级行政审批服务局	渭南市行政审批服务局	973
+610600	延安市		市级生态环境局	延安市生态环境局	974
+610600	延安市		市级行政审批服务局	延安市行政审批服务局	975
+610800	榆林市		市级生态环境局	榆林市生态环境局	976
+610800	榆林市		市级行政审批服务局	榆林市行政审批服务局	977
+610700	汉中市		市级生态环境局	汉中市生态环境局	978
+610700	汉中市		市级行政审批服务局	汉中市行政审批服务局	979
+610900	安康市		市级生态环境局	安康市生态环境局	980
+610900	安康市		市级行政审批服务局	安康市行政审批服务局	981
+611000	商洛市		市级生态环境局	商洛市生态环境局	982
+611000	商洛市		市级行政审批服务局	商洛市行政审批服务局	983
