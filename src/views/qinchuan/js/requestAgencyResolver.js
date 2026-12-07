@@ -29,18 +29,22 @@ function firstCode(...values) {
 }
 
 function getProjectDivisionCodes(project = {}) {
-  const division = project.administrativeDivision || project.division || project.region || {}
+  // 列表转详情时会保留原始项目数据 rawProject；优先合并原始字段，
+  // 避免详情对象未显式透传行政区划字段导致全部匹配失败。
+  const raw = project.rawProject || project.raw || {}
+  const source = { ...raw, ...project }
+  const division = source.administrativeDivision || source.division || source.region || raw.administrativeDivision || raw.division || raw.region || {}
   const provinceCode = firstCode(
-    project.provinceCode, project.province, project.provinceId,
+    source.provinceCode, source.province, source.provinceId,
     division.provinceCode, division.province, division.provinceId,
   )
   const cityCode = firstCode(
-    project.cityCode, project.city, project.cityId,
+    source.cityCode, source.city, source.cityId,
     division.cityCode, division.city, division.cityId,
   )
   const districtCode = firstCode(
-    project.districtCode, project.district, project.districtId,
-    project.countyCode, project.county, division.districtCode, division.district,
+    source.districtCode, source.district, source.districtId,
+    source.countyCode, source.county, division.districtCode, division.district,
     division.districtId, division.countyCode,
   )
   const resolvedCityCode = cityCode || (districtCode ? `${districtCode.slice(0, 4)}00` : '')
