@@ -296,7 +296,7 @@ import Docxtemplater from 'docxtemplater'
 import PizZip from 'pizzip'
 import { reportTypeOptions } from '../../js/areaPanelMockData'
 import { createQXReport } from '@/api/modules/report'
-import { pageReport, uploadReport } from '@/api/modules/aiProject'
+import { pageReport, createReport } from '@/api/modules/aiProject'
 import { useOssUpload } from '@/components/ossClient/index'
 import { resolveRequestAgency } from '../../js/requestAgencyResolver'
 
@@ -689,7 +689,11 @@ async function handleStartGeneration() {
       if (!items.length) {
         throw new Error(`“${option.label}”未返回请示文件生成参数`)
       }
-      resultList.push(...items)
+      resultList.push(...items.map((item) => ({
+        ...item,
+        dockingDepartment: requestUnits.value[option.key] || '',
+        projectCapacity: baseSubmitData.projectCapacity,
+      })))
     }
 
     templateLoading.value = true
@@ -707,6 +711,9 @@ async function handleStartGeneration() {
       docs.push({
         reportType: item.reportType || '请示文件',
         blob,
+        parseResultJson: JSON.stringify(item.params),
+        dockingDepartment: item.dockingDepartment || '',
+        projectCapacity: item.projectCapacity ?? null,
       })
     }
 
@@ -735,17 +742,24 @@ async function handleStartGeneration() {
       const uploadRes = await ossUpload.uploadFile(file)
       const fileUrl = uploadRes?.obsPath || uploadRes?.url || ''
       if (!fileUrl) throw new Error(`“${fileName}”上传后未获取到文件地址`)
-      const saveRes = await uploadReport({
+      const saveRes = await createReport({
         aiProjectId: projectId,
+        project_relation_id: selectedReportId.value,
         fileName,
         fileSize: file.size,
         fileSuffix: 'docx',
         fileUrl,
         remark: '',
         reportType: 'REQUEST',
+        sourceType: 'SYSTEM_GENERATE',
+        status: 'COMPLETED',
+        parseStatus: 'NOT_REQUIRED',
+        parseResultJson: doc.parseResultJson,
+        declaringUnit: doc.dockingDepartment,
+        currentCapacityMw: doc.projectCapacity,
       })
       if (!(saveRes?.code === 0 || saveRes?.code === 200 || saveRes?.code === '200' || saveRes?.success)) {
-        throw new Error(saveRes?.msg || `“${fileName}”保存失败`)
+        throw new Error(saveRes?.msg || `“${fileName}”创建报告记录失败`)
       }
       uploadedCount++
     }
