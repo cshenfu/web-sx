@@ -80,7 +80,7 @@ export function useProjectMainInfo(projectSource) {
   watch(
     () => project.value.mainInfo,
     (value) => {
-      if (hasMainInfoShape(value)) loadedMainInfo.value = value
+      if (!preferLoadedMainInfo.value && hasMainInfoShape(value)) loadedMainInfo.value = value
     }
   )
 
