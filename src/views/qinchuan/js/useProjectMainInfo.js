@@ -23,6 +23,7 @@ function hasMainInfoShape(value) {
 export function useProjectMainInfo(projectSource) {
   const loadedMainInfo = ref(null)
   const loading = ref(false)
+  const preferLoadedMainInfo = ref(false)
   let requestVersion = 0
 
   const project = computed(() => unref(projectSource) || {})
@@ -30,6 +31,7 @@ export function useProjectMainInfo(projectSource) {
 
   const mainInfo = computed(() => {
     const provided = project.value.mainInfo
+    if (preferLoadedMainInfo.value && loadedMainInfo.value) return loadedMainInfo.value
     if (hasMainInfoShape(provided)) {
       return {
         ...EMPTY_MAIN_INFO,
@@ -43,30 +45,34 @@ export function useProjectMainInfo(projectSource) {
     return loadedMainInfo.value || EMPTY_MAIN_INFO
   })
 
+  async function refreshMainInfo() {
+    const id = projectId.value
+    const version = ++requestVersion
+    if (!id) return
+    loading.value = true
+    try {
+      const res = await getAiProjectData(id)
+      if (version !== requestVersion) return
+      if (res?.code === 200) {
+        loadedMainInfo.value = buildMainInfoFromAi(res.data ?? {})
+        preferLoadedMainInfo.value = true
+      } else {
+        console.warn('[ProjectDetail] 刷新主要信息失败:', res?.msg || res)
+      }
+    } catch (error) {
+      if (version === requestVersion) console.error('[ProjectDetail] 加载主要信息失败:', error)
+    } finally {
+      if (version === requestVersion) loading.value = false
+    }
+  }
+
   watch(
     projectId,
-    async (id) => {
-      const version = ++requestVersion
+    (id) => {
+      requestVersion += 1
       loadedMainInfo.value = null
-      if (!id || hasMainInfoShape(project.value.mainInfo)) return
-
-      loading.value = true
-      try {
-        const res = await getAiProjectData(id)
-        if (version !== requestVersion) return
-        if (res?.code === 200) {
-          // 接口 data 为 null 时也生成完整的空数据结构，不能让详情区退化为空白。
-          loadedMainInfo.value = buildMainInfoFromAi(res.data ?? {})
-        } else {
-          loadedMainInfo.value = EMPTY_MAIN_INFO
-        }
-      } catch (error) {
-        if (version === requestVersion) {
-          console.error('[ProjectDetail] 加载主要信息失败:', error)
-        }
-      } finally {
-        if (version === requestVersion) loading.value = false
-      }
+      preferLoadedMainInfo.value = false
+      if (id && !hasMainInfoShape(project.value.mainInfo)) refreshMainInfo()
     },
     { immediate: true }
   )
@@ -78,5 +84,5 @@ export function useProjectMainInfo(projectSource) {
     }
   )
 
-  return { mainInfo, loading }
+  return { mainInfo, loading, refreshMainInfo }
 }
