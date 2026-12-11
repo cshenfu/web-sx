@@ -69,8 +69,21 @@
       </button>
       <h1>请示文件生成</h1>
       <div class="request-header-actions">
-        <button type="button" disabled>打印</button>
-        <button type="button" :disabled="!generatedDocs.length || templateLoading" @click="downloadGeneratedRequests">下载请示文件</button>
+        <button
+          type="button"
+          :disabled="!generatedDocs.length || templateLoading"
+          @click="printGeneratedRequest"
+        >打印</button>
+        <button
+          type="button"
+          :disabled="!generatedDocs.length || templateLoading"
+          @click="downloadGeneratedRequests"
+        >下载请示文件</button>
+        <button
+          type="button"
+          :disabled="!generatedDocs.length || templateLoading"
+          @click="downloadAllGeneratedRequests"
+        >下载所有文件</button>
       </div>
     </header>
 
@@ -565,6 +578,77 @@ function downloadGeneratedRequests() {
   window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500)
 }
 
+async function downloadAllGeneratedRequests() {
+  const docs = generatedDocs.value.filter(item => item?.blob)
+  if (!docs.length) {
+    ElMessage.warning('请先生成请示文件')
+    return
+  }
+
+  try {
+    // 使用项目已引入的 PizZip 将所有生成的 Word 文件打包，
+    // 用户只需下载一次，不会触发浏览器的多文件下载拦截。
+    const zip = new PizZip()
+    docs.forEach((doc, index) => {
+      const baseName = String(doc.reportType || `请示文件${index + 1}`)
+        .replace(/[\\\\/:*?"<>|]/g, '_')
+        .trim() || `请示文件${index + 1}`
+      const fileName = baseName.toLowerCase().endsWith('.docx')
+        ? baseName
+        : `${baseName}.docx`
+      zip.file(fileName, doc.blob)
+    })
+    const zipBlob = zip.generate({ type: 'blob', mimeType: 'application/zip' })
+    const url = URL.createObjectURL(zipBlob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `请示文件汇总_${new Date().toISOString().slice(0, 10)}.zip`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500)
+    ElMessage.success(`已打包 ${docs.length} 份请示文件`)
+  } catch (error) {
+    console.error('[ReportGenerateModal] 请示文件批量下载失败:', error)
+    ElMessage.error(error?.message || '打包下载失败，请稍后重试')
+  }
+}
+
+function printGeneratedRequest() {
+  const previewHtml = requestTemplateRef.value?.innerHTML
+  if (!previewHtml) {
+    ElMessage.warning('当前没有可打印的请示文件')
+    return
+  }
+  const printWindow = window.open('', '_blank')
+  if (!printWindow) {
+    ElMessage.warning('浏览器阻止了打印窗口，请允许弹出窗口后重试')
+    return
+  }
+  printWindow.document.open()
+  printWindow.document.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>请示文件打印</title>
+  <style>
+    @page { size: A4; margin: 0; }
+    body { margin: 0; background: #fff; }
+    .docx-wrapper { padding: 0 !important; background: #fff !important; }
+    .docx-wrapper > section.docx { margin: 0 auto !important; box-shadow: none !important; }
+    @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  </style>
+</head>
+<body>${previewHtml}</body>
+</html>`)
+  printWindow.document.close()
+  printWindow.onload = () => {
+    printWindow.focus()
+    printWindow.print()
+    printWindow.onafterprint = () => printWindow.close()
+  }
+}
+
 function backToChooser() {
   requestFormVisible.value = false
 }
@@ -819,7 +903,9 @@ async function handleStartGeneration() {
 .back-button { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; color: #586575; background: #fff; border: 1px solid #dce4ed; border-radius: 50%; cursor: pointer; }
 .back-button svg { width: 17px; height: 17px; }
 .request-header-actions { display: flex; gap: 8px; margin-left: auto; }
-.request-header-actions button { padding: 5px 11px; color: #aab5c2; background: #f4f7fb; border: 1px solid #e7edf4; border-radius: 5px; font-size: 11px; }
+.request-header-actions button { padding: 5px 11px; color: #3979e8; background: #fff; border: 1px solid #c9dcfa; border-radius: 5px; font-size: 11px; cursor: pointer; transition: all 0.15s ease; }
+.request-header-actions button:hover:not(:disabled) { color: #fff; background: #3979e8; border-color: #3979e8; }
+.request-header-actions button:disabled { color: #aab5c2; background: #f4f7fb; border-color: #e7edf4; cursor: not-allowed; opacity: 0.72; }
 .request-layout { display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; min-height: 0; padding: 20px; }
 .request-left-card, .preview-card { min-width: 0; min-height: 0; overflow: hidden; background: #fff; border: 1px solid #e2eaf3; border-radius: 8px; box-shadow: 0 1px 5px rgba(35, 69, 107, 0.04); }
 .request-left-card { display: flex; flex-direction: column; }
