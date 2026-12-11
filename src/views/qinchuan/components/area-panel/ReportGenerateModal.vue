@@ -274,12 +274,12 @@
           >{{ tab }}</button>
         </div>
         <div class="preview-canvas">
-          <div v-loading="templateLoading" class="request-template-preview">
-            <div v-if="!generatedDocs.length && !templateLoading && !templateError" class="preview-empty">
-              <strong>暂无预览内容</strong>
-              <p>选择请示文件类型并完成生成后，生成文件将在这里展示。</p>
-            </div>
-            <div ref="requestTemplateRef" class="request-template-docx" />
+          <div v-if="!generatedDocs.length && !templateLoading && !templateError" class="preview-empty">
+            <strong>暂无预览内容</strong>
+            <p>选择请示文件类型并完成生成后，生成文件将在这里展示。</p>
+          </div>
+          <div v-else v-loading="templateLoading" class="request-template-preview">
+            <div v-if="generatedDocs.length" ref="requestTemplateRef" class="request-template-docx" />
             <p v-if="templateError" class="template-error">{{ templateError }}</p>
           </div>
         </div>
@@ -892,14 +892,14 @@ async function handleStartGeneration() {
 .request-footer-actions { display: flex; gap: 10px; }
 .request-footer-actions .footer-btn { min-width: 100px; padding: 8px 16px; font-size: 13px; }
 
-.preview-card { display: flex; flex-direction: column; padding: 16px; }
-.preview-title { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; margin: 0 0 12px; color: #303c4b; font-size: 13px; font-weight: 600; }
+.preview-card { display: flex; flex-direction: column; min-height: 0; padding: 16px; }
+.preview-title { display: flex; flex: 0 0 24px; align-items: center; gap: 8px; margin: 0 0 8px; color: #303c4b; font-size: 13px; font-weight: 600; }
 .preview-title-icon { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; color: #3979e8; background: #edf5ff; border-radius: 4px; }
-.preview-tabs { display: flex; gap: 8px; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; overflow-x: auto; }
-.preview-tab { font-size: 13px; color: #64748b; padding: 4px 10px; border: 0; border-radius: 4px; background: #f1f5f9; white-space: nowrap; cursor: pointer; }
+.preview-tabs { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 32px; max-width: 100%; margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px solid #e2e8f0; overflow-x: auto; overflow-y: hidden; }
+.preview-tab { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 26px; box-sizing: border-box; font-size: 13px; line-height: 18px; color: #64748b; padding: 4px 10px; border: 0; border-radius: 4px; background: #f1f5f9; white-space: nowrap; cursor: pointer; }
 .preview-tab.active { color: #2563eb; background: #eff6ff; }
-.preview-canvas { display: flex; flex: 1 1 auto; min-height: 0; align-items: center; justify-content: center; overflow: auto; background: #f8fafc; border-radius: 6px; border: 1px solid #e2e8f0; padding: 20px; }
-.preview-empty { display: flex; max-width: 320px; flex-direction: column; align-items: center; color: #94a3b8; text-align: center; }
+.preview-canvas { position: relative; display: flex; flex: 1 1 0; width: 100%; min-width: 0; min-height: 0; align-items: stretch; justify-content: stretch; overflow: hidden; background: #f5f7fa; border-radius: 6px; border: 1px solid #e2e8f0; }
+.preview-empty { display: flex; flex: 1 1 auto; width: 100%; min-height: 0; flex-direction: column; align-items: center; justify-content: center; color: #94a3b8; text-align: center; }
 .preview-empty svg { width: 40px; height: 40px; margin-bottom: 12px; color: #cbd5e1; }
 .preview-empty strong { margin-bottom: 8px; color: #475569; font-size: 14px; font-weight: 600; }
 .preview-empty p { margin: 0; color: #94a3b8; font-size: 12px; line-height: 1.6; }
@@ -917,9 +917,10 @@ async function handleStartGeneration() {
   .unit-label, .field-label, .form-label { flex-basis: 100%; text-align: left; margin-bottom: 4px; }
   .mt-2 { margin-top: 0; }
 }
-.request-template-preview { height: 100%; min-height: 0; overflow: auto; padding: 12px; box-sizing: border-box; background: #f5f6f8; }
-.request-template-docx { min-height: 100%; }
-.request-template-docx :deep(.docx-wrapper) { padding: 0; background: transparent; }
-.request-template-docx :deep(.docx-wrapper > section.docx) { margin: 0 auto 16px; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.1); }
+.request-template-preview { flex: 1 1 auto; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: auto; padding: 20px; box-sizing: border-box; background: #f5f7fa; }
+.request-template-docx { width: 100%; min-height: 100%; }
+.request-template-docx :deep(.docx-wrapper) { width: 100%; padding: 0 !important; background: transparent !important; }
+.request-template-docx :deep(.docx-wrapper > section.docx) { margin: 0 auto 20px !important; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1); background: #fff; }
+.request-template-docx :deep(.docx) { flex-shrink: 0; }
 .template-error { color: #dc2626; text-align: center; font-size: 12px; }
 </style>
