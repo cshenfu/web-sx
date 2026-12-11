@@ -48,6 +48,23 @@ function monthKey(date) {
   return date ? date.getFullYear() * 100 + date.getMonth() + 1 : null
 }
 
+/**
+ * 区间发电量模板的日期不一定在“时间/日期”命名的列中。
+ * 例如实际模板 B 列“时间”是“全场总数据”，C 列“月累”才是日期。
+ * 因此按数据行扫描可解析的日期单元格，避免被字段名称误导。
+ */
+export function extractMonthKeysFromRows(rows, headerIndex = 0) {
+  const months = new Set()
+  for (const row of rows.slice(headerIndex + 1)) {
+    for (const cell of row) {
+      const date = parseDate(cell)
+      const month = monthKey(date)
+      if (month) months.add(month)
+    }
+  }
+  return [...months].sort((a, b) => a - b)
+}
+
 function dateValues(rows, headerIndex, headers) {
   const dateCol = findColumn(headers, DATE_KEYS)
   const yearCol = findColumn(headers, YEAR_KEYS)
@@ -117,8 +134,8 @@ export async function validatePostEvaluationFile(key, file, context = {}) {
       return { ...sheet, header }
     }).find(item => item.header.index >= 0)
     if (!candidates) return result(['未识别到日期/年月列，请检查表头'])
-    const dates = dateValues(candidates.rows, candidates.header.index, candidates.header.cells)
-    const months = [...new Set(dates.map(monthKey).filter(Boolean))].sort((a,b)=>a-b)
+    const months = extractMonthKeysFromRows(candidates.rows, candidates.header.index)
+    const dates = months.map(value => new Date(Math.floor(value / 100), value % 100 - 1, 1))
     if (months.length < 12) return result([`场区月发电量至少需要连续12个月，目前识别到 ${months.length} 个月`])
     for (let i=1;i<months.length;i++) {
       const prevYear=Math.floor(months[i-1]/100), prevMonth=months[i-1]%100
