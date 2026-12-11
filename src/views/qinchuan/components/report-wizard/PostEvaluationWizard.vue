@@ -287,7 +287,7 @@ import { getPageList } from '@/api/modules/project'
 import { createPostReview } from '@/api/modules/report'
 import { getwindPowerList } from '@/api/modules/windPower.js'
 import { useOssUpload } from '@/components/ossClient/index'
-import { validatePostEvaluationFile, validateScadaFolder, readExcel } from './postEvaluationValidator'
+import { validatePostEvaluationFile, validateScadaFolder, readExcel, extractMonthKeysFromRows } from './postEvaluationValidator'
 import {
   POST_EVALUATION_UPLOAD_KEYS,
   POST_EVALUATION_SCADA_EXAMPLE_FILES,
@@ -607,21 +607,13 @@ async function handleSingleFile(key, file) {
     if (key === 'intervalGeneration') {
       try {
         const { sheets } = await readExcel(file)
-        const rows = sheets.flatMap(sheet => sheet.rows)
-        const headerRow = rows.find(row => row.some(cell => /日期|时间|年份|年月/.test(String(cell ?? ''))))
-        const headers = headerRow || []
-        const dateIndex = headers.findIndex(cell => /日期|时间|年月|date/i.test(String(cell ?? '')))
-        const yearIndex = headers.findIndex(cell => /年份|年度|year/i.test(String(cell ?? '')))
-        const monthIndex = headers.findIndex(cell => /月份|月|month/i.test(String(cell ?? '')))
-        const months = new Set()
-        rows.slice(rows.indexOf(headerRow) + 1).forEach(row => {
-          let date = dateIndex >= 0 ? new Date(String(row[dateIndex]).replace(/[年月]/g, '-').replace(/日/g, '')) : null
-          if ((!date || Number.isNaN(date.getTime())) && yearIndex >= 0 && monthIndex >= 0) {
-            const year = Number(row[yearIndex]), month = Number(String(row[monthIndex]).replace(/[^0-9]/g, ''))
-            if (year > 1900 && month >= 1 && month <= 12) months.add(year * 100 + month)
-          } else if (date && !Number.isNaN(date.getTime())) months.add(date.getFullYear() * 100 + date.getMonth() + 1)
-        })
-        intervalMonths.value = [...months].sort((x,y)=>x-y)
+        const candidate = sheets.map(sheet => ({
+          ...sheet,
+          headerIndex: sheet.rows.findIndex(row => row.some(cell => /日期|时间|年份|年月|月累|date/i.test(String(cell ?? '')))),
+        })).find(sheet => sheet.headerIndex >= 0)
+        intervalMonths.value = candidate
+          ? extractMonthKeysFromRows(candidate.rows, candidate.headerIndex)
+          : []
       } catch (error) {
         console.warn('[后评价] 提取区间发电量月份失败', error)
       }
