@@ -555,7 +555,7 @@ async function uploadToOss(file, relativePath = file.name) {
 }
 
 async function handleSingleFile(key, file) {
-  if (!/\\.xlsx?$/i.test(file.name)) {
+  if (!/\.xlsx?$/i.test(file.name)) {
     ElMessage.warning('请上传 xls 或 xlsx 格式文件')
     return
   }
