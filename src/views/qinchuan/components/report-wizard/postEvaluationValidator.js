@@ -69,6 +69,15 @@ function allDataRows(rows, headerIndex) {
   return rows.slice(Math.max(headerIndex + 1, 1)).filter(row => row.some(cell => !isEmpty(cell)))
 }
 
+function isCoordinateValue(value) {
+  if (isEmpty(value)) return false
+  const raw = String(value).trim()
+  // 支持十进制经纬度、CGCS2000 投影平面坐标，以及度分秒文本格式
+  if (Number.isFinite(Number(raw.replace(/,/g, '')))) return true
+  return /\\d+\\s*[°º].*[′'’].*[″"”]?/.test(raw) ||
+    /^\\d{7,}(?:\\.\\d+)?$/.test(raw)
+}
+
 function result(errors = [], warnings = []) {
   return { valid: errors.length === 0, errors, warnings, message: errors[0] || warnings[0] || '校验通过' }
 }
@@ -127,33 +136,86 @@ export async function validatePostEvaluationFile(key, file, context = {}) {
 
   if (key === 'scadaCoordinate') {
     const sheet = sheets.find(item => item.rows.length > 1) || sheets[0]
-    const header = findHeader(sheet.rows, ['风机编号', '机位编号', '编号'])
-    const start = header.index >= 0 ? header.index + 1 : 1
-    const rows = sheet.rows.slice(start).filter(row => row.some(cell => !isEmpty(cell)))
-    if (!rows.length) return result(['坐标对照表没有风机数据'])
-    const emptyRows = rows.filter(row => row.some(cell => isEmpty(cell)))
-    if (emptyRows.length) return result([`坐标对照表存在 ${emptyRows.length} 行必填数据为空，请补全后重新上传`])
-    return result()
+    const header = findHeader(sheet.rows, ['风机编号', '机位编号'])
+    if (header.index < 0) return result(['坐标对照表未识别到“风机编号”表头'])
+    const dataRows = sheet.rows.slice(header.index + 1)
+      // 说明文字位于 E 列及以后；只有 A-D 至少有一项内容时才视为风机数据行
+      .filter(row => row.slice(0, 4).some(cell => !isEmpty(cell)))
+    if (!dataRows.length) return result(['坐标对照表没有风机数据'])
+    const errors = []
+    const ids = new Set()
+    dataRows.forEach((row, index) => {
+      const [id, x, y, height] = row
+      const rowNo = header.index + index + 2
+      if ([id, x, y, height].some(isEmpty)) {
+        errors.push(`第 ${rowNo} 行风机编号、经度/X、纬度/Y、轮毂高度必须填写完整`)
+        return
+      }
+      const turbineId = text(id)
+      if (ids.has(turbineId)) errors.push(`第 ${rowNo} 行风机编号“${turbineId}”重复`)
+      ids.add(turbineId)
+      if (!isCoordinateValue(x) || !isCoordinateValue(y)) {
+        errors.push(`第 ${rowNo} 行经度/X或纬度/Y格式无法识别`)
+      }
+      if (!Number.isFinite(Number(String(height).replace(/,/g, '')))) {
+        errors.push(`第 ${rowNo} 行轮毂高度必须为有效数值`)
+      }
+    })
+    return result(errors)
   }
 
-  if (['operationData','costComparison','financialBasicData'].includes(key)) {
+  if (key === 'operationData') {
     const sheet = sheets.find(item => item.rows.length > 1) || sheets[0]
-    const header = findHeader(sheet.rows, [...INVESTMENT_KEYS, ...YEAR_KEYS, ...DATE_KEYS])
-    if (header.index < 0) return result(['未识别到投资决策列及年度/日期表头，请检查模板'])
-    const rows = allDataRows(sheet.rows, header.index)
-    if (!rows.length) return result(['数据不能为空'])
-    const investmentCol = findColumn(header.cells, INVESTMENT_KEYS)
-    if (investmentCol < 0) return result(['缺少“投资决策”列'])
-    if (!rows.some(row => !isEmpty(row[investmentCol]))) return result(['投资决策列不能全部为空'])
-    const dates = dateValues(sheet.rows, header.index, header.cells)
-    const years = [...new Set(dates.map(date => date.getFullYear()))]
-    if (!years.length) return result(['未识别到年度数据'])
-    const months = [...new Set(dates.map(monthKey))]
-    if (months.length < 12) return result(['至少需要一个完整年度（12个月）的数据'])
-    if (context.intervalMonths?.length) {
-      const expected = new Set(context.intervalMonths)
-      const mismatched = months.filter(month => !expected.has(month))
-      if (mismatched.length) return result(['数据年度/月度范围与场区月发电量表不一致'])
+    const rows = sheet.rows
+    const headerIndex = rows.findIndex(row => {
+      const cells = row.map(text)
+      return cells.some(cell => cell.includes('序号')) && cells.some(cell => cell.includes('投资来源'))
+    })
+    if (headerIndex < 0) return result(['项目主要经营数据表未识别到“序号、投资来源”表头'])
+    const header = rows[headerIndex].map(text)
+    const subHeader = (rows[headerIndex + 1] || []).map(text)
+    const groupedHeader = header.some(cell => cell.includes('计划投融资')) &&
+      header.some(cell => cell.includes('实际投融资'))
+    const yearLabels = subHeader.filter(cell => /第一年|第二年|小计/.test(cell))
+    if (!groupedHeader || yearLabels.length < 6) {
+      return result(['项目主要经营数据表表头应包含计划投融资、实际投融资，以及第一年、第二年、小计'])
+    }
+    const dataRows = rows.slice(headerIndex + 2).filter(row => row.slice(0, 2).some(cell => !isEmpty(cell)))
+    if (!dataRows.length) return result(['项目主要经营数据表没有有效数据行'])
+    const names = dataRows.map(row => text(row[1]))
+    const required = ['项目投资', '投资年度比例', '资金来源', '资本金', '其他自有资金', '融资', '建设期加权平均贷款利率']
+    const missing = required.filter(name => !names.some(value => value.includes(name)))
+    return missing.length ? result([`项目主要经营数据表缺少数据项：${missing.join('、')}`]) : result()
+  }
+
+  if (key === 'costComparison' || key === 'financialBasicData') {
+    const sheet = sheets.find(item => item.rows.length > 1) || sheets[0]
+    const rows = sheet.rows
+    const requiredHeaders = key === 'costComparison'
+      ? ['序号', '项目名称', '单位', '决策值']
+      : ['序号', '项目类别', '单位', '投资决策值']
+    const headerIndex = rows.findIndex(row => {
+      const cells = row.slice(0, 4).map(text)
+      return requiredHeaders.every((label, index) => cells[index].includes(label))
+    })
+    if (headerIndex < 0) {
+      return result([`${key === 'costComparison' ? '项目总成本费用对比表' : '财务评价基础数据表'}未识别到前四列固定表头`])
+    }
+    const header = rows[headerIndex]
+    const yearColumns = []
+    for (let col = 4; col < header.length; col++) {
+      if (/^20\\d{2}年?$/.test(text(header[col]))) yearColumns.push(col)
+    }
+    if (!yearColumns.length) {
+      return result([`${key === 'costComparison' ? '项目总成本费用对比表' : '财务评价基础数据表'}未识别到实际运营年度列（从 E 列开始）`])
+    }
+    const dataRows = rows.slice(headerIndex + 1).filter(row => !isEmpty(row[1]))
+    if (!dataRows.length) return result(['数据不能为空'])
+    if (key === 'costComparison') {
+      const required = ['水费', '材料费', '修理费', '折旧费', '财务费用', '总成本费用']
+      const names = dataRows.map(row => text(row[1]))
+      const missing = required.filter(name => !names.some(value => value.includes(name)))
+      if (missing.length) return result([`项目总成本费用对比表缺少项目：${missing.join('、')}`])
     }
     return result()
   }
