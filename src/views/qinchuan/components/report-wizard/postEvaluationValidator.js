@@ -6,7 +6,7 @@ const MONTH_KEYS = ['月份', '月', 'month']
 const INVESTMENT_KEYS = ['投资决策', '投资决策列']
 const HEADER_SCAN_ROWS = 12
 
-const text = value => String(value ?? '').replace(/\\s+/g, '').trim()
+const text = value => String(value ?? '').replace(/\s+/g, '').trim()
 const isEmpty = value => value === null || value === undefined || text(value) === ''
 
 function rowsFromWorkbook(workbook) {
@@ -38,7 +38,7 @@ function parseDate(value) {
   }
   const raw = text(value)
   if (!raw) return null
-  const match = raw.match(/(\\d{4})[年./-]\\s*(\\d{1,2})(?:[月./-]\\s*(\\d{1,2}))?/)
+  const match = raw.match(/(\d{4})[年./-]\s*(\d{1,2})(?:[月./-]\s*(\d{1,2}))?/)
   if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3] || 1))
   const date = new Date(raw)
   return Number.isNaN(date.getTime()) ? null : date
@@ -74,8 +74,8 @@ function isCoordinateValue(value) {
   const raw = String(value).trim()
   // 支持十进制经纬度、CGCS2000 投影平面坐标，以及度分秒文本格式
   if (Number.isFinite(Number(raw.replace(/,/g, '')))) return true
-  return /\\d+\\s*[°º].*[′'’].*[″"”]?/.test(raw) ||
-    /^\\d{7,}(?:\\.\\d+)?$/.test(raw)
+  return /\d+\s*[°º].*[′'’].*[″"”]?/.test(raw) ||
+    /^\d{7,}(?:\\.\d+)?$/.test(raw)
 }
 
 function result(errors = [], warnings = []) {
@@ -204,7 +204,7 @@ export async function validatePostEvaluationFile(key, file, context = {}) {
     const header = rows[headerIndex]
     const yearColumns = []
     for (let col = 4; col < header.length; col++) {
-      if (/^20\\d{2}年?$/.test(text(header[col]))) yearColumns.push(col)
+      if (/^20\d{2}年?$/.test(text(header[col]))) yearColumns.push(col)
     }
     if (!yearColumns.length) {
       return result([`${key === 'costComparison' ? '项目总成本费用对比表' : '财务评价基础数据表'}未识别到实际运营年度列（从 E 列开始）`])
