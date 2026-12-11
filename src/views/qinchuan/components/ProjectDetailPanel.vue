@@ -155,7 +155,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'action', 'generate-report'])
 const router = useRouter()
-const { mainInfo: mainInfoData, loading: mainInfoLoading } = useProjectMainInfo(computed(() => props.project))
+const { mainInfo: mainInfoData, loading: mainInfoLoading, refreshMainInfo } = useProjectMainInfo(computed(() => props.project))
 
 const activeTab = ref('main')
 const showSettingPanel = ref(false)
@@ -332,6 +332,15 @@ watch(
   { immediate: true }
 )
 
+// 简版阶段面板也在每次打开/切回主要信息 Tab 时刷新，避免 SiteMapPage 使用旧缓存。
+watch(
+  () => [props.visible, props.project?.id, activeTab.value],
+  ([visible, id, tab]) => {
+    if (visible && id && tab === 'main') refreshMainInfo()
+  },
+  { immediate: true }
+)
+
 function handleReportCreate(payload) {
   emit('action', {
     type: 'create-report',
@@ -381,11 +390,11 @@ async function handleUploadSaved() {
   } else if (activeTab.value === 'meeting') {
     await meetingTabRef.value?.loadMeeting?.()
   }
-  await loadNecessaryFiles()
+  await Promise.all([loadNecessaryFiles(), refreshMainInfo()])
 }
 
-function handleFileDeleted() {
-  loadNecessaryFiles()
+async function handleFileDeleted() {
+  await Promise.all([loadNecessaryFiles(), refreshMainInfo()])
 }
 
 async function handleMeetingAction(payload) {
@@ -446,14 +455,14 @@ async function handleMeetingAction(payload) {
   emit('action', { type: 'meeting', ...payload })
 }
 
-function handleMeetingUploadSaved() {
+async function handleMeetingUploadSaved() {
   showMeetingUpload.value = false
-  meetingTabRef.value?.loadMeeting()
-  loadNecessaryFiles()
+  await meetingTabRef.value?.loadMeeting?.()
+  await Promise.all([loadNecessaryFiles(), refreshMainInfo()])
 }
 
-function handleMeetingFileDeleted() {
-  loadNecessaryFiles()
+async function handleMeetingFileDeleted() {
+  await Promise.all([loadNecessaryFiles(), refreshMainInfo()])
 }
 
 // ★ 新增：refreshKey 变化时按当前 tab 刷新
