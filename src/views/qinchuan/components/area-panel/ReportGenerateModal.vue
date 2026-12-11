@@ -589,15 +589,16 @@ async function downloadAllGeneratedRequests() {
     // 使用项目已引入的 PizZip 将所有生成的 Word 文件打包，
     // 用户只需下载一次，不会触发浏览器的多文件下载拦截。
     const zip = new PizZip()
-    docs.forEach((doc, index) => {
+    for (let index = 0; index < docs.length; index++) {
+      const doc = docs[index]
       const baseName = String(doc.reportType || `请示文件${index + 1}`)
         .replace(/[\\\\/:*?"<>|]/g, '_')
         .trim() || `请示文件${index + 1}`
       const fileName = baseName.toLowerCase().endsWith('.docx')
         ? baseName
         : `${baseName}.docx`
-      zip.file(fileName, doc.blob)
-    })
+      zip.file(fileName, new Uint8Array(await doc.blob.arrayBuffer()))
+    }
     const zipBlob = zip.generate({ type: 'blob', mimeType: 'application/zip' })
     const url = URL.createObjectURL(zipBlob)
     const link = document.createElement('a')
