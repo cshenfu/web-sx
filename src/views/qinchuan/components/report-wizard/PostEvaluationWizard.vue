@@ -48,7 +48,7 @@
               @remove="removeUpload('completionSettlement')"
               @template-download="handleTemplateDownload('completionSettlement')"
             />
-            <p class="section-notice">说明：下面各项运行数据需满足至少1年时长，Scada时长需满足满发电量的时间周期</p>
+            <p class="section-notice">说明：区间发电量需满足至少1年时长；Scada时长需满足满发电量的时间周期。其他汇总表按各自模板要求填写。</p>
             <PostEvaluationUpload
               label="区间发电量"
               field-key="intervalGeneration"
