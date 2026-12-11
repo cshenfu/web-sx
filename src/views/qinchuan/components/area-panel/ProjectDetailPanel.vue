@@ -153,7 +153,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, computed, nextTick } from 'vue'
+import { ref, watch, onMounted, onUnmounted, computed, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import MainInfoTab from './tabs/MainInfoTab.vue'
 import SurveyInfoTab from './tabs/SurveyInfoTab.vue'
@@ -190,7 +190,7 @@ defineEmits([
 
 const router = useRouter()
 const ossUpload = useOssUpload()
-const { mainInfo: mainInfoData, loading: mainInfoLoading } = useProjectMainInfo(computed(() => props.project))
+const { mainInfo: mainInfoData, loading: mainInfoLoading, refreshMainInfo } = useProjectMainInfo(computed(() => props.project))
 const SUPPORT_DISPLAY_STAGES = [
   '全部',
   '立项阶段',
@@ -730,6 +730,7 @@ async function handleSupportUploadSaved() {
   supportUploadVisible.value = false
   supportUploadAppendMode.value = false
   await loadSupportDocs()
+  await refreshMainInfo()
 }
 
 watch(() => [props.project?.id, activeTab.value, props.refreshKey], ([id, tab]) => {
@@ -830,16 +831,58 @@ function mapFileItem(item) {
   }
 }
 
-async function refreshSurveyData() {
-  if (!props.project?.id) return
-  surveyLoading.value = true
+let surveyRequestVersion = 0
+let surveyPollingTimer = null
+let surveyPollingBusy = false
+
+function hasPendingSurveyParse() {
+  return surveyData.value.sections.some(section =>
+    section.files.some(file => ['UPLOADED', 'PARSING'].includes(String(file.parseStatus || '').toUpperCase()))
+  )
+}
+
+function stopSurveyPolling() {
+  if (surveyPollingTimer) {
+    window.clearInterval(surveyPollingTimer)
+    surveyPollingTimer = null
+  }
+  surveyPollingBusy = false
+}
+
+function syncSurveyPolling() {
+  stopSurveyPolling()
+  if (activeTab.value !== 'survey' || !hasPendingSurveyParse()) return
+  surveyPollingTimer = window.setInterval(async () => {
+    if (surveyPollingBusy || activeTab.value !== 'survey') return
+    surveyPollingBusy = true
+    try {
+      await refreshSurveyData({ silent: true, refreshMain: false })
+    } finally {
+      surveyPollingBusy = false
+    }
+  }, 5000)
+}
+
+async function refreshSurveyData(options = {}) {
+  const projectId = props.project?.id
+  if (!projectId) return
+  const version = ++surveyRequestVersion
+  if (!options.silent) surveyLoading.value = true
   try {
-    const res = await getDataById(props.project.id)
+    const res = await getDataById(projectId)
+    if (version !== surveyRequestVersion || projectId !== props.project?.id) return
     surveyData.value = { sections: mapSurveyResponseToSections(res?.data ?? []) }
+    syncSurveyPolling()
+    if (options.refreshMain !== false) refreshMainInfo()
   } catch (err) {
-    console.error('获取勘测数据失败:', err)
-    surveyData.value = { sections: SURVEY_SECTIONS.map((s) => ({ key: s.key, title: s.title, files: [], emptyText: '-' })) }
-  } finally { surveyLoading.value = false }
+    if (version === surveyRequestVersion) {
+      console.error('获取勘测数据失败:', err)
+      surveyData.value = { sections: SURVEY_SECTIONS.map((s) => ({ key: s.key, title: s.title, files: [], emptyText: '-' })) }
+      stopSurveyPolling()
+    }
+  } finally {
+    if (version === surveyRequestVersion && !options.silent) surveyLoading.value = false
+  }
 }
 
 function handleSurveyAddData(sectionKey) {
@@ -893,8 +936,19 @@ async function handleSurveyFileAction(action, file, sectionKey) {
   if (action === 'edit') ElMessage.info('编辑功能待接入')
 }
 
-onMounted(refreshSurveyData)
-watch(() => props.project?.id, (id) => { if (id) refreshSurveyData() })
+watch(
+  () => [props.project?.id, activeTab.value],
+  ([id, tab]) => {
+    stopSurveyPolling()
+    if (id && tab === 'survey') refreshSurveyData()
+  },
+  { immediate: true }
+)
+
+onUnmounted(() => {
+  stopSurveyPolling()
+  surveyRequestVersion += 1
+})
 </script>
 
 <style scoped>
