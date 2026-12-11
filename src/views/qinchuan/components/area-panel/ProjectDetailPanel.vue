@@ -153,7 +153,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted, computed, nextTick } from 'vue'
+import { ref, watch, onUnmounted, computed, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import MainInfoTab from './tabs/MainInfoTab.vue'
 import SurveyInfoTab from './tabs/SurveyInfoTab.vue'
