@@ -733,6 +733,15 @@ async function handleSupportUploadSaved() {
   await refreshMainInfo()
 }
 
+// 主要信息接口只负责“主要信息”Tab；每次进入该 Tab 都重新获取，避免地图页预加载的旧数据长期保留。
+watch(
+  () => [props.project?.id, activeTab.value],
+  ([id, tab]) => {
+    if (id && tab === 'main') refreshMainInfo()
+  },
+  { immediate: true }
+)
+
 watch(() => [props.project?.id, activeTab.value, props.refreshKey], ([id, tab]) => {
   if (id && tab === 'support') loadSupportDocs()
 }, { immediate: true })
