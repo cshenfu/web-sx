@@ -57,8 +57,12 @@ export function extractMonthKeysFromRows(rows, headerIndex = 0) {
   const months = new Set()
   for (const row of rows.slice(headerIndex + 1)) {
     for (const cell of row) {
-      const date = parseDate(cell)
-      const month = monthKey(date)
+      const raw = text(cell)
+      const looksLikeDate = cell instanceof Date ||
+        (typeof cell === 'number' && cell > 20000 && cell < 80000) ||
+        /^20\\d{2}(?:年|[-/.])\\s*\\d{1,2}(?:月|[-/.](?:\\s*\\d{1,2}日?))?$/.test(raw)
+      if (!looksLikeDate) continue
+      const month = monthKey(parseDate(cell))
       if (month) months.add(month)
     }
   }
