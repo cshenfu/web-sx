@@ -554,6 +554,35 @@ async function uploadToOss(file, relativePath = file.name) {
   }
 }
 
+const POST_EVALUATION_TEMPLATE_MAP = {
+  completionSettlement: '竣工结算报告模板.xlsx',
+  intervalGeneration: '区间发电量模板.xlsx',
+  scadaCoordinate: 'SCADA风机坐标对照表模板.xlsx',
+  capitalContribution: '项目资本金投入对比表.xlsx',
+  operationData: '项目主要经营数据表模板.xlsx',
+  costComparison: '项目总成本费用对比表模板.xlsx',
+  dailyPowerFinance: '项目日电量电价表（财务报表）模板.xlsx',
+  dailyPowerMarket: '项目日电量电价表（市场部）模板.xlsx',
+  financialBasicData: '财务评价基础数据表模板.xlsx',
+  loanInfo: '贷款信息模板.xlsx',
+}
+
+function handleTemplateDownload(key) {
+  const fileName = POST_EVALUATION_TEMPLATE_MAP[key]
+  if (!fileName) {
+    ElMessage.warning('暂未配置该数据模板')
+    return
+  }
+  const url = `/modelTemplate/${encodeURIComponent(fileName)}`
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  link.target = '_blank'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}
+
 async function handleSingleFile(key, file) {
   if (!/\.xlsx?$/i.test(file.name)) {
     ElMessage.warning('请上传 xls 或 xlsx 格式文件')
