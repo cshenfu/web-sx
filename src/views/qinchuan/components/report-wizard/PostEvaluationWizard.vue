@@ -748,7 +748,7 @@ async function handleStart() {
     buildCapacity: Number(buildCapacity.value) || 0,
     deviceCapacity: Number(form.deviceCapacity) || 0,
     deviceCode: String(form.deviceCode),
-    deviceGroupK: `${form.kOperator}${String(form.kValue).trim()}`,
+    deviceGroupK: Number(form.kValue),
     postFileList,
     saveOrUpdateFlag: 0,
     status: 1,
