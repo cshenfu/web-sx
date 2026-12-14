@@ -845,7 +845,8 @@ async function handleStart() {
     status: isEditMode.value ? Number(postReviewDetail.value?.status ?? 1) : 1,
     ...(isEditMode.value ? { postReviewId: props.recordId } : {}),
   }
-  const whProjectId = project.whProjectId ?? project.rawProject?.whProjectId ?? postReviewDetail.value?.whProjectId
+  // WH 项目 ID 对应当前选择的项目报告记录 ID；项目选择项的 id 优先。
+  const whProjectId = project.id ?? project.rawProject?.id ?? project.whProjectId ?? project.rawProject?.whProjectId ?? postReviewDetail.value?.whProjectId
   if (whProjectId != null && whProjectId !== '') dto.whProjectId = String(whProjectId)
 
   submitting.value = true
