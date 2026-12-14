@@ -338,7 +338,7 @@
       @support-file-action="() => {}"
       @survey-add-data="() => {}"
       @survey-file-action="() => {}"
-      @report-row-action="() => {}"
+      @report-row-action="handleReportRowAction"
     />
 
     <!-- ★ 2. 点击“操作按钮”进的简版面板 -->
@@ -410,6 +410,7 @@
     <PostEvaluationWizard
       v-if="wizardVisible && wizardReportSubTab === 'POST_EVALUATION'"
       :project="wizardProject || selectedProject"
+      :record-id="wizardPostReviewId"
       @close="closeWizard"
       @submit="handleWizardSubmit"
     />
@@ -626,6 +627,7 @@ const isSmartSite = computed(() => {
   return SMART_SITE_STAGES.includes(code)
 })
 
+const wizardPostReviewId = ref(null)
 const reportPanels = useReportPanelController(PACKAGE_TYPE)
 const {
   showGeneratePanel, generatePanelProject, generatePanelActionKey, generatePanelSubCode,
@@ -2421,6 +2423,7 @@ function handleReportConfirm(payload) {
 }
 
 function closeWizard() {
+  wizardPostReviewId.value = null
   reportPanels.closeWizard()
   if (wizardReturnToSiteMapPanel.value) {
     wizardReturnToSiteMapPanel.value = false
@@ -2429,6 +2432,16 @@ function closeWizard() {
     return
   }
   showDetailPanel.value = true
+}
+
+function handleReportRowAction(payload) {
+  if (payload?.type !== 'edit-post-review' || !payload.row?.id) return
+  wizardPostReviewId.value = payload.row.id
+  wizardReturnToSiteMapPanel.value = showSiteMapDetailPanel.value && !showDetailPanel.value
+  reportPanels.openWizard('POST_EVALUATION', selectedProject.value, {
+    title: '编辑后评价报告',
+    maxStep: 1,
+  })
 }
 
 function handleWizardSaveDraft(payload) {
@@ -2446,7 +2459,7 @@ async function handleWizardSubmit(payload) {
       ElMessage.error(response.msg || '后评价报告创建失败')
       return
     }
-    ElMessage.success('后评价报告任务创建成功')
+    ElMessage.success(payload?.mode === 'update' ? '后评价数据更新成功' : '后评价报告任务创建成功')
     closeWizard()
     detailRefreshKey.value++
     return
