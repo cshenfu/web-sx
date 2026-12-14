@@ -393,15 +393,12 @@ async function fetchFeasibilityReportList(keyword = '') {
     })
     const payload = res?.data?.list || res?.list || []
     feasibilityReportOptions.value = payload
-    // 编辑已有记录时，确保当前保存的可研报告仍能回显。
+    // 编辑时仅保留仍在当前项目“已完成可研报告”列表中的选项；
+    // 若原关联报告已不满足条件，清空选择，要求用户重新选择有效报告。
     if (selectedFeasibilityReportId.value && !payload.some(item =>
       String(item.reportProjectId || item.id) === String(selectedFeasibilityReportId.value)
     )) {
-      feasibilityReportOptions.value.unshift({
-        id: selectedFeasibilityReportId.value,
-        reportProjectId: selectedFeasibilityReportId.value,
-        fileName: '已关联可研报告（' + selectedFeasibilityReportId.value + '）',
-      })
+      selectedFeasibilityReportId.value = ''
     }
   } catch (error) {
     console.error('[后评价] 获取当前项目已完成可研报告失败:', error)
