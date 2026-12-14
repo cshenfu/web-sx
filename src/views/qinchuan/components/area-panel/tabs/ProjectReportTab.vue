@@ -602,8 +602,9 @@ async function handleDelete(row) {
     const response = activeSubTab.value === 'POST_EVALUATION'
       ? await deletePostReview(row.id)
       : await deleteReport(row.id)
-    if (response?.code !== undefined && response.code !== 0 && response.code !== 200) {
-      throw new Error(response.msg || '删除失败')
+    const result = response?.data?.code != null ? response.data : response
+    if (result?.code !== undefined && Number(result.code) !== 0 && Number(result.code) !== 200) {
+      throw new Error(result.msg || '删除失败')
     }
     ElMessage.success('删除成功')
     await fetchAllTabCounts()
@@ -910,7 +911,7 @@ onUnmounted(() => {
 .report-table .col-status { width: 82px; }
 .report-table .col-remark { width: 150px; }
 .report-table .col-create-time { width: 182px; }
-.report-table .col-action { width: 140px; }
+.report-table .col-action { width: 220px; }
 .report-table th { position: sticky; top: 0; padding: 8px; color: #1F2937; text-align: center; font-weight: 400; background: rgba(241, 245, 249, 0.6); border-bottom: 1px solid rgba(209, 213, 219, 0.4); border-right: 1px solid rgba(209, 213, 219, 0.4); white-space: nowrap; z-index: 2; }
 .report-table td { padding: 8px; color: #374151; text-align: center; border-bottom: 1px solid rgba(209, 213, 219, 0.4); border-right: 1px solid rgba(209, 213, 219, 0.5); white-space: nowrap; background: transparent; }
 .report-table th:last-child, .report-table td:last-child { border-right: none; }
@@ -922,9 +923,9 @@ onUnmounted(() => {
 .sticky-col {
   position: sticky !important;
   right: 0 !important;
-  width: 140px !important;
-  min-width: 140px !important;
-  max-width: 140px !important;
+  width: 220px !important;
+  min-width: 220px !important;
+  max-width: 220px !important;
   box-sizing: border-box;
   background: rgba(255, 255, 255, 0.94) !important;
   backdrop-filter: blur(6px);
@@ -959,7 +960,7 @@ onUnmounted(() => {
 .report-table tbody tr:nth-child(even) td.sticky-col { background: rgba(255, 255, 255, 0.5) !important; }
 .report-table tbody tr:hover td.sticky-col { background: rgba(255, 255, 255, 0.5) !important; }
 .status-tag { font-weight: 500; font-size: 12px; }
-.action-cell { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.action-cell { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 8px; min-height: 28px; }
 .action-btn { padding: 0; border: none; background: none; font-size: 12px; cursor: pointer; }
 .action-btn:hover { text-decoration: underline; }
 .action-btn.primary { color: #1D4ED8; }
