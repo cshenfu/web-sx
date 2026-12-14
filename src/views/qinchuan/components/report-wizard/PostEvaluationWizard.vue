@@ -14,24 +14,25 @@
             <el-form label-position="right" label-width="128px">
               <el-form-item label="项目可研报告" required>
                 <el-select
-                  v-model="selectedProjectId"
+                  v-model="selectedFeasibilityReportId"
                   filterable
                   remote
                   reserve-keyword
                   clearable
-                  :remote-method="searchProjects"
-                  :loading="loadingProjects"
-                  placeholder="请选择项目"
+                  :remote-method="fetchFeasibilityReportList"
+                  :loading="loadingFeasibilityReports"
+                  placeholder="请选择当前项目下已完成的可研报告"
                   style="width: 100%"
-                  @change="handleProjectChange"
+                  @visible-change="handleFeasibilityDropdownVisible"
                 >
                   <el-option
-                    v-for="item in projectOptions"
-                    :key="item.id"
-                    :label="item.projectName || item.name"
-                    :value="String(item.id)"
+                    v-for="item in feasibilityReportOptions"
+                    :key="item.reportProjectId || item.id"
+                    :label="item.reportProjectName || item.fileName || item.reportName || String(item.reportProjectId || item.id)"
+                    :value="String(item.reportProjectId || item.id)"
                   />
                 </el-select>
+                <p class="field-tip feasibility-tip">仅展示当前项目下已完成的可研报告；没有可选报告时，请先上传或生成可研报告。</p>
               </el-form-item>
             </el-form>
           </section>
@@ -280,7 +281,7 @@ import MapGL from '@/components/MapGL.vue'
 import fengjiIcon from '@/assets/img/mapIcon/fengji.png'
 import { ICON_SIZE_WIND } from '@/components/site-map/iconSize.js'
 import { satelliteStyle } from '../../js/mapConfig'
-import { getPageList } from '@/api/modules/project'
+import { pageReport } from '@/api/modules/aiProject'
 import { createPostReview, getPostReview, updatePostReview } from '@/api/modules/report'
 import { getwindPowerList } from '@/api/modules/windPower.js'
 import { useOssUpload } from '@/components/ossClient/index'
@@ -301,10 +302,11 @@ const isEditMode = computed(() => props.recordId !== null && props.recordId !== 
 const detailLoading = ref(false)
 const postReviewDetail = ref(null)
 
-const projectOptions = ref([])
-const loadingProjects = ref(false)
 const selectedProjectId = ref('')
 const selectedProject = ref(null)
+const feasibilityReportOptions = ref([])
+const loadingFeasibilityReports = ref(false)
+const selectedFeasibilityReportId = ref('')
 const isCollapsed = ref(false)
 const mapRef = ref(null)
 const submitting = ref(false)
@@ -362,27 +364,56 @@ watch(() => props.project, value => {
 }, { immediate: true, deep: true })
 
 onMounted(async () => {
-  searchProjects('')
+  // 当前项目由外层项目详情直接传入；此处只查询该项目下已完成的可研报告。
+  await fetchFeasibilityReportList('')
   // 进入页面后预加载第一页机型，首次点击下拉框即可看到默认数据
   ensureFanDevicesLoaded()
   if (isEditMode.value) await loadPostReviewDetail()
 })
 
-async function searchProjects(keyword = '') {
-  loadingProjects.value = true
+const currentAiProjectId = computed(() => {
+  const project = selectedProject.value || props.project || {}
+  return project.aiProjectId ?? project.rawAiData?.aiProjectId ?? project.id ?? postReviewDetail.value?.aiProjectId ?? null
+})
+
+async function fetchFeasibilityReportList(keyword = '') {
+  if (!currentAiProjectId.value) {
+    feasibilityReportOptions.value = []
+    return
+  }
+  loadingFeasibilityReports.value = true
   try {
-    const res = await getPageList({ pageNo: 1, pageSize: 50, province: '610000', projectName: keyword })
-    if (res?.code === 200) {
-      projectOptions.value = res.data?.list || []
-      if (selectedProject.value && !projectOptions.value.some(item => String(item.id) === String(selectedProjectId.value))) {
-        projectOptions.value.unshift(selectedProject.value)
-      }
+    const res = await pageReport({
+      aiProjectId: currentAiProjectId.value,
+      pageNo: 1,
+      pageSize: 20,
+      status: 'COMPLETED',
+      reportType: 'FEASIBILITY_STUDY',
+      fileName: keyword,
+    })
+    const payload = res?.data?.list || res?.list || []
+    feasibilityReportOptions.value = payload
+    // 编辑已有记录时，确保当前保存的可研报告仍能回显。
+    if (selectedFeasibilityReportId.value && !payload.some(item =>
+      String(item.reportProjectId || item.id) === String(selectedFeasibilityReportId.value)
+    )) {
+      feasibilityReportOptions.value.unshift({
+        id: selectedFeasibilityReportId.value,
+        reportProjectId: selectedFeasibilityReportId.value,
+        fileName: '已关联可研报告（' + selectedFeasibilityReportId.value + '）',
+      })
     }
   } catch (error) {
-    console.error('[后评价] 获取项目列表失败:', error)
-    ElMessage.error('项目列表加载失败')
+    console.error('[后评价] 获取当前项目已完成可研报告失败:', error)
+    ElMessage.error('获取可研报告列表失败')
   } finally {
-    loadingProjects.value = false
+    loadingFeasibilityReports.value = false
+  }
+}
+
+function handleFeasibilityDropdownVisible(visible) {
+  if (visible && feasibilityReportOptions.value.length === 0) {
+    fetchFeasibilityReportList('')
   }
 }
 
@@ -410,6 +441,10 @@ async function loadPostReviewDetail() {
       selectedProjectId.value = String(props.project.id ?? props.project.aiProjectId ?? projectId ?? '')
     } else if (projectId != null) {
       selectedProjectId.value = String(projectId)
+    }
+    if (detail.whProjectId != null) {
+      selectedFeasibilityReportId.value = String(detail.whProjectId)
+      await fetchFeasibilityReportList('')
     }
 
     form.deviceCode = detail.deviceCode || ''
@@ -471,10 +506,7 @@ async function loadPostReviewDetail() {
   }
 }
 
-function handleProjectChange(id) {
-  selectedProject.value = projectOptions.value.find(item => String(item.id) === String(id)) || null
-  renderProjectOnMap()
-}
+
 
 function handleFanDeviceChange(deviceCode) {
   const device = fanDeviceList.value.find(item => String(item.deviceCode) === String(deviceCode))
@@ -772,7 +804,7 @@ function clearFolder() {
 async function handleStart() {
   if (submitting.value) return
   const missing = []
-  if (!selectedProjectId.value) missing.push('项目可研报告')
+  if (!selectedFeasibilityReportId.value) missing.push('当前项目下已完成的可研报告')
   uploadKeys.forEach(key => {
     if (!uploads[key]?.obsPath) missing.push(uploadLabels[key])
   })
@@ -846,8 +878,8 @@ async function handleStart() {
     ...(isEditMode.value ? { postReviewId: props.recordId } : {}),
   }
   // WH 项目 ID 对应当前选择的项目报告记录 ID；项目选择项的 id 优先。
-  const whProjectId = project.id ?? project.rawProject?.id ?? project.whProjectId ?? project.rawProject?.whProjectId ?? postReviewDetail.value?.whProjectId
-  if (whProjectId != null && whProjectId !== '') dto.whProjectId = String(whProjectId)
+  // whProjectId 关联用户明确选择的可研报告，不再取项目列表记录 ID。
+  dto.whProjectId = String(selectedFeasibilityReportId.value)
 
   submitting.value = true
   try {
