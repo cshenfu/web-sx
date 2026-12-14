@@ -7,6 +7,26 @@ export async function createPostReview(data) {
     return await publicService4.post('/ai/api/post_review/create', data);
 }
 
+ // 后评价报告更新（entity 为请求 Body）
+export async function updatePostReview(entity) {
+    return await publicService4.post('/ai/api/post_review/update', entity);
+}
+
+// 根据后评价记录 ID 查询详情
+export async function getPostReview(id) {
+    return await publicService4.get(`/ai/api/post_review/get/${id}`);
+}
+
+// 删除后评价记录（ID 来自项目报告通用分页）
+export async function deletePostReview(id) {
+    return await publicService4.post(`/ai/api/post_review/delete/${id}`);
+}
+
+// 开始计算后评价报告
+export async function startPostReviewCalculation(id) {
+    return await publicService4.post(`/ai/api/post_review/startCal/${id}`);
+}
+
 // 请示文件
 export async function createQXReport(data) {
     return await publicService4.post('/ai/sx-report/request-document/params',data);
