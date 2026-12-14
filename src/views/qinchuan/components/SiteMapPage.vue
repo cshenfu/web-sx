@@ -2405,6 +2405,7 @@ function handleReportConfirm(payload) {
 
   // 后评价报告使用独立组件，并保留从阶段面板进入时的返回位置。
   if (option?.key === 'postEval') {
+    wizardPostReviewId.value = null
     wizardReturnToSiteMapPanel.value = showSiteMapDetailPanel.value && !showDetailPanel.value
     reportPanels.openWizard('POST_EVALUATION', project, {
       title: '一键生成后评价报告',
@@ -2455,8 +2456,8 @@ async function handleWizardSubmit(payload) {
 
   if (subTab === 'POST_EVALUATION') {
     const response = payload?.response
-    if (response?.code !== undefined && Number(response.code) !== 200) {
-      ElMessage.error(response.msg || '后评价报告创建失败')
+    if (response?.code !== undefined && Number(response.code) !== 0 && Number(response.code) !== 200) {
+      ElMessage.error(response.msg || (payload?.mode === 'update' ? '后评价数据更新失败' : '后评价报告创建失败'))
       return
     }
     ElMessage.success(payload?.mode === 'update' ? '后评价数据更新成功' : '后评价报告任务创建成功')
