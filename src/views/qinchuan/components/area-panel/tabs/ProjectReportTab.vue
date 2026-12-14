@@ -76,6 +76,17 @@
                   @click="handleViewWindDetail(row)"
                 >查看详情</button>
                 <button
+                  v-if="activeSubTab === 'POST_EVALUATION'"
+                  class="action-btn primary"
+                  @click="handleEditPostReview(row)"
+                >编辑</button>
+                <button
+                  v-if="activeSubTab === 'POST_EVALUATION' && canStartPostReview(row)"
+                  class="action-btn warning"
+                  :disabled="startingId === row.id"
+                  @click="handleStartPostReview(row)"
+                >{{ startingId === row.id ? '启动中' : '开始计算' }}</button>
+                <button
                   v-if="canPreview(row)"
                   class="action-btn primary"
                   @click="handlePreview(row)"
@@ -198,6 +209,7 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { pageReport, terminateCalculation, deleteReport } from '@/api/modules/aiProject'
+import { deletePostReview, startPostReviewCalculation } from '@/api/modules/report'
 import { getTempUrlSX } from '@/api/modules/upload'
 import { renderAsync } from 'docx-preview'
 import { createMsDocViewer } from '@file-viewer/doc'
@@ -253,6 +265,7 @@ const pageNo = ref(1)
 const pageSize = ref(10)
 const deletingId = ref(null)
 const downloadingId = ref(null)
+const startingId = ref(null)
 
 const currentTabLabel = computed(() => {
   const t = tabs.value.find(t => t.key === activeSubTab.value)
@@ -586,7 +599,9 @@ async function handleDelete(row) {
       { type: 'warning', confirmButtonText: '确定删除', cancelButtonText: '取消' }
     )
     deletingId.value = row.id
-    const response = await deleteReport(row.id)
+    const response = activeSubTab.value === 'POST_EVALUATION'
+      ? await deletePostReview(row.id)
+      : await deleteReport(row.id)
     if (response?.code !== undefined && response.code !== 0 && response.code !== 200) {
       throw new Error(response.msg || '删除失败')
     }
@@ -600,6 +615,45 @@ async function handleDelete(row) {
     ElMessage.error(error?.message || '删除失败')
   } finally {
     deletingId.value = null
+  }
+}
+
+function handleEditPostReview(row) {
+  if (!row?.id) {
+    ElMessage.warning('未获取到后评价记录 ID，无法编辑')
+    return
+  }
+  emit('row-action', { type: 'edit-post-review', row })
+}
+
+function canStartPostReview(row) {
+  const status = Number(row?.status)
+  // 1 计算中、2 计算完成；失败（3）或尚未开始的记录允许重新启动。
+  return status !== 1 && status !== 2
+}
+
+async function handleStartPostReview(row) {
+  if (!row?.id || startingId.value === row.id) return
+  try {
+    await ElMessageBox.confirm('确定开始计算这条后评价报告吗？', '开始计算', {
+      type: 'warning',
+      confirmButtonText: '开始计算',
+      cancelButtonText: '取消',
+    })
+    startingId.value = row.id
+    const response = await startPostReviewCalculation(row.id)
+    const result = response?.data?.code != null ? response.data : response
+    if (result?.code !== undefined && Number(result.code) !== 0 && Number(result.code) !== 200) {
+      throw new Error(result.msg || '开始计算失败')
+    }
+    ElMessage.success('已提交后评价计算任务')
+    await fetchList()
+  } catch (error) {
+    if (error === 'cancel' || error === 'close' || error === 'cancelled') return
+    console.error('[ProjectReportTab] 开始后评价计算失败:', error)
+    ElMessage.error(error?.message || '开始计算失败')
+  } finally {
+    startingId.value = null
   }
 }
 
@@ -770,6 +824,9 @@ function formatDateTime(val) {
 }
 
 function getStatusDesc(row) {
+  if (activeSubTab.value === 'POST_EVALUATION') {
+    return ({ 1: '计算中', 2: '计算完成', 3: '计算失败' })[Number(row.status)] || row.statusDesc || '-'
+  }
   if (row.displayStatusDesc) return row.displayStatusDesc
   if (row.statusDesc) return row.statusDesc
   if (row.sourceType === 'SYSTEM_GENERATE') {
@@ -780,6 +837,9 @@ function getStatusDesc(row) {
 }
 
 function getStatusColor(status, desc, sourceType) {
+  if (activeSubTab.value === 'POST_EVALUATION') {
+    return ({ 1: '#2664EB', 2: '#00AE0F', 3: '#D81D1D' })[Number(status)] || '#303133'
+  }
   const s = String(status || '')
   const d = desc || ''
   if (d.includes('完成') || d.includes('成功') || s === 'COMPLETED' || s === 'SUCCESS' || s === '7' || s === '9') return '#00AE0F'
