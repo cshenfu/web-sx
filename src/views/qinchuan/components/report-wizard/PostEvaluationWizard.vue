@@ -828,12 +828,15 @@ async function handleStart() {
     })),
   ].filter(Boolean)
 
-  const aiProjectId = project.aiProjectId ?? project.id ?? selectedProjectId.value
+  const aiProjectId = project.aiProjectId ?? project.id ?? postReviewDetail.value?.aiProjectId ?? selectedProjectId.value
+  const actualFanNum = fans.length
+    ? fans.filter(item => Number(item?.isReserve) !== 1).length
+    : Number(postReviewDetail.value?.actualFanNum) || 0
   const dto = {
-    actualFanNum: fans.filter(item => Number(item?.isReserve) !== 1).length,
+    actualFanNum,
     aiProjectId: String(aiProjectId),
-    buildCapacity: Number(buildCapacity.value) || 0,
-    deviceCapacity: Number(form.deviceCapacity) || 0,
+    buildCapacity: Number(buildCapacity.value) || Number(postReviewDetail.value?.buildCapacity) || 0,
+    deviceCapacity: Number(form.deviceCapacity) || Number(postReviewDetail.value?.deviceCapacity) || 0,
     deviceCode: String(form.deviceCode),
     // K 值固定使用“大于”规则，接口只接收数值本身。
     deviceGroupK: Number(form.kValue),
@@ -842,7 +845,7 @@ async function handleStart() {
     status: isEditMode.value ? Number(postReviewDetail.value?.status ?? 1) : 1,
     ...(isEditMode.value ? { postReviewId: props.recordId } : {}),
   }
-  const whProjectId = project.whProjectId ?? project.rawProject?.whProjectId
+  const whProjectId = project.whProjectId ?? project.rawProject?.whProjectId ?? postReviewDetail.value?.whProjectId
   if (whProjectId != null && whProjectId !== '') dto.whProjectId = String(whProjectId)
 
   submitting.value = true
