@@ -4,7 +4,7 @@
       <header v-show="!isCollapsed" class="panel-header">
         <div class="header-title">
           <el-icon class="back-icon" @click="$emit('close')"><Back /></el-icon>
-          <span>一键生成后评价报告</span>
+          <span>{{ isEditMode ? "编辑后评价报告" : "一键生成后评价报告" }}</span>
         </div>
       </header>
 
@@ -145,10 +145,7 @@
             <div class="form-row k-value-row">
               <label class="upload-label required">机组保证K值</label>
               <div class="paired-fields k-value-control">
-                <el-select v-model="form.kOperator" class="operator-select">
-                  <el-option label="大于（>）" value=">" />
-                  <el-option label="大于等于（≥）" value=">=" />
-                </el-select>
+<span class="operator-fixed">大于（&gt;）</span>
                 <el-input v-model="form.kValue" inputmode="decimal" placeholder="请输入数值">
                   <template #append>%</template>
                 </el-input>
@@ -232,7 +229,7 @@
             />
           </section>
           <div class="generate-action">
-            <el-button type="primary" size="large" :loading="submitting" @click="handleStart">开始生成</el-button>
+            <el-button type="primary" size="large" :loading="submitting || detailLoading" :disabled="detailLoading" @click="handleStart">{{ isEditMode ? '保存修改' : '开始生成' }}</el-button>
           </div>
         </div>
       </el-scrollbar>
@@ -284,7 +281,7 @@ import fengjiIcon from '@/assets/img/mapIcon/fengji.png'
 import { ICON_SIZE_WIND } from '@/components/site-map/iconSize.js'
 import { satelliteStyle } from '../../js/mapConfig'
 import { getPageList } from '@/api/modules/project'
-import { createPostReview } from '@/api/modules/report'
+import { createPostReview, getPostReview, updatePostReview } from '@/api/modules/report'
 import { getwindPowerList } from '@/api/modules/windPower.js'
 import { useOssUpload } from '@/components/ossClient/index'
 import { validatePostEvaluationFile, validateScadaFolder, readExcel, extractMonthKeysFromRows } from './postEvaluationValidator'
@@ -296,9 +293,13 @@ import {
 
 const props = defineProps({
   project: { type: Object, default: null },
+  recordId: { type: [String, Number], default: null },
 })
 const emit = defineEmits(['close', 'submit'])
 const ossUpload = useOssUpload()
+const isEditMode = computed(() => props.recordId !== null && props.recordId !== undefined && props.recordId !== '')
+const detailLoading = ref(false)
+const postReviewDetail = ref(null)
 
 const projectOptions = ref([])
 const loadingProjects = ref(false)
@@ -360,10 +361,11 @@ watch(() => props.project, value => {
   }
 }, { immediate: true, deep: true })
 
-onMounted(() => {
+onMounted(async () => {
   searchProjects('')
   // 进入页面后预加载第一页机型，首次点击下拉框即可看到默认数据
   ensureFanDevicesLoaded()
+  if (isEditMode.value) await loadPostReviewDetail()
 })
 
 async function searchProjects(keyword = '') {
@@ -381,6 +383,83 @@ async function searchProjects(keyword = '') {
     ElMessage.error('项目列表加载失败')
   } finally {
     loadingProjects.value = false
+  }
+}
+
+
+function unwrapPostReviewResponse(response) {
+  let value = response?.data?.code != null ? response.data : response
+  if (value?.code !== undefined && Number(value.code) !== 0 && Number(value.code) !== 200) {
+    throw new Error(value.msg || '获取后评价详情失败')
+  }
+  value = value?.data ?? value
+  if (value?.data && !value.postFileList && !value.postReviewId) value = value.data
+  return value || {}
+}
+
+async function loadPostReviewDetail() {
+  detailLoading.value = true
+  try {
+    const response = await getPostReview(props.recordId)
+    const detail = unwrapPostReviewResponse(response)
+    postReviewDetail.value = detail
+
+    const projectId = detail.aiProjectId ?? props.project?.aiProjectId ?? props.project?.id
+    if (props.project) {
+      selectedProject.value = props.project
+      selectedProjectId.value = String(props.project.id ?? props.project.aiProjectId ?? projectId ?? '')
+    } else if (projectId != null) {
+      selectedProjectId.value = String(projectId)
+    }
+
+    form.deviceCode = detail.deviceCode || ''
+    form.deviceCapacity = Number(detail.deviceCapacity) || 0
+    form.kOperator = '>'
+    form.kValue = detail.deviceGroupK != null ? String(detail.deviceGroupK) : ''
+
+    const fileTypeToKey = {
+      1: 'completionSettlement',
+      2: 'intervalGeneration',
+      3: 'scadaCoordinate',
+      5: 'capitalContribution',
+      6: 'operationData',
+      7: 'costComparison',
+      8: 'dailyPowerMarket',
+      9: 'financialBasicData',
+      10: 'loanInfo',
+      11: 'dailyPowerFinance',
+    }
+    const fileList = Array.isArray(detail.postFileList) ? detail.postFileList : []
+    fileList.forEach(file => {
+      const type = Number(file.fileType)
+      if (type === 4) {
+        folderFiles.value.push({
+          name: file.fileName || '',
+          relativePath: file.fileName || '',
+          obsPath: file.filePath || '',
+          inspectStatus: 'success',
+          inspectMessage: '已保存文件',
+          statusText: '已保存',
+        })
+        return
+      }
+      const key = fileTypeToKey[type]
+      if (!key) return
+      uploads[key] = {
+        name: file.fileName || '',
+        relativePath: file.fileName || '',
+        obsPath: file.filePath || '',
+        statusText: '已保存',
+        validationStatus: 'success',
+        validationMessage: '已保存文件',
+      }
+    })
+    renderProjectOnMap()
+  } catch (error) {
+    console.error('[后评价] 获取详情失败:', error)
+    ElMessage.error(error?.message || '后评价详情加载失败')
+  } finally {
+    detailLoading.value = false
   }
 }
 
@@ -748,22 +827,26 @@ async function handleStart() {
     buildCapacity: Number(buildCapacity.value) || 0,
     deviceCapacity: Number(form.deviceCapacity) || 0,
     deviceCode: String(form.deviceCode),
+    // K 值固定使用“大于”规则，接口只接收数值本身。
     deviceGroupK: Number(form.kValue),
     postFileList,
-    saveOrUpdateFlag: 0,
-    status: 1,
+    saveOrUpdateFlag: isEditMode.value ? 1 : 0,
+    status: isEditMode.value ? Number(postReviewDetail.value?.status ?? 1) : 1,
+    ...(isEditMode.value ? { postReviewId: Number(props.recordId) } : {}),
   }
   const whProjectId = project.whProjectId ?? project.rawProject?.whProjectId
   if (whProjectId != null && whProjectId !== '') dto.whProjectId = String(whProjectId)
 
   submitting.value = true
   try {
-    const response = await createPostReview(dto)
+    const response = isEditMode.value
+      ? await updatePostReview(dto)
+      : await createPostReview(dto)
     const payload = response?.data?.code != null ? response.data : response
-    if (payload?.code != null && Number(payload.code) !== 200) {
-      throw new Error(payload.msg || '后评价报告创建失败')
+    if (payload?.code != null && Number(payload.code) !== 0 && Number(payload.code) !== 200) {
+      throw new Error(payload.msg || (isEditMode.value ? '后评价数据更新失败' : '后评价报告创建失败'))
     }
-    emit('submit', { response: payload, request: dto, project })
+    emit('submit', { response: payload, request: dto, project, mode: isEditMode.value ? 'update' : 'create' })
   } catch (error) {
     console.error('[后评价] 创建报告失败:', error)
     ElMessage.error(error?.message || '后评价报告创建失败')
@@ -880,6 +963,7 @@ function toggleCollapse() {
 .k-value-row { grid-template-columns: minmax(150px, 190px) minmax(0, 360px); }
 .k-value-control { min-width: 0; }
 .operator-select { min-width: 0; }
+.operator-fixed { display: inline-flex; align-items: center; justify-content: center; min-width: 108px; height: 32px; padding: 0 10px; border: 1px solid #dcdfe6; border-radius: 4px; color: #606266; background: #f5f7fa; font-size: 13px; }
 .field-tip { grid-column: 2 / 4; margin: -6px 0 0; color: #a0a3a8; font-size: 12px; }
 .generate-action { display: flex; justify-content: center; padding: 26px 0 12px; }
 .generate-action :deep(.el-button) { min-width: 190px; height: 46px; font-size: 15px; font-weight: 600; }
