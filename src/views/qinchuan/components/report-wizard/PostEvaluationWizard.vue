@@ -414,6 +414,14 @@ async function loadPostReviewDetail() {
 
     form.deviceCode = detail.deviceCode || ''
     form.deviceCapacity = Number(detail.deviceCapacity) || 0
+    if (form.deviceCode && !fanDeviceList.value.some(item => String(item.deviceCode) === String(form.deviceCode))) {
+      fanDeviceList.value.unshift({
+        deviceCode: form.deviceCode,
+        deviceModel: detail.deviceModel || form.deviceCode,
+        ratedPower: Number(detail.deviceCapacity) || 0,
+        deviceCapacity: Number(detail.deviceCapacity) || 0,
+      })
+    }
     form.kOperator = '>'
     form.kValue = detail.deviceGroupK != null ? String(detail.deviceGroupK) : ''
 
@@ -832,7 +840,7 @@ async function handleStart() {
     postFileList,
     saveOrUpdateFlag: isEditMode.value ? 1 : 0,
     status: isEditMode.value ? Number(postReviewDetail.value?.status ?? 1) : 1,
-    ...(isEditMode.value ? { postReviewId: Number(props.recordId) } : {}),
+    ...(isEditMode.value ? { postReviewId: props.recordId } : {}),
   }
   const whProjectId = project.whProjectId ?? project.rawProject?.whProjectId
   if (whProjectId != null && whProjectId !== '') dto.whProjectId = String(whProjectId)
