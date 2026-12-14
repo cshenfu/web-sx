@@ -147,6 +147,7 @@
                 @action="onDetailPanelAction"
                 @open-confirm="handleOpenConfirm"
                 @create-report="dispatchCreateReport"
+                @report-row-action="handleReportRowAction"
                 @upload-request="handleUploadRequest"
               />
             </template>
@@ -366,6 +367,7 @@
     <PostEvaluationWizard
       v-if="wizardVisible && wizardReportSubTab === 'POST_EVALUATION'"
       :project="wizardProject || activeProjectDetail"
+      :record-id="wizardPostReviewId"
       @close="handlePostEvaluationClose"
       @submit="handleWizardSubmit"
     />
@@ -741,6 +743,7 @@ const hoveredPos = reactive({ x: 0, y: 0 })
 
 const { clearHoverHideTimer, clearHoverState, scheduleHoverHide, onHoverCardEnter, onHoverCardLeave } = useProjectHover(hoveredProject)
 
+const wizardPostReviewId = ref(null)
 const reportPanels = useReportPanelController(PACKAGE_TYPE)
 const {
   showGeneratePanel, generatePanelProject, generatePanelActionKey, generatePanelSubCode,
@@ -3062,6 +3065,7 @@ function handleReportConfirm(payload) {
   }
 
   if (option?.key === 'postEval') {
+    wizardPostReviewId.value = null
     reportPanels.openWizard('POST_EVALUATION', project, {
       title: '一键生成后评价报告',
       maxStep: 1,
@@ -3079,7 +3083,17 @@ function handleReportConfirm(payload) {
   }
 }
 function handlePostEvaluationClose() {
+  wizardPostReviewId.value = null
   reportPanels.closeWizard()
+}
+
+function handleReportRowAction(payload) {
+  if (payload?.type !== 'edit-post-review' || !payload.row?.id) return
+  wizardPostReviewId.value = payload.row.id
+  reportPanels.openWizard('POST_EVALUATION', activeProjectDetail.value, {
+    title: '编辑后评价报告',
+    maxStep: 1,
+  })
 }
 
 function handleWizardSaveDraft(payload) {
@@ -3122,12 +3136,12 @@ console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data
 
   if (subTab === 'POST_EVALUATION') {
     const response = payload?.response
-    if (response?.code !== undefined && Number(response.code) !== 200) {
-      ElMessage.error(response.msg || '后评价报告创建失败')
+    if (response?.code !== undefined && Number(response.code) !== 0 && Number(response.code) !== 200) {
+      ElMessage.error(response.msg || (payload?.mode === 'update' ? '后评价数据更新失败' : '后评价报告创建失败'))
       return
     }
-    ElMessage.success('后评价报告任务创建成功')
-    reportPanels.closeWizard()
+    ElMessage.success(payload?.mode === 'update' ? '后评价数据更新成功' : '后评价报告任务创建成功')
+    handlePostEvaluationClose()
     detailRefreshKey.value++
     return
   }
