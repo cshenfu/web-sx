@@ -209,7 +209,7 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { pageReport, terminateCalculation, deleteReport } from '@/api/modules/aiProject'
-import { deletePostReview, startPostReviewCalculation } from '@/api/modules/report'
+import { deletePostReview, startPostReviewCalculation, getCompetitiveReportFiles } from '@/api/modules/report'
 import { getTempUrlSX } from '@/api/modules/upload'
 import { renderAsync } from 'docx-preview'
 import { createMsDocViewer } from '@file-viewer/doc'
@@ -563,6 +563,27 @@ async function handleDownload(row) {
 
   downloadingId.value = row.id
   try {
+    // 暂时只联调竞配附件接口：打印完整响应，不影响现有报告下载，也不处理附件数据。
+    if (activeSubTab.value === 'COMPETITIVE_ALLOCATION') {
+      const aiProjectId = props.project?.id
+      if (aiProjectId !== undefined && aiProjectId !== null && aiProjectId !== '') {
+        try {
+          const attachmentResponse = await getCompetitiveReportFiles(aiProjectId)
+          console.log('[竞配申请报告] /api/competAllocat/report/get 接口返回：', {
+            aiProjectId,
+            response: attachmentResponse,
+          })
+        } catch (apiError) {
+          console.error('[竞配申请报告] 附件列表接口调用失败：', {
+            aiProjectId,
+            error: apiError,
+          })
+        }
+      } else {
+        console.warn('[竞配申请报告] 缺少 aiProjectId，跳过附件列表接口调用', props.project)
+      }
+    }
+
     const url = await resolvePreviewUrl(row)
     if (!url) throw new Error('未获取到文件下载地址')
     const response = await fetch(url)
