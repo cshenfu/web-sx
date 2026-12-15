@@ -1126,7 +1126,48 @@ async function submitReport({ fileUrl, fileName, resData }) {
 }
 
 async function syncToMeetingTab(fileUrl, fileName, fileSuffix) {
-  // 保持你原有的逻辑
+  // 只有从阶段面板上会材料 Tab 发起的报告，才同步归档到项目阶段文件。
+  const meetingStageMap = {
+    PROJECT_INITIATION_MEETING_MATERIALS: 'PROJECT_INITIATION',
+    FEASIBILITY_REVIEW_MATERIALS: 'FEASIBILITY_REVIEW',
+    INVESTMENT_DECISION_MEETING_MATERIALS: 'INVESTMENT_DECISION',
+  }
+  const stageCode = meetingStageMap[props.firstBusinessTitle]
+  if (!stageCode) return
+
+  if (!aiProjectId.value) {
+    throw new Error('缺少 AI 项目 ID，无法归档阶段报告')
+  }
+
+  const secondaryBusinessTitle = props.secondaryBusinessTitle || props.subCode || ''
+  if (!secondaryBusinessTitle) {
+    throw new Error('缺少上会材料二级分类，无法归档阶段报告')
+  }
+
+  const projectStage = await fileApi.getProjectStageCode(stageCode)
+  if (!projectStage) {
+    throw new Error('无法识别当前报告所属项目阶段，阶段文件归档失败')
+  }
+
+  const saveRes = await fileApi.addFileType({
+    aiProjectId: aiProjectId.value,
+    projectStage,
+    firstBusinessTitle: props.firstBusinessTitle,
+    secondaryBusinessTitle,
+    fileTypeTag: props.fileTypeTag || title.value,
+    isRequiredUpload: false,
+    recognitionContent: {},
+    fileUrlList: [{
+      fileName,
+      filePath: fileUrl,
+      fileSuffix: fileSuffix || fileName.split('.').pop()?.toLowerCase() || '',
+      recognitionContent: {},
+    }],
+  })
+
+  if (saveRes?.code !== undefined && Number(saveRes.code) !== 200) {
+    throw new Error(saveRes?.msg || '报告已生成，但阶段文件归档失败')
+  }
 }
 
 // ================= 核心生成逻辑 =================
