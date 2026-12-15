@@ -2437,8 +2437,8 @@ function closeWizard() {
 }
 
 function handleReportRowAction(payload) {
-  if (payload?.type !== 'edit-post-review' || !payload.row?.id) return
-  wizardPostReviewId.value = payload.row.id
+  if (payload?.type !== 'edit-post-review' || !payload.row?.postReviewId) return
+  wizardPostReviewId.value = payload.row.postReviewId
   wizardReturnToSiteMapPanel.value = showSiteMapDetailPanel.value && !showDetailPanel.value
   reportPanels.openWizard('POST_EVALUATION', selectedProject.value, {
     title: '编辑后评价报告',
