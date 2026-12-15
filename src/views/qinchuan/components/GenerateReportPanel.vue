@@ -1157,7 +1157,7 @@ function getNatResDeptPaths(value) {
 
 function formatNatResDept(value) {
   return getNatResDeptPaths(value)
-    .map((path, index) => \`\${index + 1}. \${path.replace(/\\/g, '/').split('/').pop()}\`)
+    .map((path, index) => String(index + 1) + '. ' + path.replace(/\\/g, '/').split('/').pop())
     .join('\n')
 }
 
