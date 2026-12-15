@@ -73,7 +73,6 @@
             <div class="form-row">
               <span class="form-label">可研报告</span>
               <div class="form-control report-ref-row">
-                <span class="reference-tag">可研报告</span>
                 <el-select 
                   v-model="compForm.reportId" 
                   filterable remote 
@@ -840,7 +839,14 @@ async function fetchScoreTable() {
       const rawTable = data['${selfScoreTable}'] || data.selfScoreTable
       
       if (rawTable && Array.isArray(rawTable)) {
-        scoreTableData.value = rawTable
+        // 左侧评分表与 Word 使用相同的业绩描述清洗规则，避免展示原始 JSON/标记内容。
+        scoreTableData.value = rawTable.map((row, index) => {
+          const displayRow = Array.isArray(row) ? [...row] : [row]
+          if (index > 0 && displayRow.length > 3) {
+            displayRow[3] = cleanPerformanceDescription(displayRow[3])
+          }
+          return displayRow
+        })
         
         // 3. 自动计算总分（跳过第 0 行表头，从第 1 行开始累加第 4 列得分）
         let sum = 0
