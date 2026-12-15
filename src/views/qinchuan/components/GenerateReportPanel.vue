@@ -1058,8 +1058,10 @@ async function renderTemplateToBlob(data) {
 
   const renderData = JSON.parse(JSON.stringify(data || {}))
   renderData.performanceDesc = cleanPerformanceDescription(renderData.performanceDesc)
-  // 自然资源部门意见附件只在 Word 中显示文件名，并按 1、2、3 编号，不暴露 OSS 目录。
-  renderData.natResDept = formatNatResDept(renderData.natResDept)
+  // 支持性文件和承诺中的附件字段统一只显示文件名，并按 1、2、3 编号，不暴露 OSS 目录。
+  ;['localGov', 'natResDept', 'forestryDept', 'envDept', 'otherDept'].forEach(key => {
+    renderData[key] = formatSupportFiles(renderData[key])
+  })
 
   // 只有竞配申请文件使用动态 Word 表格；其他报告保留表格占位符原文。
   if (isCompetitive.value) {
@@ -1155,7 +1157,7 @@ function getNatResDeptPaths(value) {
     .filter(Boolean)
 }
 
-function formatNatResDept(value) {
+function formatSupportFiles(value) {
   return getNatResDeptPaths(value)
     .map((path, index) => String(index + 1) + '. ' + path.replace(/\\/g, '/').split('/').pop())
     .join('\n')
