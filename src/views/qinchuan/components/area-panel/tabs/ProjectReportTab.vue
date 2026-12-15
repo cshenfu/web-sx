@@ -213,6 +213,7 @@ import { deletePostReview, startPostReviewCalculation, getCompetitiveReportFiles
 import { getTempUrlSX } from '@/api/modules/upload'
 import { renderAsync } from 'docx-preview'
 import { createMsDocViewer } from '@file-viewer/doc'
+import JSZip from 'jszip'
 import { useRouter, useRoute } from 'vue-router'
 
 const emit = defineEmits(['row-action', 'open-confirm', 'create', 'upload-request'])
@@ -553,7 +554,93 @@ async function openPdfPreview(url, title) {
   }
 }
 
-/** 下载报告文件：沿用现有 OSS 临时地址获取逻辑。 */
+/** 从 OSS 路径中提取文件名，并清理 ZIP 不允许的字符。 */
+function getAttachmentFileName(path, fallback = '附件') {
+  const name = String(path || '').replace(/\\\\/g, '/').split('/').pop() || fallback
+  return name.replace(/[\\\\/:*?"<>|]/g, '_')
+}
+
+/** 下载竞配报告及接口返回的全部支持性附件，按字段分类并对重复 OSS 路径去重。 */
+async function downloadCompetitiveReportZip(row) {
+  const aiProjectId = props.project?.id
+  if (aiProjectId === undefined || aiProjectId === null || aiProjectId === '') {
+    throw new Error('缺少 aiProjectId，无法获取竞配支持性文件')
+  }
+
+  const attachmentResponse = await getCompetitiveReportFiles(aiProjectId)
+  const responseBody = attachmentResponse?.data?.code != null
+    ? attachmentResponse.data
+    : attachmentResponse
+  if (responseBody?.code !== undefined && Number(responseBody.code) !== 0 && Number(responseBody.code) !== 200) {
+    throw new Error(responseBody.msg || '获取竞配支持性文件失败')
+  }
+  const attachmentData = responseBody?.data
+  if (!attachmentData || typeof attachmentData !== 'object' || Array.isArray(attachmentData)) {
+    throw new Error('竞配支持性文件接口返回的数据格式不正确')
+  }
+
+  const zip = new JSZip()
+  const reportUrl = await resolvePreviewUrl(row)
+  if (!reportUrl) throw new Error('未获取到竞配报告下载地址')
+  const reportResponse = await fetch(reportUrl)
+  if (!reportResponse.ok) throw new Error('竞配报告下载失败')
+  const reportBlob = await reportResponse.blob()
+  const reportName = getAttachmentFileName(
+    row.fileName || row.fileUrl,
+    `竞配申请报告_${row.id || ''}.docx`
+  )
+  zip.file(reportName, new Uint8Array(await reportBlob.arrayBuffer()))
+
+  const supportFileFields = [
+    { key: '${localGov}', label: '地方政府意见' },
+    { key: '${natResDept}', label: '自然资源部门意见' },
+    { key: '${forestryDept}', label: '林业部门意见' },
+    { key: '${envDept}', label: '生态环境部门意见' },
+    { key: '${otherDept}', label: '其他支持性文件和承诺' },
+  ]
+  const seenPaths = new Set()
+  let attachmentIndex = 0
+
+  for (const field of supportFileFields) {
+    const values = Array.isArray(attachmentData[field.key])
+      ? attachmentData[field.key]
+      : attachmentData[field.key] ? [attachmentData[field.key]] : []
+
+    for (const value of values) {
+      const path = String(value || '').trim()
+      if (!path) continue
+      const normalizedPath = path.replace(/\\\\/g, '/')
+      if (seenPaths.has(normalizedPath)) continue
+      seenPaths.add(normalizedPath)
+
+      attachmentIndex += 1
+      const fileName = getAttachmentFileName(normalizedPath, `附件${attachmentIndex}`)
+      const tempUrlResponse = await getTempUrlSX(path)
+      const tempUrl = pickTempUrl(tempUrlResponse)
+      if (!tempUrl) throw new Error(`获取附件下载地址失败：${fileName}`)
+
+      const fileResponse = await fetch(tempUrl)
+      if (!fileResponse.ok) throw new Error(`下载支持性附件失败：${fileName}`)
+      const fileBlob = await fileResponse.blob()
+      const numberedName = `${String(attachmentIndex).padStart(2, '0')}_${fileName}`
+      zip.file(`${field.label}/${numberedName}`, new Uint8Array(await fileBlob.arrayBuffer()))
+    }
+  }
+
+  const zipBlob = await zip.generateAsync({ type: 'blob' })
+  const objectUrl = URL.createObjectURL(zipBlob)
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = `${getAttachmentFileName(row.fileName || '竞配申请报告', '竞配申请报告')}_文件汇总_${new Date().toISOString().slice(0, 10)}.zip`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+
+  ElMessage.success(`已打包报告及 ${attachmentIndex} 个去重后的支持性文件附件`)
+}
+
+/** 下载报告文件：竞配报告打包下载，其余报告保持原有单文件下载。 */
 async function handleDownload(row) {
   if (!row?.fileUrl) {
     ElMessage.warning('该记录暂无可下载文件')
@@ -563,25 +650,9 @@ async function handleDownload(row) {
 
   downloadingId.value = row.id
   try {
-    // 暂时只联调竞配附件接口：打印完整响应，不影响现有报告下载，也不处理附件数据。
     if (activeSubTab.value === 'COMPETITIVE_ALLOCATION') {
-      const aiProjectId = props.project?.id
-      if (aiProjectId !== undefined && aiProjectId !== null && aiProjectId !== '') {
-        try {
-          const attachmentResponse = await getCompetitiveReportFiles(aiProjectId)
-          console.log('[竞配申请报告] /api/competAllocat/report/get 接口返回：', {
-            aiProjectId,
-            response: attachmentResponse,
-          })
-        } catch (apiError) {
-          console.error('[竞配申请报告] 附件列表接口调用失败：', {
-            aiProjectId,
-            error: apiError,
-          })
-        }
-      } else {
-        console.warn('[竞配申请报告] 缺少 aiProjectId，跳过附件列表接口调用', props.project)
-      }
+      await downloadCompetitiveReportZip(row)
+      return
     }
 
     const url = await resolvePreviewUrl(row)
