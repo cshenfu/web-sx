@@ -83,7 +83,7 @@
                 <button
                   v-if="activeSubTab === 'POST_EVALUATION' && canStartPostReview(row)"
                   class="action-btn warning"
-                  :disabled="startingId === row.id"
+                  :disabled="startingId === row.postReviewId"
                   @click="handleStartPostReview(row)"
                 >{{ startingId === row.id ? '启动中' : '开始计算' }}</button>
                 <button
@@ -599,12 +599,24 @@ async function handleDelete(row) {
       { type: 'warning', confirmButtonText: '确定删除', cancelButtonText: '取消' }
     )
     deletingId.value = row.id
-    const response = activeSubTab.value === 'POST_EVALUATION'
-      ? await deletePostReview(row.id)
-      : await deleteReport(row.id)
+    if (activeSubTab.value === 'POST_EVALUATION') {
+      if (row.postReviewId === undefined || row.postReviewId === null || row.postReviewId === '') {
+        throw new Error('未获取到后评价业务记录 ID，无法删除')
+      }
+      // 先删除后评价业务记录，再删除项目报告通用记录。
+      const postReviewResponse = await deletePostReview(row.postReviewId)
+      const postReviewResult = postReviewResponse?.data?.code != null ? postReviewResponse.data : postReviewResponse
+      if (postReviewResult?.code !== undefined
+        && Number(postReviewResult.code) !== 0
+        && Number(postReviewResult.code) !== 200) {
+        throw new Error(postReviewResult.msg || '删除后评价业务记录失败')
+      }
+    }
+
+    const response = await deleteReport(row.id)
     const result = response?.data?.code != null ? response.data : response
     if (result?.code !== undefined && Number(result.code) !== 0 && Number(result.code) !== 200) {
-      throw new Error(result.msg || '删除失败')
+      throw new Error(result.msg || '删除项目报告记录失败')
     }
     ElMessage.success('删除成功')
     await fetchAllTabCounts()
@@ -620,8 +632,8 @@ async function handleDelete(row) {
 }
 
 function handleEditPostReview(row) {
-  if (!row?.id) {
-    ElMessage.warning('未获取到后评价记录 ID，无法编辑')
+  if (!row?.postReviewId) {
+    ElMessage.warning('未获取到后评价业务记录 ID，无法编辑')
     return
   }
   emit('row-action', { type: 'edit-post-review', row })
@@ -634,15 +646,15 @@ function canStartPostReview(row) {
 }
 
 async function handleStartPostReview(row) {
-  if (!row?.id || startingId.value === row.id) return
+  if (!row?.postReviewId || startingId.value === row.postReviewId) return
   try {
     await ElMessageBox.confirm('确定开始计算这条后评价报告吗？', '开始计算', {
       type: 'warning',
       confirmButtonText: '开始计算',
       cancelButtonText: '取消',
     })
-    startingId.value = row.id
-    const response = await startPostReviewCalculation(row.id)
+    startingId.value = row.postReviewId
+    const response = await startPostReviewCalculation(row.postReviewId)
     const result = response?.data?.code != null ? response.data : response
     if (result?.code !== undefined && Number(result.code) !== 0 && Number(result.code) !== 200) {
       throw new Error(result.msg || '开始计算失败')
