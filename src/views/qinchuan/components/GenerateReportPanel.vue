@@ -930,14 +930,14 @@ function wordCellText(value) {
 // 从 Word 模板的节属性中读取页面正文宽度（单位：twips）。
 // 动态表格统一按正文可用宽度缩放，避免固定列宽超出页面边距。
 function getWordPageContentWidth(documentXml) {
-  const sections = [...documentXml.matchAll(/<w:sectPr\\b[\\s\\S]*?<\\/w:sectPr>/g)]
+  const sections = [...documentXml.matchAll(/<w:sectPr\b[\s\S]*?<\/w:sectPr>/g)]
   const sectionXml = sections.length ? sections[sections.length - 1][0] : documentXml
-  const pageSize = sectionXml.match(/<w:pgSz\\b[^>]*\\bw="(\\d+)"/)
-  const pageMargins = sectionXml.match(/<w:pgMar\\b[^>]*>/)
+  const pageSize = sectionXml.match(/<w:pgSz\b[^>]*\bw="(\d+)"/)
+  const pageMargins = sectionXml.match(/<w:pgMar\b[^>]*>/)
   const pageWidth = pageSize ? Number(pageSize[1]) : 11906
   const marginXml = pageMargins?.[0] || ''
-  const left = Number(marginXml.match(/\\bw:left="(\\d+)"/)?.[1] ?? 1440)
-  const right = Number(marginXml.match(/\\bw:right="(\\d+)"/)?.[1] ?? 1440)
+  const left = Number(marginXml.match(/\bw:left="(\d+)"/)?.[1] ?? 1440)
+  const right = Number(marginXml.match(/\bw:right="(\d+)"/)?.[1] ?? 1440)
   const availableWidth = pageWidth - left - right
   // 预留约 2% 安全空间，避免边框、单元格内边距及 Word 排版取整造成轻微溢出。
   return Math.max(3000, Math.floor(availableWidth * 0.98))
