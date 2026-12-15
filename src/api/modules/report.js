@@ -62,6 +62,11 @@ export async function createJPReport(data) {
     return await publicService4.post('/api/competAllocat/report/calc',data);
 }
 
+// 根据 AI 项目 ID 获取竞配申请报告附件列表
+export async function getCompetitiveReportFiles(aiProjectId) {
+    return await publicService4.get(`/api/competAllocat/report/get/${aiProjectId}`);
+}
+
 
 
 // 创建智能评审报告关联
