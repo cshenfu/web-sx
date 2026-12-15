@@ -1513,7 +1513,7 @@ async function handleDownloadAll() {
     const attachmentPaths = getNatResDeptPaths(natResDeptValue)
     for (let index = 0; index < attachmentPaths.length; index += 1) {
       const path = attachmentPaths[index]
-      const originalName = path.replace(/\\\\/g, '/').split('/').pop() || `自然资源附件${index + 1}`
+      const originalName = path.split('/').pop() || `自然资源附件${index + 1}`
       const blob = await fetchOssFileBlob(path, obsUpload)
       zip.file(`自然资源意见附件/${String(index + 1).padStart(2, '0')}_${getSafeZipFileName(originalName, `附件${index + 1}`)}`, new Uint8Array(await blob.arrayBuffer()))
     }
