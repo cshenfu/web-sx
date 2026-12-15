@@ -1528,7 +1528,7 @@ async function handleDownloadAll() {
       const paths = getNatResDeptPaths(value)
       for (const path of paths) {
         attachmentIndex += 1
-        const originalName = path.replace(/\\\\/g, '/').split('/').pop() || `附件${attachmentIndex}`
+        const originalName = path.replace(/\\/g, '/').split('/').pop() || `附件${attachmentIndex}`
         const blob = await fetchOssFileBlob(path, obsUpload)
         const numberedName = `${String(attachmentIndex).padStart(2, '0')}_${getSafeZipFileName(originalName, `附件${attachmentIndex}`)}`
         zip.file(`${field.label}/${numberedName}`, new Uint8Array(await blob.arrayBuffer()))
