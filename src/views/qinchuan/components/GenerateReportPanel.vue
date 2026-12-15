@@ -1157,12 +1157,12 @@ function getNatResDeptPaths(value) {
 
 function formatNatResDept(value) {
   return getNatResDeptPaths(value)
-    .map((path, index) => `${index + 1}. ${path.replace(/\\\\/g, '/').split('/').pop()}`)
-    .join('\\n')
+    .map((path, index) => \`\${index + 1}. \${path.replace(/\\/g, '/').split('/').pop()}\`)
+    .join('\n')
 }
 
 function getSafeZipFileName(name, fallback = '文件') {
-  const safeName = String(name || fallback).replace(/[\\\\/:*?"<>|]/g, '_').trim()
+  const safeName = String(name || fallback).replace(/[\\/:*?"<>|]/g, '_').trim()
   return safeName || fallback
 }
 
