@@ -160,7 +160,13 @@
                   <template v-if="scoreTableData.length > 1">
                     <tr v-for="(row, index) in scoreTableData.slice(1)" :key="index">
                       <td align="center">{{ row[0] }}</td>
-                      <td align="center">{{ row[1] }}</td>
+                      <td
+                        v-if="shouldShowScoreProjectCell(index)"
+                        :rowspan="getScoreProjectRowSpan(index)"
+                        class="score-project-cell"
+                      >
+                        {{ row[1] }}
+                      </td>
                       <td align="center">{{ row[2] }}</td>
                       <td>
                         <div class="desc-text">{{ row[3] }}</div>
@@ -1230,6 +1236,28 @@ function unwrapGeneratedParams(response, reportTitle) {
   return { ...result, params }
 }
 
+// 评分表“项目”列仅合并相邻且项目名称相同的行。
+function getScoreProjectRowSpan(index) {
+  const rows = scoreTableData.value.slice(1)
+  const projectName = String(rows[index]?.[1] ?? '').trim()
+  if (!projectName) return 1
+
+  let span = 1
+  for (let i = index + 1; i < rows.length; i += 1) {
+    if (String(rows[i]?.[1] ?? '').trim() !== projectName) break
+    span += 1
+  }
+  return span
+}
+
+function shouldShowScoreProjectCell(index) {
+  const rows = scoreTableData.value.slice(1)
+  if (index === 0) return true
+  const currentProject = String(rows[index]?.[1] ?? '').trim()
+  const previousProject = String(rows[index - 1]?.[1] ?? '').trim()
+  return currentProject !== previousProject || !currentProject
+}
+
 async function handleGenerate() {
   if (generating.value) return
   if (!aiProjectId.value) return ElMessage.warning('当前项目缺少 AI 项目 ID，无法生成报告')
@@ -1523,6 +1551,7 @@ function handleClose() {
 .score-table { width: 100%; border-collapse: collapse; font-size: 12px; color: #333; table-layout: fixed; }
 .score-table th, .score-table td { border: 1px solid #e2e8f0; padding: 6px 8px; vertical-align: top; word-break: break-all; }
 .score-table th { background-color: #f8fafc; color: #475569; font-weight: 500; text-align: center; }
+.score-table td.score-project-cell { text-align: center; vertical-align: middle; }
 .desc-text { line-height: 1.6; color: #4b5563; }
 .total-row td { background-color: #f9f9f9; font-weight: bold; }
 .empty-tip { color: #909399; padding: 20px 0 !important; }
