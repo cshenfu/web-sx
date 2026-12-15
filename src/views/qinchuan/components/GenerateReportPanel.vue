@@ -519,6 +519,7 @@ const generating = ref(false)
 const generated = ref(false)
 const wordContainer = ref(null)
 const generatedFilePath = ref('')
+const generatedFileName = ref('')
 const compFileInputRef = ref(null)
 const auditTopicFileInputRef = ref(null)
 const auditTopicUploadService = useOssUpload()
@@ -531,6 +532,7 @@ watch(() => props.visible, (val) => {
     generated.value = false
     generating.value = false
     generatedFilePath.value = ''
+    generatedFileName.value = ''
     auditTopicFileName.value = ''
     auditTopicStatusText.value = '正在上传文件...'
     auditTopicProgress.value = 0
@@ -1056,6 +1058,8 @@ async function renderTemplateToBlob(data) {
 
   const renderData = JSON.parse(JSON.stringify(data || {}))
   renderData.performanceDesc = cleanPerformanceDescription(renderData.performanceDesc)
+  // 自然资源部门意见附件只在 Word 中显示文件名，并按 1、2、3 编号，不暴露 OSS 目录。
+  renderData.natResDept = formatNatResDept(renderData.natResDept)
 
   // 只有竞配申请文件使用动态 Word 表格；其他报告保留表格占位符原文。
   if (isCompetitive.value) {
@@ -1127,6 +1131,59 @@ function mergeFillData(params, aiDetail) {
     hub_height: normalized.hub_height || p.hubHeight || '',
     wheel_diameter: normalized.wheel_diameter || p.rotorDiameter || '',
   }
+}
+
+function getNatResDeptPaths(value) {
+  let files = value
+  if (typeof files === 'string') {
+    const trimmed = files.trim()
+    if (!trimmed) return []
+    try {
+      const parsed = JSON.parse(trimmed)
+      files = Array.isArray(parsed) ? parsed : [trimmed]
+    } catch {
+      files = [trimmed]
+    }
+  }
+  if (!Array.isArray(files)) files = files ? [files] : []
+  return files
+    .map(item => {
+      if (typeof item === 'string') return item.trim()
+      if (item && typeof item === 'object') return String(item.filePath || item.fileUrl || item.url || '').trim()
+      return ''
+    })
+    .filter(Boolean)
+}
+
+function formatNatResDept(value) {
+  return getNatResDeptPaths(value)
+    .map((path, index) => String(index + 1) + '. ' + path.replace(/\\/g, '/').split('/').pop())
+    .join('\n')
+}
+
+function getSafeZipFileName(name, fallback = '文件') {
+  const safeName = String(name || fallback).replace(/[\\/:*?"<>|]/g, '_').trim()
+  return safeName || fallback
+}
+
+async function fetchOssFileBlob(path, obsUpload) {
+  const url = await obsUpload.getFileUrl(path)
+  if (!url) throw new Error(`获取文件下载地址失败：${path.split('/').pop()}`)
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`下载文件失败：${path.split('/').pop()}`)
+  return await response.blob()
+}
+
+function triggerZipDownload(zip, fileName) {
+  const zipBlob = zip.generate({ type: 'blob', mimeType: 'application/zip' })
+  const objectUrl = URL.createObjectURL(zipBlob)
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500)
 }
 
 async function uploadGeneratedFile(blob, fileName) {
@@ -1379,6 +1436,7 @@ async function handleGenerate() {
     const fileName = `${title.value}_${props.subCode || 'R'}_${Date.now()}.docx`
     const fileUrl = await uploadGeneratedFile(blob, fileName)
     generatedFilePath.value = fileUrl
+    generatedFileName.value = fileName
 
     // ========== ⑤ createReport 落库 ==========
     const createRes = await submitReport({ fileUrl, fileName, resData })
@@ -1437,9 +1495,35 @@ async function handleDownloadAll() {
   if (!generatedFilePath.value) return ElMessage.warning('暂无可下载的文件')
   try {
     const obsUpload = useOssUpload()
-    const url = await obsUpload.getFileUrl(generatedFilePath.value)
-    if (url) window.open(url, '_blank')
-  } catch (error) { ElMessage.error('下载文件失败') }
+    if (!isCompetitive.value) {
+      const url = await obsUpload.getFileUrl(generatedFilePath.value)
+      if (!url) throw new Error('获取文件下载地址失败')
+      window.open(url, '_blank')
+      return
+    }
+
+    const zip = new PizZip()
+
+    // 当前生成的 Word 报告必须与附件放在同一个 ZIP 中。
+    const wordBlob = await fetchOssFileBlob(generatedFilePath.value, obsUpload)
+    zip.file(getSafeZipFileName(generatedFileName.value, '竞配申请报告.docx'), new Uint8Array(await wordBlob.arrayBuffer()))
+
+    // 竞配评分接口返回的 natResDept 保存的是 OSS 路径数组。
+    const natResDeptValue = compResParams.value?.['${natResDept}'] ?? compResParams.value?.natResDept
+    const attachmentPaths = getNatResDeptPaths(natResDeptValue)
+    for (let index = 0; index < attachmentPaths.length; index += 1) {
+      const path = attachmentPaths[index]
+      const originalName = path.split('/').pop() || `自然资源附件${index + 1}`
+      const blob = await fetchOssFileBlob(path, obsUpload)
+      zip.file(`自然资源意见附件/${String(index + 1).padStart(2, '0')}_${getSafeZipFileName(originalName, `附件${index + 1}`)}`, new Uint8Array(await blob.arrayBuffer()))
+    }
+
+    triggerZipDownload(zip, `${getSafeZipFileName(title.value, '竞配申请报告')}_文件汇总_${new Date().toISOString().slice(0, 10)}.zip`)
+    ElMessage.success(`已打包报告及 ${attachmentPaths.length} 个自然资源附件`)
+  } catch (error) {
+    console.error('[GenerateReportPanel] 竞配报告 ZIP 下载失败:', error)
+    ElMessage.error(error?.message || '打包下载失败')
+  }
 }
 function handleClose() {
   if (generating.value) return ElMessage.warning('正在生成中，请稍候')
