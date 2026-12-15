@@ -445,6 +445,7 @@ import ProjectWorkflowDialogs from './ProjectWorkflowDialogs.vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { startPostReviewCalculation } from '@/api/modules/report'
 import { ArrowLeft, ArrowRight, CircleCheck, Fold, InfoFilled, List, Location, LocationFilled, MapLocation, Plus, Search, Setting } from '@element-plus/icons-vue'
 import MapGL from '@/components/MapGL.vue'
 import SearchBar from '@/components/common/SearchBar.vue'
@@ -2460,7 +2461,32 @@ async function handleWizardSubmit(payload) {
       ElMessage.error(response.msg || (payload?.mode === 'update' ? '后评价数据更新失败' : '后评价报告创建失败'))
       return
     }
-    ElMessage.success(payload?.mode === 'update' ? '后评价数据更新成功' : '后评价报告任务创建成功')
+    let calculationStarted = false
+    if (payload?.mode === 'create') {
+      const postReviewId = response?.data
+      if (postReviewId === undefined || postReviewId === null || postReviewId === '') {
+        ElMessage.error('后评价报告已创建，但接口未返回记录 ID，无法自动开始计算')
+      } else {
+        try {
+          const calculationResponse = await startPostReviewCalculation(postReviewId)
+          const calculationResult = calculationResponse?.data?.code != null
+            ? calculationResponse.data
+            : calculationResponse
+          if (calculationResult?.code !== undefined
+            && Number(calculationResult.code) !== 0
+            && Number(calculationResult.code) !== 200) {
+            throw new Error(calculationResult.msg || '开始计算失败')
+          }
+          calculationStarted = true
+        } catch (error) {
+          console.error('[后评价] 自动开始计算失败:', error)
+          ElMessage.error(`后评价报告已创建，但开始计算失败：${error?.message || '请稍后重试'}`)
+        }
+      }
+    } else {
+      ElMessage.success('后评价数据更新成功')
+    }
+    if (calculationStarted) ElMessage.success('后评价报告创建成功，已开始计算')
     closeWizard()
     detailRefreshKey.value++
     return
