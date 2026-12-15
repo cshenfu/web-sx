@@ -927,6 +927,32 @@ function wordCellText(value) {
   }).join('') || '<w:r><w:t></w:t></w:r>'
 }
 
+// 从 Word 模板的节属性中读取页面正文宽度（单位：twips）。
+// 动态表格统一按正文可用宽度缩放，避免固定列宽超出页面边距。
+function getWordPageContentWidth(documentXml) {
+  const sections = [...documentXml.matchAll(/<w:sectPr\\b[\\s\\S]*?<\\/w:sectPr>/g)]
+  const sectionXml = sections.length ? sections[sections.length - 1][0] : documentXml
+  const pageSize = sectionXml.match(/<w:pgSz\\b[^>]*\\bw="(\\d+)"/)
+  const pageMargins = sectionXml.match(/<w:pgMar\\b[^>]*>/)
+  const pageWidth = pageSize ? Number(pageSize[1]) : 11906
+  const marginXml = pageMargins?.[0] || ''
+  const left = Number(marginXml.match(/\\bw:left="(\\d+)"/)?.[1] ?? 1440)
+  const right = Number(marginXml.match(/\\bw:right="(\\d+)"/)?.[1] ?? 1440)
+  const availableWidth = pageWidth - left - right
+  // 预留约 2% 安全空间，避免边框、单元格内边距及 Word 排版取整造成轻微溢出。
+  return Math.max(3000, Math.floor(availableWidth * 0.98))
+}
+
+function fitWordTableWidths(widths, availableWidth) {
+  const sourceWidths = widths.map(width => Math.max(1, Number(width) || 1))
+  const sourceTotal = sourceWidths.reduce((sum, width) => sum + width, 0)
+  const targetTotal = Math.min(sourceTotal, availableWidth)
+  const scaled = sourceWidths.map(width => Math.max(1, Math.floor(width * targetTotal / sourceTotal)))
+  // 将取整产生的差额补到最后一列，确保 tblW 与 tblGrid 总宽完全一致。
+  scaled[scaled.length - 1] += targetTotal - scaled.reduce((sum, width) => sum + width, 0)
+  return scaled
+}
+
 function buildWordTableXml(sourceRows, options = {}) {
   const columnCount = options.columnCount
   const rows = (sourceRows && sourceRows.length ? sourceRows : options.fallbackRows || []).map(row => {
@@ -1048,8 +1074,13 @@ async function renderTemplateToBlob(data) {
 
     let documentXml = doc.getZip().file('word/document.xml')?.asText()
     if (!documentXml) throw new Error('Word 模板缺少 document.xml')
+    const availableTableWidth = getWordPageContentWidth(documentXml)
     tables.forEach(table => {
-      documentXml = injectWordTable(documentXml, table.marker, buildWordTableXml(table.rows, table.options))
+      const tableOptions = {
+        ...table.options,
+        widths: fitWordTableWidths(table.options.widths, availableTableWidth),
+      }
+      documentXml = injectWordTable(documentXml, table.marker, buildWordTableXml(table.rows, tableOptions))
     })
     doc.getZip().file('word/document.xml', documentXml)
   } else {
