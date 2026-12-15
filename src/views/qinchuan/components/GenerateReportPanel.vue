@@ -1495,6 +1495,13 @@ async function handleDownloadAll() {
   if (!generatedFilePath.value) return ElMessage.warning('暂无可下载的文件')
   try {
     const obsUpload = useOssUpload()
+    if (!isCompetitive.value) {
+      const url = await obsUpload.getFileUrl(generatedFilePath.value)
+      if (!url) throw new Error('获取文件下载地址失败')
+      window.open(url, '_blank')
+      return
+    }
+
     const zip = new PizZip()
 
     // 当前生成的 Word 报告必须与附件放在同一个 ZIP 中。
