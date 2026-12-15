@@ -586,9 +586,9 @@ function checkAndFetchScore() {
 
 // 企业列表接口暂时无可用数据，先使用历史竞配流程中的模拟企业数据。
 const MOCK_COMPANY_OPTIONS = [
-  { id: 2001, name: '陕西华电永寿新能源有限公司' },
-  { id: 2002, name: '华电陕西能源有限公司' },
-  { id: 2003, name: '陕西华电新能源发电有限公司' },
+  { id: 1, name: '陕西华电永寿新能源有限公司' },
+  { id: 2, name: '华电陕西能源有限公司' },
+  { id: 3, name: '陕西华电新能源发电有限公司' },
 ]
 
 async function fetchCompanyOptions() {
