@@ -556,8 +556,8 @@ async function openPdfPreview(url, title) {
 
 /** 从 OSS 路径中提取文件名，并清理 ZIP 不允许的字符。 */
 function getAttachmentFileName(path, fallback = '附件') {
-  const name = String(path || '').replace(/\\\\/g, '/').split('/').pop() || fallback
-  return name.replace(/[\\\\/:*?"<>|]/g, '_')
+  const name = String(path || '').replace(/\\/g, '/').split('/').pop() || fallback
+  return name.replace(/[\\/:*?"<>|]/g, '_')
 }
 
 /** 下载竞配报告及接口返回的全部支持性附件，按字段分类并对重复 OSS 路径去重。 */
@@ -609,7 +609,7 @@ async function downloadCompetitiveReportZip(row) {
     for (const value of values) {
       const path = String(value || '').trim()
       if (!path) continue
-      const normalizedPath = path.replace(/\\\\/g, '/')
+      const normalizedPath = path.replace(/\\/g, '/')
       if (seenPaths.has(normalizedPath)) continue
       seenPaths.add(normalizedPath)
 
