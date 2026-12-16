@@ -98,7 +98,6 @@ async function openPreview() {
         useBase64URL: true,
         breakPages: true,
       })
-      docxReady.value = true
     } else if (ext === 'doc') {
       window.open(`https://view.officeapps.live.com/op/view.aspx?src=${encodeURIComponent(url)}`, '_blank', 'noopener')
       close()
