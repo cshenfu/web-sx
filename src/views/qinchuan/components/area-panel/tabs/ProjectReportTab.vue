@@ -686,7 +686,23 @@ async function handleDownload(row) {
     const objectUrl = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = objectUrl
-    link.download = row.fileName || `项目报告_${row.id || ''}.${getFileExt(row) || 'docx'}`
+
+    // 列表接口的 fileName 偶尔只有文件名主体、不带扩展名。
+    // 下载文件名必须单独补齐扩展名，不能因为 row.fileName 有值就跳过兜底。
+    const mimeExtMap = {
+      'application/pdf': 'pdf',
+      'application/msword': 'doc',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+      'application/vnd.ms-excel': 'xls',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+    }
+    const fileExt = getFileExt(row)
+      || mimeExtMap[String(blob.type || '').split(';')[0].trim().toLowerCase()]
+      || 'docx'
+    const rawFileName = String(row.fileName || `项目报告_${row.id || ''}`).trim()
+    const hasExtension = /\\.[a-z0-9]{2,8}$/i.test(rawFileName)
+    link.download = hasExtension ? rawFileName : `${rawFileName}.${fileExt}`
+
     document.body.appendChild(link)
     link.click()
     link.remove()
