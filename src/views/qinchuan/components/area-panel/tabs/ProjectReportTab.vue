@@ -697,7 +697,7 @@ async function handleDownload(row) {
       || mimeExtMap[String(blob.type || '').split(';')[0].trim().toLowerCase()]
       || 'docx'
     const rawFileName = String(row.fileName || `项目报告_${row.id || ''}`).trim()
-    const hasExtension = /\\.[a-z0-9]{2,8}$/i.test(rawFileName)
+    const hasExtension = /\.[a-z0-9]{2,8}$/i.test(rawFileName)
     const fileName = hasExtension ? rawFileName : `${rawFileName}.${fileExt}`
 
     downloadBlobFile(blob, fileName)
