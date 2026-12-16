@@ -84,6 +84,7 @@ async function openPreview() {
       if (!response.ok) throw new Error('PDF 文件读取失败')
       pdfSrc.value = URL.createObjectURL(new Blob([await response.blob()], { type: 'application/pdf' }))
     } else if (ext === 'docx') {
+      docxReady.value = true
       await nextTick()
       const response = await fetch(url, { mode: 'cors' })
       if (!response.ok) throw new Error('DOCX 文件读取失败')
