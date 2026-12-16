@@ -128,10 +128,12 @@
       </div>
     </div>
   </div>
+  <StageFilePreview v-model:visible="previewVisible" :file="previewFile" />
 </template>
 
 <script setup>
 import { ref, watch } from 'vue'
+import StageFilePreview from './StageFilePreview.vue'
 import { CircleCheckFilled, CircleClose, Delete, Loading } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as fileApi from '@/api/modules/projectFile'
@@ -148,6 +150,17 @@ const emit = defineEmits(['action', 'deleted'])
 const loading = ref(false)
 const steps = ref([])
 const downloadingFilePath = ref('')
+const previewVisible = ref(false)
+const previewFile = ref(null)
+
+function openFilePreview(file) {
+  if (!file?.filePath) {
+    ElMessage.warning('该文件缺少预览路径')
+    return
+  }
+  previewFile.value = file
+  previewVisible.value = true
+}
 const deletingRecordId = ref(null)
 const ossUpload = useOssUpload()
 
@@ -398,7 +411,7 @@ watch(
 // ========================================================
 function handleTitleClick(step) {
   if (!step.fileGroups.length) return
-  handleDownload(step.fileGroups[0])
+  openFilePreview(step.fileGroups[0])
 }
 
 async function handleDownload(group) {
