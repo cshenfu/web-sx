@@ -54,7 +54,7 @@
             <span
               class="file-real-name"
               :title="group.fileName"
-              @click="handleDownload(group)"
+              @click="openFilePreview(group)"
             >
               {{ group.fileName }}
             </span>
