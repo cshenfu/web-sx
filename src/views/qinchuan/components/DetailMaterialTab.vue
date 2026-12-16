@@ -177,6 +177,7 @@ import { CircleCheckFilled, CircleClose, Delete, Loading } from '@element-plus/i
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as fileApi from '@/api/modules/projectFile'
 import { useOssUpload } from '@/components/ossClient/index'
+import { downloadFileByUrl } from '@/utils/downloadFile'
 import { useStageConfig } from '../js/useStageConfig'
 
 const props = defineProps({
@@ -362,14 +363,7 @@ async function downloadFeasibilityReport() {
       ElMessage.error('获取下载地址失败')
       return
     }
-    const a = document.createElement('a')
-    a.href = url
-    a.download = file.fileName || ''
-    a.target = '_blank'
-    a.rel = 'noopener'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
+    await downloadFileByUrl(url, file.fileName || '文件')
   } catch (err) {
     console.error('[material] 可研报告下载失败:', err)
     ElMessage.error('下载失败：' + (err?.message || '未知错误'))
@@ -546,14 +540,7 @@ async function handleDownload(item) {
     }
 
     // 用 a 标签触发下载，避免 window.open 被拦截
-    const a = document.createElement('a')
-    a.href = url
-    a.download = file.fileName || ''
-    a.target = '_blank'
-    a.rel = 'noopener'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
+    await downloadFileByUrl(url, file.fileName || item.label || '文件')
   } catch (err) {
     console.error('[material] 下载失败:', err)
     ElMessage.error('下载失败：' + (err?.message || '未知错误'))
