@@ -171,6 +171,7 @@ import { useOssUpload } from '@/components/ossClient/index'
 import * as configApi from '@/api/modules/configData'
 import { renderAsync } from 'docx-preview'
 import { getTempUrlSX } from '@/api/modules/upload'
+import { downloadFileByUrl } from '@/utils/downloadFile'
 
 const props = defineProps({
   project: { type: Object, required: true },
@@ -594,20 +595,7 @@ async function handleSupportFileAction(action, file) {
     if (!path) { ElMessage.warning('该文件缺少下载路径'); return }
     ossUpload.getFileUrl(path).then(async (url) => {
       if (!url) throw new Error('获取下载地址失败')
-      const response = await fetch(url)
-      if (!response.ok) throw new Error('文件下载失败')
-      const blob = await response.blob()
-      const blobUrl = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = blobUrl
-      link.setAttribute('download', file.name && file.name !== '-' ? file.name : '文件')
-      link.style.display = 'none'
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      // 部分浏览器会在 click 尚未完成时读取 Blob URL，不能立即 revoke，
-      // 否则 PDF 等文件可能退化为打开新标签页或下载失败。
-      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
+      await downloadFileByUrl(url, file.name && file.name !== '-' ? file.name : '文件')
     }).catch((err) => ElMessage.error(err?.message || '文件下载失败'))
     return
   }
@@ -916,17 +904,7 @@ async function handleSurveyFileAction(action, file, sectionKey) {
       // 勘测附件存储的是 OSS 对象路径，需要先通过 ossClient 获取签名地址再下载。
       const downloadUrl = await ossUpload.getFileUrl(filePath)
       if (!downloadUrl) throw new Error('获取文件下载地址失败')
-      const response = await fetch(downloadUrl)
-      if (!response.ok) throw new Error('文件下载失败')
-      const blob = await response.blob()
-      const blobUrl = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = blobUrl
-      link.download = raw.fileName || file?.name || '文件'
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
+      await downloadFileByUrl(downloadUrl, raw.fileName || file?.name || '文件')
     } catch (error) {
       console.error('[survey] 文件下载失败:', error)
       ElMessage.error(error?.message || '文件下载失败')
