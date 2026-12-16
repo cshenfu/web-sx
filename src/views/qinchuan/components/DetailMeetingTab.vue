@@ -428,11 +428,17 @@ async function handleDownload(group) {
 
     const response = await fetch(url)
     if (!response.ok) throw new Error('文件下载失败')
-    const blob = await response.blob()
-    const blobUrl = URL.createObjectURL(blob)
+
+    // 将响应内容包装为通用二进制流，避免 PDF 的 application/pdf
+    // MIME 类型触发浏览器内置预览；下载文件名和原扩展名保持不变。
+    const fileBlob = new Blob([await response.arrayBuffer()], {
+      type: 'application/octet-stream',
+    })
+    const blobUrl = URL.createObjectURL(fileBlob)
     const link = document.createElement('a')
     link.href = blobUrl
-    link.download = group.fileName || '文件'
+    link.setAttribute('download', group.fileName || '文件')
+    link.style.display = 'none'
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
