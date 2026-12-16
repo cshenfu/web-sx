@@ -35,7 +35,7 @@
           </div>
           <div v-else class="file-card-top">
             <span class="file-icon">📄</span>
-            <span class="file-real-name" :title="feasibilityReportFile?.fileName || '可研报告'">
+            <span class="file-real-name file-name-preview" :title="feasibilityReportFile?.fileName || '可研报告'" @click="openFilePreview(feasibilityReportFile)">
               {{ feasibilityReportFile?.fileName || '-' }}
             </span>
             <div class="feasibility-report-card-actions">
@@ -96,7 +96,7 @@
         <div v-if="item.file" class="file-card">
           <div class="file-card-top">
             <span class="file-icon">📄</span>
-            <span class="file-real-name" :title="item.file.fileName">{{ item.file.fileName }}</span>
+            <span class="file-real-name file-name-preview" :title="item.file.fileName" @click="openFilePreview(item.file)">{{ item.file.fileName }}</span>
             <div class="file-card-actions">
               <el-button
                 link
@@ -142,7 +142,7 @@
         <div v-if="item.file" class="file-card">
           <div class="file-card-top">
             <span class="file-icon">📄</span>
-            <span class="file-real-name" :title="item.file.fileName">{{ item.file.fileName }}</span>
+            <span class="file-real-name file-name-preview" :title="item.file.fileName" @click="openFilePreview(item.file)">{{ item.file.fileName }}</span>
             <div class="file-card-actions">
               <el-button
                 link
@@ -167,10 +167,12 @@
       </div>
     </div>
   </div>
+  <StageFilePreview v-model:visible="previewVisible" :file="previewFile" />
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import StageFilePreview from './StageFilePreview.vue'
 import { CircleCheckFilled, CircleClose, Delete, Loading } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as fileApi from '@/api/modules/projectFile'
@@ -193,6 +195,17 @@ const shouldSendProjectStage = computed(() => fileApi.shouldSendProjectStage(pro
 const loading = ref(false)
 const fileList = ref([])
 const downloadingKey = ref(null)   // 正在下载的项 key
+const previewVisible = ref(false)
+const previewFile = ref(null)
+
+function openFilePreview(file) {
+  if (!file?.filePath) {
+    ElMessage.warning('该文件缺少预览路径')
+    return
+  }
+  previewFile.value = file
+  previewVisible.value = true
+}
 const feasibilityFileInput = ref(null)
 const feasibilityUploading = ref(false)
 const feasibilityDownloading = ref(false)
@@ -657,6 +670,8 @@ defineExpose({ loadFiles })
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.file-name-preview { cursor: pointer; }
+.file-name-preview:hover { color: #1677ff; text-decoration: underline; }
 .file-card-actions {
   display: flex;
   align-items: center;
