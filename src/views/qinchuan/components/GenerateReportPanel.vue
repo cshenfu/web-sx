@@ -934,12 +934,13 @@ function wordXmlEscape(value) {
     .replace(/"/g, '&quot;').replace(/'/g, '&apos;')
 }
 
-function wordCellText(value) {
+function wordCellText(value, fontSize = 18) {
   const text = value == null || value === 'null' || value === 'undefined' ? '' : String(value)
-  return text.split(/\r?\n/).map((line, index) => {
+  const runProperties = '<w:rPr><w:sz w:val="' + fontSize + '"/><w:szCs w:val="' + fontSize + '"/></w:rPr>'
+  return text.split(/\\r?\\n/).map((line, index) => {
     const breakXml = index ? '<w:r><w:br/></w:r>' : ''
-    return breakXml + '<w:r><w:t xml:space="preserve">' + wordXmlEscape(line) + '</w:t></w:r>'
-  }).join('') || '<w:r><w:t></w:t></w:r>'
+    return breakXml + '<w:r>' + runProperties + '<w:t xml:space="preserve">' + wordXmlEscape(line) + '</w:t></w:r>'
+  }).join('') || '<w:r>' + runProperties + '<w:t></w:t></w:r>'
 }
 
 // 从 Word 模板的节属性中读取页面正文宽度（单位：twips）。
@@ -955,7 +956,7 @@ function getWordPageContentWidth(documentXml) {
   const right = Number(marginXml.match(/\bw:right="(\d+)"/)?.[1] ?? 1440)
   const availableWidth = pageWidth - left - right
   // 预留约 2% 安全空间，避免边框、单元格内边距及 Word 排版取整造成轻微溢出。
-  return Math.max(3000, Math.floor(availableWidth * 0.98))
+  return Math.max(1, Math.floor(availableWidth * 0.98))
 }
 
 function fitWordTableWidths(widths, availableWidth) {
@@ -1010,11 +1011,12 @@ function buildWordTableXml(sourceRows, options = {}) {
       const width = widths[colIndex] || 900
       const tcPr = '<w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + shading + mergeXml + '</w:tcPr>'
       const align = isHeader || (options.centerColumns || []).includes(colIndex) ? 'center' : 'left'
-      const paragraph = '<w:p><w:pPr><w:jc w:val="' + align + '"/><w:spacing w:before="40" w:after="40"/></w:pPr>' + (isHeader ? '<w:r><w:rPr><w:b/><w:sz w:val="18"/></w:rPr><w:t>' + wordXmlEscape(value) + '</w:t></w:r>' : wordCellText(value)) + '</w:p>'
+      const fontSize = Number(options.fontSize) || 18
+      const paragraph = '<w:p><w:pPr><w:jc w:val="' + align + '"/><w:spacing w:before="40" w:after="40"/><w:wordWrap/></w:pPr>' + (isHeader ? '<w:r><w:rPr><w:b/><w:sz w:val="' + fontSize + '"/><w:szCs w:val="' + fontSize + '"/></w:rPr><w:t>' + wordXmlEscape(value) + '</w:t></w:r>' : wordCellText(value, fontSize)) + '</w:p>'
       return '<w:tc>' + tcPr + paragraph + '</w:tc>'
     }).join('')
     const headerFlag = rowIndex === headerRowIndex ? '<w:trPr><w:tblHeader/></w:trPr>' : ''
-    return '<w:tr>' + headerFlag + cells + '</w:tr>'
+    return '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + headerFlag + cells + '</w:tr>'
   }).join('')
 
   const tablePr = '<w:tblPr><w:tblW w:w="' + totalWidth + '" w:type="dxa"/><w:tblLayout w:type="fixed"/>' + borders + '<w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr>'
@@ -1065,8 +1067,95 @@ async function renderTemplateToBlob(data) {
     renderData[key] = formatSupportFiles(renderData[key], supportFileSequence)
   })
 
-  // 只有竞配申请文件使用动态 Word 表格；其他报告保留表格占位符原文。
-  if (isCompetitive.value) {
+  // 投决申请报告和竞配申请文件均使用真正的 Word 动态表格。
+  if (props.actionKey === 'gen-invest-apply') {
+    const tableDefinitions = [
+      {
+        keys: ['supDocList'],
+        marker: 'CHATGPT_WORD_TABLE_INVEST_SUPPORT_DOCS_2026',
+        rows: parseWordTableRows(renderData.supDocList, [
+          ['文件名称', '文号', '取得时间', '批准单位'],
+        ]),
+        options: {
+          columnCount: 4,
+          widths: [2100, 3000, 1500, 3000],
+          headerRowIndex: 0,
+          centerColumns: [2],
+          fontSize: 16,
+        },
+        label: '支持性文件清单',
+        required: true,
+      },
+      {
+        // 两个字段是同一张财务指标表的兼容别名，模板使用哪个占位符就替换哪个。
+        keys: ['主要财务指标汇总表', 'SX_financial_table'],
+        marker: 'CHATGPT_WORD_TABLE_INVEST_FINANCIAL_2026',
+        rows: parseWordTableRows(
+          renderData['主要财务指标汇总表'] ?? renderData.SX_financial_table,
+          [['序号', '项目', '单位', '数值']],
+        ),
+        options: {
+          columnCount: 4,
+          widths: [900, 5200, 1400, 2100],
+          headerRowIndex: 0,
+          centerColumns: [0, 2, 3],
+          fontSize: 16,
+        },
+        label: '主要财务指标汇总表',
+        required: true,
+      },
+      {
+        keys: ['sensitivity_analysis_table'],
+        marker: 'CHATGPT_WORD_TABLE_INVEST_SENSITIVITY_2026',
+        rows: parseWordTableRows(renderData.sensitivity_analysis_table, [
+          ['财务敏感性分析表', '', '', '', '', ''],
+          ['方案类型', '变化幅度', '数值', '项目投资财务内部收益率(所得税前)(%)', '项目投资财务内部收益率(所得税后)(%)', '资本金财务内部收益率（%）'],
+        ]),
+        options: {
+          columnCount: 6,
+          widths: [2100, 1100, 1500, 2600, 2600, 2600],
+          hasTitleRow: true,
+          headerRowIndex: 1,
+          centerColumns: [1, 2, 3, 4, 5],
+          fontSize: 14,
+        },
+        label: '财务敏感性分析表',
+        required: true,
+      },
+    ]
+
+    // 先把占位符替换成唯一标记，避免 Docxtemplater 将二维数组转成普通文本。
+    tableDefinitions.forEach(table => {
+      table.keys.forEach(key => { renderData[key] = table.marker })
+    })
+    doc.render(renderData)
+
+    let documentXml = doc.getZip().file('word/document.xml')?.asText()
+    if (!documentXml) throw new Error('Word 模板缺少 document.xml')
+    const availableTableWidth = getWordPageContentWidth(documentXml)
+
+    tableDefinitions.forEach(table => {
+      const markerCount = documentXml.split(table.marker).length - 1
+      if (!markerCount) {
+        if (table.required) {
+          const placeholderNames = table.keys.map(key => '${' + key + '}').join(' 或 ')
+          throw new Error(`投资决策申请报告模板中未找到占位符：${placeholderNames}`)
+        }
+        return
+      }
+
+      const tableOptions = {
+        ...table.options,
+        widths: fitWordTableWidths(table.options.widths, availableTableWidth),
+      }
+      const tableXml = buildWordTableXml(table.rows, tableOptions)
+      // 同一财务指标表可能在模板中通过两个兼容字段重复引用，逐个替换。
+      for (let index = 0; index < markerCount; index += 1) {
+        documentXml = injectWordTable(documentXml, table.marker, tableXml)
+      }
+    })
+    doc.getZip().file('word/document.xml', documentXml)
+  } else if (isCompetitive.value) {
     const domesticFallback = [
       ['国内装机情况(部分)', '', '', '', '', '', ''],
       ['序号', '项目名称', '类型', '装机容量(万KW)', '电力业务许可证编号', '并网协议编号', '购售电合同编号'],
