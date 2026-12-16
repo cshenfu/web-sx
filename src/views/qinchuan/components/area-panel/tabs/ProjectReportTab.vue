@@ -578,6 +578,7 @@ async function downloadCompetitiveReportZip(row) {
   if (!attachmentData || typeof attachmentData !== 'object' || Array.isArray(attachmentData)) {
     throw new Error('竞配支持性文件接口返回的数据格式不正确')
   }
+  console.info('[竞配报告 ZIP] 附件接口字段：', Object.keys(attachmentData))
 
   const zip = new JSZip()
   const reportUrl = await resolvePreviewUrl(row)
@@ -627,6 +628,7 @@ async function downloadCompetitiveReportZip(row) {
     }
   }
 
+  console.info('[竞配报告 ZIP] 去重后附件数量：', attachmentIndex)
   const zipBlob = await zip.generateAsync({ type: 'blob' })
   const objectUrl = URL.createObjectURL(zipBlob)
   const link = document.createElement('a')
