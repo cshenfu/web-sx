@@ -1015,8 +1015,8 @@ function buildWordTableXml(sourceRows, options = {}) {
       const paragraph = '<w:p><w:pPr><w:jc w:val="' + align + '"/><w:spacing w:before="40" w:after="40"/><w:wordWrap/></w:pPr>' + (isHeader ? '<w:r><w:rPr><w:b/><w:sz w:val="' + fontSize + '"/><w:szCs w:val="' + fontSize + '"/></w:rPr><w:t>' + wordXmlEscape(value) + '</w:t></w:r>' : wordCellText(value, fontSize)) + '</w:p>'
       return '<w:tc>' + tcPr + paragraph + '</w:tc>'
     }).join('')
-    const headerFlag = rowIndex === headerRowIndex ? '<w:trPr><w:tblHeader/></w:trPr>' : ''
-    return '<w:tr><w:trPr><w:cantSplit/></w:trPr>' + headerFlag + cells + '</w:tr>'
+    const headerFlag = rowIndex === headerRowIndex ? '<w:tblHeader/>' : ''
+    return '<w:tr><w:trPr><w:cantSplit/>' + headerFlag + '</w:trPr>' + cells + '</w:tr>'
   }).join('')
 
   const tablePr = '<w:tblPr><w:tblW w:w="' + totalWidth + '" w:type="dxa"/><w:tblLayout w:type="fixed"/>' + borders + '<w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr>'
