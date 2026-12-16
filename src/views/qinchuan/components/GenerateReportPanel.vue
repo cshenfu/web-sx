@@ -381,6 +381,7 @@ import { renderAsync } from 'docx-preview'
 import Docxtemplater from 'docxtemplater'
 import PizZip from 'pizzip'
 import { useOssUpload } from '@/components/ossClient/index'
+import { downloadFileByUrl } from '@/utils/downloadFile'
 import { pageReport, createReport, uploadReport } from '@/api/modules/aiProject'
 import * as fileApi from '@/api/modules/projectFile'
 import { createLXReport, createCNSReport, createTZJCReport, createTSHReport, createJPReport } from '@/api/modules/report'
@@ -1504,7 +1505,7 @@ async function handleDownloadAll() {
     if (!isCompetitive.value) {
       const url = await obsUpload.getFileUrl(generatedFilePath.value)
       if (!url) throw new Error('获取文件下载地址失败')
-      window.open(url, '_blank')
+      await downloadFileByUrl(url, generatedFileName.value || '报告文件')
       return
     }
 
