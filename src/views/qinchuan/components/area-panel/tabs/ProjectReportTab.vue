@@ -640,6 +640,18 @@ async function downloadCompetitiveReportZip(row) {
   ElMessage.success(`已打包报告及 ${attachmentIndex} 个去重后的支持性文件附件`)
 }
 
+/** 判断当前下载记录是否为竞配申请报告。
+ * 优先使用当前列表 Tab，同时兼容父组件传入的初始 Tab 和记录自身的 reportType，
+ * 避免列表复用/隐藏 Tab 时仅按组件默认 Tab 走单文件下载。
+ */
+function isCompetitiveAllocationReport(row) {
+  const reportType = String(row?.reportType || row?.reportTypeCode || '').trim()
+  return activeSubTab.value === 'COMPETITIVE_ALLOCATION'
+    || props.initialSubTab === 'COMPETITIVE_ALLOCATION'
+    || reportType === 'COMPETITIVE_ALLOCATION'
+    || row?.reportTypeDesc === '竞配申请报告'
+}
+
 /** 下载报告文件：竞配报告打包下载，其余报告保持原有单文件下载。 */
 async function handleDownload(row) {
   if (!row?.fileUrl) {
@@ -650,7 +662,16 @@ async function handleDownload(row) {
 
   downloadingId.value = row.id
   try {
-    if (activeSubTab.value === 'COMPETITIVE_ALLOCATION') {
+    const isCompetitive = isCompetitiveAllocationReport(row)
+    console.info('[项目报告下载] 下载类型判断：', {
+      activeSubTab: activeSubTab.value,
+      initialSubTab: props.initialSubTab,
+      rowReportType: row?.reportType,
+      isCompetitive,
+      rowId: row.id,
+    })
+
+    if (isCompetitive) {
       await downloadCompetitiveReportZip(row)
       return
     }
