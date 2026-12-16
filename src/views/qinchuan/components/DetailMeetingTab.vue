@@ -138,6 +138,7 @@ import { CircleCheckFilled, CircleClose, Delete, Loading } from '@element-plus/i
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as fileApi from '@/api/modules/projectFile'
 import { useOssUpload } from '@/components/ossClient/index'
+import { downloadFileByUrl } from '@/utils/downloadFile'
 
 const props = defineProps({
   project: { type: Object, default: null },
@@ -426,23 +427,7 @@ async function handleDownload(group) {
     const url = await ossUpload.getFileUrl(group.filePath)
     if (!url) throw new Error('获取下载地址失败')
 
-    const response = await fetch(url)
-    if (!response.ok) throw new Error('文件下载失败')
-
-    // 将响应内容包装为通用二进制流，避免 PDF 的 application/pdf
-    // MIME 类型触发浏览器内置预览；下载文件名和原扩展名保持不变。
-    const fileBlob = new Blob([await response.arrayBuffer()], {
-      type: 'application/octet-stream',
-    })
-    const blobUrl = URL.createObjectURL(fileBlob)
-    const link = document.createElement('a')
-    link.href = blobUrl
-    link.setAttribute('download', group.fileName || '文件')
-    link.style.display = 'none'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
+    await downloadFileByUrl(url, group.fileName || '文件')
   } catch (err) {
     console.error('[meeting] 文件下载失败:', err)
     ElMessage.error(err?.message || '文件下载失败')
