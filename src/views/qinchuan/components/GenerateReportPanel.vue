@@ -1192,6 +1192,34 @@ async function renderTemplateToBlob(data) {
       }
     })
     doc.getZip().file('word/document.xml', documentXml)
+  } else if (props.actionKey === 'gen-invest-commitment') {
+    // 项目承诺书中的净资产收益率表：ROETable 与“净资产收益率表”为同一数据的兼容字段。
+    const roeRows = parseWordTableRows(
+      renderData.ROETable ?? renderData['净资产收益率表'],
+      [['项目', '第1年', '第2年', '第3年'], ['净资产收益率（%）', '', '', '']],
+    )
+    const roeMarker = 'CHATGPT_WORD_TABLE_INVEST_COMMITMENT_ROE_2026'
+    const roeKeys = ['ROETable', '净资产收益率表']
+    roeKeys.forEach(key => { renderData[key] = roeMarker })
+    doc.render(renderData)
+
+    let documentXml = doc.getZip().file('word/document.xml')?.asText()
+    if (!documentXml) throw new Error('Word 模板缺少 document.xml')
+    const markerCount = documentXml.split(roeMarker).length - 1
+    if (markerCount) {
+      const roeOptions = {
+        columnCount: 4,
+        widths: fitWordTableWidths([3000, 1800, 1800, 1800], getWordPageContentWidth(documentXml)),
+        headerRowIndex: 0,
+        centerColumns: [1, 2, 3],
+        fontSize: 16,
+      }
+      const roeTableXml = buildWordTableXml(roeRows, roeOptions)
+      for (let index = 0; index < markerCount; index += 1) {
+        documentXml = injectWordTable(documentXml, roeMarker, roeTableXml)
+      }
+      doc.getZip().file('word/document.xml', documentXml)
+    }
   } else if (isCompetitive.value) {
     const domesticFallback = [
       ['国内装机情况(部分)', '', '', '', '', '', ''],
