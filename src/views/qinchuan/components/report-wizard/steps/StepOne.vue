@@ -286,6 +286,7 @@ import MesoscaleTip from '@/components/steps/components/MesoscaleTip.vue'
 import { generateWindProfile } from '@/utils/generateWind.js'
 import { getCustomer, getDictionary } from '@/api/modules/base.js'
 import { templatePath } from '@/assets/js/static.js'
+import { downloadFileByUrl } from '@/utils/downloadFile'
 
 const props = defineProps({
   createProjectMode: { type: Number, default: PACKAGE_TYPE.default },
@@ -527,8 +528,15 @@ function referenceRows(kind) {
   data.files.forEach((file) => { rows.push({ label: '引用文件', value: fileLabel(file) }) })
   return rows.length ? rows : [{ label: '引用数据', value: '暂无数据' }]
 }
-function downloadTemplate(url) {
-  if (url) window.open(url, '_blank')
+async function downloadTemplate(url) {
+  if (!url) return
+  try {
+    const fileName = String(url).split('?')[0].split('/').pop() || '场区坐标模板.xlsx'
+    await downloadFileByUrl(url, decodeURIComponent(fileName))
+  } catch (error) {
+    console.error('[报告向导] 模板下载失败:', error)
+    ElMessage.error(error?.message || '模板下载失败')
+  }
 }
 
 function parseMesoscaleValue(value) {
