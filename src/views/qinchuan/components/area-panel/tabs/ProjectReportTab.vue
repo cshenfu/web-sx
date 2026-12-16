@@ -215,6 +215,7 @@ import { renderAsync } from 'docx-preview'
 import { createMsDocViewer } from '@file-viewer/doc'
 import JSZip from 'jszip'
 import { useRouter, useRoute } from 'vue-router'
+import { downloadBlobFile } from '@/utils/downloadFile'
 
 const emit = defineEmits(['row-action', 'open-confirm', 'create', 'upload-request'])
 const router = useRouter()
@@ -683,12 +684,8 @@ async function handleDownload(row) {
     const response = await fetch(url)
     if (!response.ok) throw new Error('文件下载失败')
     const blob = await response.blob()
-    const objectUrl = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = objectUrl
 
     // 列表接口的 fileName 偶尔只有文件名主体、不带扩展名。
-    // 下载文件名必须单独补齐扩展名，不能因为 row.fileName 有值就跳过兜底。
     const mimeExtMap = {
       'application/pdf': 'pdf',
       'application/msword': 'doc',
@@ -701,12 +698,9 @@ async function handleDownload(row) {
       || 'docx'
     const rawFileName = String(row.fileName || `项目报告_${row.id || ''}`).trim()
     const hasExtension = /\\.[a-z0-9]{2,8}$/i.test(rawFileName)
-    link.download = hasExtension ? rawFileName : `${rawFileName}.${fileExt}`
+    const fileName = hasExtension ? rawFileName : `${rawFileName}.${fileExt}`
 
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(objectUrl)
+    downloadBlobFile(blob, fileName)
   } catch (error) {
     console.error('[ProjectReportTab] 下载报告失败:', error)
     ElMessage.error(error?.message || '下载失败')
