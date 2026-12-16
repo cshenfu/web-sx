@@ -997,6 +997,34 @@ function buildWordTableXml(sourceRows, options = {}) {
     }
   })
 
+  // 按连续相同的实际值纵向合并单元格；空值不参与合并，非连续的相同值也不合并。
+  ;(options.mergeSameValueColumns || []).forEach(colIndex => {
+    let index = headerRowIndex + 1
+    while (index < rows.length) {
+      const currentValue = String(rows[index][colIndex] == null ? '' : rows[index][colIndex]).trim()
+      if (!currentValue) {
+        index += 1
+        continue
+      }
+
+      const first = index
+      index += 1
+      while (
+        index < rows.length &&
+        String(rows[index][colIndex] == null ? '' : rows[index][colIndex]).trim() === currentValue
+      ) {
+        index += 1
+      }
+
+      if (index - first > 1) {
+        mergeStates[first][colIndex] = 'restart'
+        for (let rowIndex = first + 1; rowIndex < index; rowIndex += 1) {
+          mergeStates[rowIndex][colIndex] = 'continue'
+        }
+      }
+    }
+  })
+
   const tableRows = rows.map((row, rowIndex) => {
     const cells = row.map((value, colIndex) => {
       if (rowIndex === titleRowIndex) {
@@ -1009,7 +1037,10 @@ function buildWordTableXml(sourceRows, options = {}) {
       const merge = mergeStates[rowIndex][colIndex]
       const mergeXml = merge ? '<w:vMerge w:val="' + merge + '"/>' : ''
       const width = widths[colIndex] || 900
-      const tcPr = '<w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + shading + mergeXml + '</w:tcPr>'
+      const verticalAlign = (merge || (options.mergeSameValueColumns || []).includes(colIndex))
+        ? '<w:vAlign w:val="center"/>'
+        : ''
+      const tcPr = '<w:tcPr><w:tcW w:w="' + width + '" w:type="dxa"/>' + shading + mergeXml + verticalAlign + '</w:tcPr>'
       const align = isHeader || (options.centerColumns || []).includes(colIndex) ? 'center' : 'left'
       const fontSize = Number(options.fontSize) || 18
       const paragraph = '<w:p><w:pPr><w:jc w:val="' + align + '"/><w:spacing w:before="40" w:after="40"/><w:wordWrap/></w:pPr>' + (isHeader ? '<w:r><w:rPr><w:b/><w:sz w:val="' + fontSize + '"/><w:szCs w:val="' + fontSize + '"/></w:rPr><w:t>' + wordXmlEscape(value) + '</w:t></w:r>' : wordCellText(value, fontSize)) + '</w:p>'
@@ -1116,7 +1147,9 @@ async function renderTemplateToBlob(data) {
           widths: [2100, 1100, 1500, 2600, 2600, 2600],
           hasTitleRow: true,
           headerRowIndex: 1,
-          centerColumns: [1, 2, 3, 4, 5],
+          // 第一列“方案类型”仅对连续相同的值做纵向合并，并水平、垂直居中。
+          mergeSameValueColumns: [0],
+          centerColumns: [0, 1, 2, 3, 4, 5],
           fontSize: 14,
         },
         label: '财务敏感性分析表',
