@@ -596,14 +596,18 @@ async function handleSupportFileAction(action, file) {
       if (!url) throw new Error('获取下载地址失败')
       const response = await fetch(url)
       if (!response.ok) throw new Error('文件下载失败')
-      const blobUrl = URL.createObjectURL(await response.blob())
+      const blob = await response.blob()
+      const blobUrl = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = blobUrl
-      link.download = file.name || '文件'
+      link.setAttribute('download', file.name && file.name !== '-' ? file.name : '文件')
+      link.style.display = 'none'
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
-      URL.revokeObjectURL(blobUrl)
+      // 部分浏览器会在 click 尚未完成时读取 Blob URL，不能立即 revoke，
+      // 否则 PDF 等文件可能退化为打开新标签页或下载失败。
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
     }).catch((err) => ElMessage.error(err?.message || '文件下载失败'))
     return
   }
