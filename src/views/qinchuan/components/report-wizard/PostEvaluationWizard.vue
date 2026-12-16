@@ -684,7 +684,7 @@ const POST_EVALUATION_TEMPLATE_MAP = {
   loanInfo: '贷款信息模板.xlsx',
 }
 
-function handleTemplateDownload(key) {
+async function handleTemplateDownload(key) {
   const fileName = POST_EVALUATION_TEMPLATE_MAP[key]
   if (!fileName) {
     ElMessage.warning('暂未配置该数据模板')
