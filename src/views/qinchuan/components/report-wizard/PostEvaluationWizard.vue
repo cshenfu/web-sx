@@ -285,6 +285,7 @@ import { pageReport } from '@/api/modules/aiProject'
 import { createPostReview, getPostReview, updatePostReview } from '@/api/modules/report'
 import { getwindPowerList } from '@/api/modules/windPower.js'
 import { useOssUpload } from '@/components/ossClient/index'
+import { downloadFileByUrl } from '@/utils/downloadFile'
 import { validatePostEvaluationFile, validateScadaFolder, readExcel, extractMonthKeysFromRows } from './postEvaluationValidator'
 import {
   POST_EVALUATION_UPLOAD_KEYS,
@@ -690,13 +691,12 @@ function handleTemplateDownload(key) {
     return
   }
   const url = `/modelTemplate/${encodeURIComponent(fileName)}`
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  link.target = '_blank'
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
+  try {
+    await downloadFileByUrl(url, fileName)
+  } catch (error) {
+    console.error('[后评价] 模板下载失败:', error)
+    ElMessage.error(error?.message || '模板下载失败')
+  }
 }
 
 async function handleSingleFile(key, file) {
