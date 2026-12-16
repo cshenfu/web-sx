@@ -1098,8 +1098,10 @@ async function renderTemplateToBlob(data) {
     renderData[key] = formatSupportFiles(renderData[key], supportFileSequence)
   })
 
-  // 投决申请报告和竞配申请文件均使用真正的 Word 动态表格。
-  if (props.actionKey === 'gen-invest-apply') {
+  // 投资决策申请报告和投资决策请示函共用支持性文件、财务指标及敏感性分析表的 Word 表格渲染逻辑。
+  if (['gen-invest-apply', 'gen-invest-letter'].includes(props.actionKey)) {
+    const isInvestLetter = props.actionKey === 'gen-invest-letter'
+    const tableRequired = !isInvestLetter
     const tableDefinitions = [
       {
         keys: ['supDocList'],
@@ -1115,7 +1117,7 @@ async function renderTemplateToBlob(data) {
           fontSize: 16,
         },
         label: '支持性文件清单',
-        required: true,
+        required: tableRequired,
       },
       {
         // 两个字段是同一张财务指标表的兼容别名，模板使用哪个占位符就替换哪个。
@@ -1133,7 +1135,7 @@ async function renderTemplateToBlob(data) {
           fontSize: 16,
         },
         label: '主要财务指标汇总表',
-        required: true,
+        required: tableRequired,
       },
       {
         keys: ['sensitivity_analysis_table'],
@@ -1154,7 +1156,7 @@ async function renderTemplateToBlob(data) {
           fontSize: 14,
         },
         label: '财务敏感性分析表',
-        required: true,
+        required: tableRequired,
       },
     ]
 
@@ -1173,7 +1175,8 @@ async function renderTemplateToBlob(data) {
       if (!markerCount) {
         if (table.required) {
           const placeholderNames = table.keys.map(key => '${' + key + '}').join(' 或 ')
-          throw new Error(`投资决策申请报告模板中未找到占位符：${placeholderNames}`)
+          const reportName = isInvestLetter ? '投资决策请示函' : '投资决策申请报告'
+          throw new Error(`${reportName}模板中未找到占位符：${placeholderNames}`)
         }
         return
       }
