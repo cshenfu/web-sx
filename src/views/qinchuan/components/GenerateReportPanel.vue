@@ -1147,8 +1147,9 @@ async function renderTemplateToBlob(data) {
           widths: [2100, 1100, 1500, 2600, 2600, 2600],
           hasTitleRow: true,
           headerRowIndex: 1,
-          // 第一列“方案类型”仅对连续相同的值做纵向合并，并水平、垂直居中。
-          mergeSameValueColumns: [0],
+          // 接口数据按分组只在首行返回“方案类型”，后续行为空；
+          // 将首个非空值与其后的连续空白单元格纵向合并。
+          mergeColumns: [0],
           centerColumns: [0, 1, 2, 3, 4, 5],
           fontSize: 14,
         },
