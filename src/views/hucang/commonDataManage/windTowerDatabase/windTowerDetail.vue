@@ -79,6 +79,17 @@
 <style scoped lang="scss">
   @import '@/assets/css/detail.scss';
   @import './css/windTowerDetail.scss';
+
+  // MainLayout 的页面内容区使用 overflow: hidden，详情页需要自己承担滚动。
+  .windTower-detail-components {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
 </style>
 <script setup>
     import { ref,onBeforeMount,computed } from 'vue';
