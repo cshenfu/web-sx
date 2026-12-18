@@ -138,6 +138,29 @@
               </el-table>
             </div>
 
+            <!-- 固定圈数表：圈数不可编辑，根数由用户填写 -->
+            <div v-else-if="subModule.type === 'fixedRows'" class="table-wrapper">
+              <el-table :data="subModule.rows" size="small" border class="custom-table">
+                <el-table-column
+                  v-for="(col, cIdx) in subModule.columns"
+                  :key="cIdx"
+                  :label="col"
+                  align="center"
+                  header-align="center"
+                >
+                  <template #default="{ row }">
+                    <span v-if="cIdx === 0">{{ row.label }}</span>
+                    <el-input
+                      v-else
+                      v-model="formData[row.fieldKey]"
+                      size="small"
+                      class="table-edit-input"
+                    />
+                  </template>
+                </el-table-column>
+              </el-table>
+            </div>
+
             <!-- 5. 概算总表 (树形合并) -->
             <div v-else-if="subModule.type === 'estimateTable'" class="table-wrapper" :style="{ width: subModule.width || '100%' }">
               <el-table :data="estimateRows" size="small" border class="custom-table" :span-method="estimateSpanMethod">
@@ -665,6 +688,16 @@ async function loadData() {
       rawData.value = parsedResult || {}
       formData.value = JSON.parse(JSON.stringify(rawData.value))
       cleanEmptyValues(formData.value)
+
+      // 风机基础新增字段固定展示；接口未返回或提取为空时也初始化为空字符串，确保可编辑并参与保存。
+      ;[
+        '${pile_outer_diameter}', '${pile_length}', '${total_pile_count}',
+        '${first_turn}', '${second_turn}', '${third_turn}'
+      ].forEach((key) => {
+        if (formData.value[key] === null || formData.value[key] === undefined) {
+          formData.value[key] = ''
+        }
+      })
 
       // 修复 [Object Object] 问题
       if (formData.value['${fixed_asset_original_value}'] && typeof formData.value['${fixed_asset_original_value}'] === 'object') {
