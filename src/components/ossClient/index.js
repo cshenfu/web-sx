@@ -906,7 +906,7 @@ export function useOssUpload() {
      * );
      * window.open(url);
      */
-    const getFileUrl = async (filePath) => {
+    const getFileUrl = async (filePath, options = {}) => {
         try {
             if (!filePath) {
                 return '';
@@ -919,7 +919,8 @@ export function useOssUpload() {
             }
 
             // 每次获取文件地址重新获取凭证
-            const clientInfo = await getClient();
+            const isPublic = options?.isPublic === true;
+            const clientInfo = await getClient(isPublic);
 
             const objectKey = extractObjectKey(
                 filePath,
