@@ -538,7 +538,7 @@ const MIN_ZOOM_OFFSET = 2
 const PROVINCE_CODE = '610000'
 
 const PROJECT_ICON_LAYER_MAP = { 'wind-gh': ['project-wind-all', 'project-wind-bx-all'], booster: ['project-booster-all'] }
-const SELECTED_ICON_LAYER_IDS = ['project-wind-all', 'project-wind-bx-all', 'project-booster-all']
+const SELECTED_ICON_LAYER_IDS = ['project-wind-all', 'project-wind-bx-all', 'project-booster-all', 'project-wind-normal-number', 'project-wind-reserve-number']
 const DRAWER_WIDTH = 460
 const DRAWER_GAP = 12
 let roadRequestVersion = 0
@@ -1578,7 +1578,36 @@ function addProjectArea(project, highlighted = false) {
     },
   })
 }
-function clearSelectedProjectIcons() { if (!mapRef.value) return; for (const layerId of SELECTED_ICON_LAYER_IDS) { if (renderedLayerIds.has(layerId)) { mapRef.value.removeLayer(layerId); renderedLayerIds.delete(layerId) } } }
+
+function addWindNumberLayer({ sourceId, layerId, featureCollection }) {
+  const map = mapRef.value?.getMap?.()
+  if (!map || !featureCollection?.features?.length) return
+  if (map.getLayer(layerId)) map.removeLayer(layerId)
+  if (map.getSource(sourceId)) map.removeSource(sourceId)
+  map.addSource(sourceId, { type: 'geojson', data: featureCollection })
+  map.addLayer({
+    id: layerId,
+    type: 'symbol',
+    source: sourceId,
+    layout: {
+      'text-field': ['get', 'turbineLabel'],
+      'text-font': ['Open Sans Semibold', 'Arial Unicode MS Bold'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 8, 9, 12, 11, 16, 13],
+      'text-anchor': 'top',
+      'text-offset': [0, 1.15],
+      'text-allow-overlap': true,
+      'text-ignore-placement': true,
+    },
+    paint: {
+      'text-color': '#1f2937',
+      'text-halo-color': '#ffffff',
+      'text-halo-width': 1.5,
+      'text-halo-blur': 0.3,
+    },
+  })
+}
+
+function clearSelectedProjectIcons() { if (!mapRef.value) return; removeWindNumberLayers(); for (const layerId of SELECTED_ICON_LAYER_IDS) { if (renderedLayerIds.has(layerId)) { mapRef.value.removeLayer(layerId); renderedLayerIds.delete(layerId) } } }
 async function renderSelectedProjectIcons(project) {
   if (!mapReady.value || !mapRef.value || !project) return
   clearSelectedProjectIcons()
@@ -1586,6 +1615,10 @@ async function renderSelectedProjectIcons(project) {
   if (wf.normal.features.length) await safeAddIcon({ layerId: 'project-wind-all', featureCollection: wf.normal, iconId: ICON_FENGJI, iconUrl: fengjiIcon, iconSize: ICON_SIZE_WIND, iconAnchor: 'bottom', fallbackColor: '#22c55e', fallbackRadius: 3 })
   if (wf.reserve.features.length) await safeAddIcon({ layerId: 'project-wind-bx-all', featureCollection: wf.reserve, iconId: ICON_FENGJI_BX, iconUrl: fengjiBxIcon, iconSize: ICON_SIZE_WIND, iconAnchor: 'bottom', fallbackColor: '#f59e0b', fallbackRadius: 3 })
   if (bf.features.length) await safeAddIcon({ layerId: 'project-booster-all', featureCollection: bf, iconId: ICON_SHENGYAZHAN, iconUrl: shengyazhanIcon, iconSize: ICON_SIZE_BOOSTER, iconAnchor: 'bottom', fallbackColor: '#ef4444', fallbackRadius: 3 })
+  addWindNumberLayer({ sourceId: 'project-wind-normal-number-source', layerId: 'project-wind-normal-number', featureCollection: wf.normal })
+  addWindNumberLayer({ sourceId: 'project-wind-reserve-number-source', layerId: 'project-wind-reserve-number', featureCollection: wf.reserve })
+  renderedLayerIds.add('project-wind-normal-number')
+  renderedLayerIds.add('project-wind-reserve-number')
   syncAllProjectIcons()
 }
 async function renderProjectsByStage(stage) {
