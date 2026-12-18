@@ -112,17 +112,23 @@
         );
     };
 
-    // 从完整 URL（带签名参数）中提取出对象 key，用于存库
-    // 兼容 path-style（如 rustfs：endpoint/bucket/key）
+    // 从自有存储服务的完整 URL 中提取对象 key。
+    // RustFS 使用 path-style：/bucket/object-key；阿里云 OSS、华为云 OBS
+    // 通常使用 bucket 子域名：/object-key，不能误删 object key 的第一段。
     const extractKeyFromUrl = (url) => {
         try {
-            const u = new URL(url);
-            let path = decodeURIComponent(u.pathname).replace(/^\/+/, '');
-            const parts = path.split('/');
-            if (parts.length > 1) {
-                parts.shift(); // 去掉桶名（path-style 的第一段）
+            const parsedUrl = new URL(url);
+            let path = decodeURIComponent(parsedUrl.pathname).replace(/^\\/+/, '');
+            const hostname = parsedUrl.hostname.toLowerCase();
+
+            if (hostname.includes('rustfs.wh-ge.com')) {
+                const parts = path.split('/').filter(Boolean);
+                // RustFS path-style URL 的第一段是 bucket。
+                if (parts.length > 1) parts.shift();
+                path = parts.join('/');
             }
-            return parts.join('/');
+
+            return path;
         } catch {
             return '';
         }
@@ -150,7 +156,8 @@
         return tempDiv.innerHTML;
     };
 
-    // 展示前：把 html 里所有裸 key 的 img，批量换成当次有效的签名 URL
+    // 展示前：裸 key 正常签名；自有存储的旧域名 URL 先提取 key，
+    // 再通过当前存储配置生成新地址。外部图片 URL 保持原样。
     const resolveSignedUrlsForDisplay = async (html) => {
         if (!html) return html;
 
@@ -160,12 +167,17 @@
         const imgs = Array.from(tempDiv.querySelectorAll('img'));
         await Promise.all(
             imgs.map(async (img) => {
-                const src = img.getAttribute('src') || '';
+                const src = (img.getAttribute('src') || '').trim();
                 if (!src) return;
-                // 已经是完整 http(s) 链接（外部图片，或已经带签名），不重复处理
-                if (/^https?:\/\//i.test(src)) return;
 
-                const signedUrl = await obsUpload.getFileUrl(src);
+                let objectKey = src;
+                if (/^https?:\\/\\//i.test(src)) {
+                    if (!isOwnStorageUrl(src)) return;
+                    objectKey = extractKeyFromUrl(src);
+                    if (!objectKey) return;
+                }
+
+                const signedUrl = await obsUpload.getFileUrl(objectKey);
                 if (signedUrl) {
                     img.setAttribute('src', signedUrl);
                 }
