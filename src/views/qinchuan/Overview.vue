@@ -2244,6 +2244,7 @@ async function renderAreaCenterIcons() {
 
 function clearMapIconLayers() {
   if (!mapRef.value) return
+  removeWindNumberLayers()
   areaCenterIconRequestVersion += 1
   for (const id of renderedMapLayerIds) {
     mapRef.value.removeLayer(id)
