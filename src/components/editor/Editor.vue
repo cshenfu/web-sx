@@ -118,7 +118,7 @@
     const extractKeyFromUrl = (url) => {
         try {
             const parsedUrl = new URL(url);
-            let path = decodeURIComponent(parsedUrl.pathname).replace(/^\\/+/, '');
+            let path = decodeURIComponent(parsedUrl.pathname).replace(/^\/+/, '');
             const hostname = parsedUrl.hostname.toLowerCase();
 
             if (hostname.includes('rustfs.wh-ge.com')) {
