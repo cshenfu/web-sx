@@ -171,7 +171,7 @@
                 if (!src) return;
 
                 let objectKey = src;
-                if (/^https?:\\/\\//i.test(src)) {
+                if (/^https?:\/\//i.test(src)) {
                     if (!isOwnStorageUrl(src)) return;
                     objectKey = extractKeyFromUrl(src);
                     if (!objectKey) return;
