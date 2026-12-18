@@ -1608,6 +1608,19 @@ function addWindNumberLayer({ sourceId, layerId, featureCollection }) {
   })
 }
 
+function removeWindNumberLayers() {
+  const map = mapRef.value?.getMap?.()
+  if (!map) return
+  for (const [layerId, sourceId] of [
+    ['project-wind-normal-number', 'project-wind-normal-number-source'],
+    ['project-wind-reserve-number', 'project-wind-reserve-number-source'],
+  ]) {
+    if (map.getLayer(layerId)) map.removeLayer(layerId)
+    if (map.getSource(sourceId)) map.removeSource(sourceId)
+    renderedLayerIds.delete(layerId)
+  }
+}
+
 function clearSelectedProjectIcons() { if (!mapRef.value) return; removeWindNumberLayers(); for (const layerId of SELECTED_ICON_LAYER_IDS) { if (renderedLayerIds.has(layerId)) { mapRef.value.removeLayer(layerId); renderedLayerIds.delete(layerId) } } }
 async function renderSelectedProjectIcons(project) {
   if (!mapReady.value || !mapRef.value || !project) return
