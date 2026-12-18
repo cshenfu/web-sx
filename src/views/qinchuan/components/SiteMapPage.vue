@@ -1538,6 +1538,7 @@ function buildAreaFeature(project) {
 }
 function clearProjectLayers() {
   if (!mapRef.value) return
+  removeWindNumberLayers()
   areaCenterIconRequestVersion += 1
   for (const id of renderedLayerIds) mapRef.value.removeLayer(id)
   renderedLayerIds.clear()
