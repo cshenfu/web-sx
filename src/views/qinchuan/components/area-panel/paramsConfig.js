@@ -289,16 +289,6 @@ export const MODULE_CONFIG = {
       ]
     },
     {
-      title: '圈数描述',
-      type: 'fixedRows',
-      columns: ['圈数', '根数'],
-      rows: [
-        { label: '第1圈', fieldKey: '${first_turn}' },
-        { label: '第2圈', fieldKey: '${second_turn}' },
-        { label: '第3圈', fieldKey: '${third_turn}' }
-      ]
-    },
-    {
       title: '',
       cols: 3,
       fields: [
@@ -310,6 +300,17 @@ export const MODULE_CONFIG = {
         { key: '${turbine_foundation_c45_concrete}' },
         '${pedestal_column_height}', '${burial_depth_fan_foundation}',
         '${upper_pedestal_column_radius}', '${flange_height_value}', '${bottom_diameter_fan_foundation}'
+      ]
+    }
+    {
+      title: '',
+      type: 'fixedRows',
+      columns: ['圈数', '根数'],
+      label: '圈数描述',
+      rows: [
+        { label: '第1圈', fieldKey: '${first_turn}' },
+        { label: '第2圈', fieldKey: '${second_turn}' },
+        { label: '第3圈', fieldKey: '${third_turn}' }
       ]
     }
   ],
