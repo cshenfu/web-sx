@@ -301,7 +301,7 @@ export const MODULE_CONFIG = {
         '${pedestal_column_height}', '${burial_depth_fan_foundation}',
         '${upper_pedestal_column_radius}', '${flange_height_value}', '${bottom_diameter_fan_foundation}'
       ]
-    }
+    },
     {
       title: '',
       type: 'fixedRows',
