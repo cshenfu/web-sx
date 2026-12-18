@@ -47,7 +47,10 @@ export const LABELS = {
   '${double_circuit_overhead_line_length}': '双回架空线路路径长度', '${single_circuit_overhead_line_length}': '单回架空线路路径长度',
   '${buried_cable_length}': '地埋电缆长度', '${cable_conductor_material}': '电缆电芯材质',
   '${total_land_area_booster_station_site}': '总占地面积', '${area_occupied_within_enclosure_booster_station}': '围墙内占地面积',
-  '${wind_turbine_foundation_type}': '风机基础类型', '${turbine_foundation_excavation_volume}': '风机基础开挖量', '${turbine_foundation_backfill_volume}': '风机基础回填量',
+  '${wind_turbine_foundation_type}': '风机基础类型',
+  '${pile_outer_diameter}': '桩外径', '${pile_length}': '桩长', '${total_pile_count}': '总根数',
+  '${first_turn}': '第1圈', '${second_turn}': '第2圈', '${third_turn}': '第3圈',
+  '${turbine_foundation_excavation_volume}': '风机基础开挖量', '${turbine_foundation_backfill_volume}': '风机基础回填量',
   '${turbine_foundation_c15_concrete}': 'C15混凝土', '${turbine_foundation_c20_concrete}': 'C20混凝土',
   '${turbine_foundation_c40_concrete}': 'C40混凝土', '${turbine_foundation_c45_concrete}': 'C45混凝土',
   '${pedestal_column_height}': '台柱高度', '${burial_depth_fan_foundation}': '基础埋深',
@@ -112,6 +115,8 @@ export const UNITS = {
   '${new_overhead_line_length}': 'km',
   '${double_circuit_overhead_line_length}': 'km', '${single_circuit_overhead_line_length}': 'km', '${buried_cable_length}': 'km',
   '${total_land_area_booster_station_site}': '㎡', '${area_occupied_within_enclosure_booster_station}': '㎡',
+  '${pile_outer_diameter}': 'm', '${pile_length}': 'm', '${total_pile_count}': '根',
+  '${first_turn}': '根', '${second_turn}': '根', '${third_turn}': '根',
   '${turbine_foundation_excavation_volume}': 'm³', '${turbine_foundation_backfill_volume}': 'm³',
   '${pedestal_column_height}': 'm', '${burial_depth_fan_foundation}': 'm', '${upper_pedestal_column_radius}': 'm', '${flange_height_value}': 'm', '${bottom_diameter_fan_foundation}': 'm',
   '${length_entrance_road_booster_station}': 'km', '${entrance_road_subgrade_width}': 'm', '${entrance_road_surface_width}': 'm',
@@ -273,15 +278,40 @@ export const MODULE_CONFIG = {
     { title: '', cols: 2, fields: ['${total_land_area_booster_station_site}', '${area_occupied_within_enclosure_booster_station}'] }
   ],
   '风机基础': [
-    { title: '', cols: 3, fields: [
-      '${wind_turbine_foundation_type}', '${turbine_foundation_excavation_volume}', '${turbine_foundation_backfill_volume}',
-      { key: '${turbine_foundation_c15_concrete}' },
-      { key: '${turbine_foundation_c20_concrete}' },
-      { key: '${turbine_foundation_c40_concrete}' },
-      { key: '${turbine_foundation_c45_concrete}' },
-      '${pedestal_column_height}', '${burial_depth_fan_foundation}',
-      '${upper_pedestal_column_radius}', '${flange_height_value}', '${bottom_diameter_fan_foundation}'
-    ]}
+    {
+      title: '',
+      cols: 3,
+      fields: [
+        '${wind_turbine_foundation_type}',
+        '${pile_outer_diameter}',
+        '${pile_length}',
+        '${total_pile_count}'
+      ]
+    },
+    {
+      title: '圈数描述',
+      type: 'fixedRows',
+      columns: ['圈数', '根数'],
+      rows: [
+        { label: '第1圈', fieldKey: '${first_turn}' },
+        { label: '第2圈', fieldKey: '${second_turn}' },
+        { label: '第3圈', fieldKey: '${third_turn}' }
+      ]
+    },
+    {
+      title: '',
+      cols: 3,
+      fields: [
+        '${turbine_foundation_excavation_volume}',
+        '${turbine_foundation_backfill_volume}',
+        { key: '${turbine_foundation_c15_concrete}' },
+        { key: '${turbine_foundation_c20_concrete}' },
+        { key: '${turbine_foundation_c40_concrete}' },
+        { key: '${turbine_foundation_c45_concrete}' },
+        '${pedestal_column_height}', '${burial_depth_fan_foundation}',
+        '${upper_pedestal_column_radius}', '${flange_height_value}', '${bottom_diameter_fan_foundation}'
+      ]
+    }
   ],
   '道路': [
     { title: '', cols: 3, fields: [
