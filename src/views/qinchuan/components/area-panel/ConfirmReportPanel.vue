@@ -138,27 +138,30 @@
               </el-table>
             </div>
 
-            <!-- 固定圈数表：圈数不可编辑，根数由用户填写 -->
-            <div v-else-if="subModule.type === 'fixedRows'" class="table-wrapper">
-              <el-table :data="subModule.rows" size="small" border class="custom-table">
-                <el-table-column
-                  v-for="(col, cIdx) in subModule.columns"
-                  :key="cIdx"
-                  :label="col"
-                  align="center"
-                  header-align="center"
-                >
-                  <template #default="{ row }">
-                    <span v-if="cIdx === 0">{{ row.label }}</span>
-                    <el-input
-                      v-else
-                      v-model="formData[row.fieldKey]"
-                      size="small"
-                      class="table-edit-input"
-                    />
-                  </template>
-                </el-table-column>
-              </el-table>
+            <!-- 固定圈数表：放在风机基础参数末尾，圈数不可编辑，根数由用户填写 -->
+            <div v-else-if="subModule.type === 'fixedRows'" class="fixed-rows-layout">
+              <div class="field-label fixed-rows-label">{{ subModule.label }}</div>
+              <div class="fixed-rows-table">
+                <el-table :data="subModule.rows" size="small" border class="custom-table">
+                  <el-table-column
+                    v-for="(col, cIdx) in subModule.columns"
+                    :key="cIdx"
+                    :label="col"
+                    align="center"
+                    header-align="center"
+                  >
+                    <template #default="{ row }">
+                      <span v-if="cIdx === 0">{{ row.label }}</span>
+                      <el-input
+                        v-else
+                        v-model="formData[row.fieldKey]"
+                        size="small"
+                        class="table-edit-input"
+                      />
+                    </template>
+                  </el-table-column>
+                </el-table>
+              </div>
             </div>
 
             <!-- 5. 概算总表 (树形合并) -->
@@ -905,6 +908,24 @@ onUnmounted(() => {
 .edit-textarea :deep(.el-textarea__inner) { background-color: #f9fafb; box-shadow: 0 0 0 1px #dcdfe6 inset; }
 .unit-text { color: #999; font-size: 13px; padding-right: 8px; }
 .table-wrapper { margin-top: 12px; border-radius: 4px; overflow-x: auto; }
+.fixed-rows-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 12px;
+}
+.fixed-rows-label {
+  flex: 0 0 130px;
+  line-height: 32px;
+}
+.fixed-rows-table {
+  width: calc(66.6667% - 8px);
+  min-width: 360px;
+  max-width: 100%;
+}
+.fixed-rows-table .custom-table {
+  width: 100%;
+}
 .custom-table { width: 100%; }
 .custom-table :deep(th.el-table__cell) { background-color: #f4f6f8; color: #333; font-weight: 500; }
 /* 所有表格的表头文字水平、垂直居中 */
