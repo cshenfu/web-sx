@@ -33,15 +33,22 @@ export function buildWindFC(project) {
   const normal = []
   const reserve = []
 
+  let normalNumber = 0
+  let reserveNumber = 0
+
   for (const [index, point] of (project?.windTurbinePoints || []).entries()) {
     const lng = Number(point.longitude)
     const lat = Number(point.latitude)
     if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue
 
     const isReserve = Number(point.isReserve) === 1
+    const number = isReserve ? ++reserveNumber : ++normalNumber
+    const label = isReserve
+      ? `备${String(number).padStart(2, '0')}`
+      : `ZX${String(number).padStart(2, '0')}`
     const feature = {
       type: 'Feature',
-      properties: { projectId: project.id, index, isReserve: isReserve ? 1 : 0 },
+      properties: { projectId: project.id, index, isReserve: isReserve ? 1 : 0, turbineLabel: label },
       geometry: { type: 'Point', coordinates: [lng, lat] },
     }
     ;(isReserve ? reserve : normal).push(feature)
