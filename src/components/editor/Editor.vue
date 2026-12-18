@@ -112,6 +112,27 @@
         );
     };
 
+    // 判断图片原来属于公有桶还是私有桶。
+    // OSS/OBS 通过 bucket 子域名识别；RustFS 通过 URL 路径中的 bucket 名识别。
+    const isPublicStorageUrl = (src) => {
+        if (!src) return false;
+
+        try {
+            const parsedUrl = new URL(src);
+            const hostname = parsedUrl.hostname.toLowerCase();
+
+            if (hostname.includes('rustfs.wh-ge.com')) {
+                const bucket = parsedUrl.pathname.split('/').filter(Boolean)[0] || '';
+                return bucket.endsWith('-public') || bucket.includes('public');
+            }
+
+            const bucketHost = hostname.split('.')[0];
+            return bucketHost.endsWith('-public') || bucketHost.includes('public');
+        } catch {
+            return false;
+        }
+    };
+
     // 从自有存储服务的完整 URL 中提取对象 key。
     // RustFS 使用 path-style：/bucket/object-key；阿里云 OSS、华为云 OBS
     // 通常使用 bucket 子域名：/object-key，不能误删 object key 的第一段。
@@ -147,6 +168,10 @@
             const src = img.getAttribute('src') || '';
             if (!isOwnStorageUrl(src)) return;
 
+            // 保存桶类型标记，避免 URL 转成裸 key 后丢失公有/私有桶信息。
+            const bucketScope = isPublicStorageUrl(src) ? 'public' : 'private';
+            img.setAttribute('data-storage-scope', bucketScope);
+
             const key = extractKeyFromUrl(src);
             if (key) {
                 img.setAttribute('src', key);
@@ -171,13 +196,17 @@
                 if (!src) return;
 
                 let objectKey = src;
+                let isPublic = img.getAttribute('data-storage-scope') === 'public';
+
                 if (/^https?:\/\//i.test(src)) {
                     if (!isOwnStorageUrl(src)) return;
+                    isPublic = isPublicStorageUrl(src);
                     objectKey = extractKeyFromUrl(src);
                     if (!objectKey) return;
+                    img.setAttribute('data-storage-scope', isPublic ? 'public' : 'private');
                 }
 
-                const signedUrl = await obsUpload.getFileUrl(objectKey);
+                const signedUrl = await obsUpload.getFileUrl(objectKey, { isPublic });
                 if (signedUrl) {
                     img.setAttribute('src', signedUrl);
                 }
