@@ -2251,6 +2251,49 @@ function clearMapIconLayers() {
   renderedMapLayerIds.clear()
 }
 
+
+function addWindNumberLayer({ sourceId, layerId, featureCollection }) {
+  const map = mapRef.value?.getMap?.()
+  if (!map || !featureCollection?.features?.length) return
+  if (map.getLayer(layerId)) map.removeLayer(layerId)
+  if (map.getSource(sourceId)) map.removeSource(sourceId)
+  map.addSource(sourceId, { type: 'geojson', data: featureCollection })
+  map.addLayer({
+    id: layerId,
+    type: 'symbol',
+    source: sourceId,
+    layout: {
+      'text-field': ['get', 'turbineLabel'],
+      'text-font': ['Open Sans Semibold', 'Arial Unicode MS Bold'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 8, 9, 12, 11, 16, 13],
+      'text-anchor': 'top',
+      'text-offset': [0, 1.15],
+      'text-allow-overlap': true,
+      'text-ignore-placement': true,
+    },
+    paint: {
+      'text-color': '#1f2937',
+      'text-halo-color': '#ffffff',
+      'text-halo-width': 1.5,
+      'text-halo-blur': 0.3,
+    },
+  })
+}
+
+
+function removeWindNumberLayers() {
+  const map = mapRef.value?.getMap?.()
+  if (!map) return
+  for (const [layerId, sourceId] of [
+    ['overview-project-wind-normal-number', 'overview-project-wind-normal-number-source'],
+    ['overview-project-wind-reserve-number', 'overview-project-wind-reserve-number-source'],
+  ]) {
+    if (map.getLayer(layerId)) map.removeLayer(layerId)
+    if (map.getSource(sourceId)) map.removeSource(sourceId)
+    renderedMapLayerIds.delete(layerId)
+  }
+}
+
 async function renderSelectedProjectIcons(project) {
   if (!mapRef.value || !mapReady.value || !project) return
   clearSelectedProjectIcons()
@@ -2286,12 +2329,17 @@ async function renderSelectedProjectIcons(project) {
     fallbackColor: '#ef4444',
     fallbackRadius: 3,
   })
+  addWindNumberLayer({ sourceId: 'overview-project-wind-normal-number-source', layerId: 'overview-project-wind-normal-number', featureCollection: wf.normal })
+  addWindNumberLayer({ sourceId: 'overview-project-wind-reserve-number-source', layerId: 'overview-project-wind-reserve-number', featureCollection: wf.reserve })
+  renderedMapLayerIds.add('overview-project-wind-normal-number')
+  renderedMapLayerIds.add('overview-project-wind-reserve-number')
   syncAllProjectIcons()
 }
 
 function clearSelectedProjectIcons() {
   if (!mapRef.value) return
   const map = mapRef.value.getMap?.()
+  removeWindNumberLayers()
   const layers = [
     'overview-project-wind-all',
     'overview-project-wind-bx-all',
