@@ -47,8 +47,7 @@
             <span class="name">{{ item.attributes?.name || '未命名' }}</span>
           </div>
           <div class="item-meta">
-            <span>👤 {{ item.attributes?.layerName || '未命名图层' }}</span>
-            <span>🕒 {{ item.attributes?.name || '-' }}</span>
+            <span>图层：{{ item.attributes?.layerName || '-' }}</span>
           </div>
         </div>
         <div v-if="!pagedList.length" class="empty-tip">暂无避让区数据</div>
@@ -73,7 +72,6 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { Search, ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'   // 新增
 
 const props = defineProps({
   list: { type: Array, default: () => [] },
@@ -87,14 +85,6 @@ const emit = defineEmits(['update:collapsed', 'select', 'fold-change', 'add', 'i
 const filters = ref({ type: '', lineType: '' })
 const currentPage = ref(1)
 const pageSize = ref(10)
-// 新增：占位方法
-function handleImport() {
-  ElMessage.info('导入避让区域功能开发中')
-}
-
-function handleAdd() {
-  ElMessage.info('添加避让区域功能开发中')
-}
 // 过滤
 const filteredList = computed(() => {
   return props.list.filter(item => {
