@@ -22,7 +22,7 @@
     >
       <div class="detail-title">{{ activeFeature.attributes?.name || '未命名避让区' }}</div>
       <div class="detail-row">
-        <span class="detail-label">类型编码</span>
+        <span class="detail-label">类型</span>
         <span class="detail-value">{{ activeFeature.attributes?.typeCode || '-' }}</span>
       </div>
       <div class="detail-row">
@@ -33,7 +33,7 @@
 
     <el-dialog v-model="addDialogVisible" title="添加避让区域" width="460px" :close-on-click-modal="false" @closed="handleAddDialogClosed">
       <el-form label-width="90px">
-        <el-form-item label="类型编码"><el-input v-model="editAttributes.typeCode" placeholder="请输入类型字典编码" clearable /></el-form-item>
+        <el-form-item label="类型"><el-input v-model="editAttributes.typeCode" placeholder="请输入类型字典编码" clearable /></el-form-item>
         <el-form-item label="图层名"><el-input v-model="editAttributes.layerName" placeholder="请输入图层名" clearable /></el-form-item>
         <el-form-item label="名称"><el-input v-model="editAttributes.name" placeholder="请输入区域名称" clearable /></el-form-item>
       </el-form>
@@ -53,7 +53,7 @@
       <div v-if="importFeatures.length" class="import-tip">已解析 {{ importFeatures.length }} 个区域，已在地图上预览。保存前会再次校验陕西省边界。</div>
       <el-alert v-if="importError" :title="importError" type="error" :closable="false" show-icon />
       <el-form label-width="90px" style="margin-top: 16px">
-        <el-form-item label="类型编码"><el-input v-model="editAttributes.typeCode" placeholder="请输入类型字典编码" clearable /></el-form-item>
+        <el-form-item label="类型"><el-input v-model="editAttributes.typeCode" placeholder="请输入类型字典编码" clearable /></el-form-item>
         <el-form-item label="图层名"><el-input v-model="editAttributes.layerName" placeholder="请输入图层名" clearable /></el-form-item>
         <el-form-item label="名称"><el-input v-model="editAttributes.name" placeholder="可留空，优先使用 KML 中的区域名称" clearable /></el-form-item>
       </el-form>
