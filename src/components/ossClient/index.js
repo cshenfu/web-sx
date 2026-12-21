@@ -114,7 +114,7 @@ const extractObjectKey = (filePath, bucket) => {
     const cleanBucket = String(bucket || '').replace(/^\/+|\/+$/g, '');
 
     // 如果传入完整 URL，取 pathname
-            if (/^https?:\/\//i.test(filePathValue)) {
+            if (filePathValue.startsWith('http://') || filePathValue.startsWith('https://')) {
         try {
             const parsedUrl = new URL(value);
             value = parsedUrl.pathname;
