@@ -12,16 +12,7 @@
       <!-- 顶部搜索栏 -->
      <!-- 顶部搜索栏 -->
         <div class="search-bar">
-        <el-select v-model="filters.type" placeholder="避让类型" size="small" clearable style="width: 110px">
-            <el-option label="矿区" value="矿区" />
-            <el-option label="生态保护区" value="生态保护区" />
-            <el-option label="耕地" value="耕地" />
-            <el-option label="不可用" value="不可用" />
-        </el-select>
-        <el-select v-model="filters.lineType" placeholder="线路类型" size="small" clearable style="width: 110px">
-            <el-option label="已建项目" value="已建项目" />
-            <el-option label="规划项目" value="规划项目" />
-        </el-select>
+        <el-input v-model="filters.typeCode" placeholder="类型编码" size="small" clearable style="width: 120px" @keyup.enter="handleSearch" />
         <el-button size="small" type="primary" @click="handleSearch">
             <el-icon><Search /></el-icon>
         </el-button>
@@ -82,15 +73,14 @@ const props = defineProps({
 
 const emit = defineEmits(['update:collapsed', 'select', 'fold-change', 'add', 'import'])
 
-const filters = ref({ type: '', lineType: '' })
+const filters = ref({ typeCode: '' })
 const currentPage = ref(1)
 const pageSize = ref(10)
 // 过滤
 const filteredList = computed(() => {
   return props.list.filter(item => {
     const attrs = item.attributes || {}
-    if (filters.value.type && (attrs.typeCode ?? attrs.type) !== filters.value.type) return false
-    if (filters.value.lineType && attrs.lineType !== filters.value.lineType) return false
+    if (filters.value.typeCode && !String(attrs.typeCode || '').includes(filters.value.typeCode.trim())) return false
     return true
   })
 })
