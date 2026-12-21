@@ -111,6 +111,7 @@ const reportLoading = ref(false)
 const activeTab = ref('base')
 const detail = ref({})
 const report = ref(null)
+const boosterStationCoordinate = ref('')
 const { getFileUrl } = useOssUpload()
 
 const base = computed(() => detail.value.projectBaseInfo || detail.value || {})
@@ -157,19 +158,12 @@ const baseDisplayFields = computed(() => {
   return [
     { label: '规划总容量', value: formatCapacity(b.totalProjectCapacity) },
     { label: '本期容量', value: formatCapacity(b.currentProjectCapacity) },
-    { label: '容量配置方式', value: b.capacityModeStr ?? b.capacityMode },
-    { label: '备用风机数量', value: b.spareDeviceNum },
-    { label: '项目类型', value: b.itemTypeStr ?? b.itemType },
-    { label: '项目地形', value: b.terrainType },
     { label: '储能系统', value: b.energyStorageSystem },
+    { label: '场区坐标', value: Array.isArray(coordinate) ? coordinate.map((p, i) => '点位' + (i + 1) + '：' + formatPoint(p)).join('；') : coordinate },
     { label: '倾向使用风机', value: formatPreferDeviceCodes(b.preferDeviceCodes) },
     { label: '倾向轮毂高度', value: b.preferHubHeight === null || b.preferHubHeight === undefined || b.preferHubHeight === '' ? '-' : b.preferHubHeight + (b.hubTypeStr || b.hubType || 'm') },
-    { label: '场区坐标', value: c.coordinateFile?.filename ? c.coordinateFile : (Array.isArray(coordinate) ? coordinate.map((p, i) => '点位' + (i + 1) + '：' + formatPoint(p)).join('；') : coordinate) },
-    { label: '风机点位坐标', value: c.windTurbineFile?.filename ? c.windTurbineFile : (Array.isArray(points) ? points.map((p, i) => '点位' + (i + 1) + '：' + formatPoint(p)).join('；') : points) },
-    { label: '升压站坐标', value: formatBoosterStation(b, c) },
-    { label: '征地类型', value: b.landAcquisitionTypeStr ?? b.landAcquisitionType },
-    { label: '送出工程单价/万元', value: b.sendOutUnitPrice },
-    { label: '送出线路方式', value: b.powerRunWay },
+    { label: '风机点位坐标', value: Array.isArray(points) ? points.map((p, i) => '点位' + (i + 1) + '：' + formatPoint(p)).join('；') : points },
+    { label: '升压站坐标', value: boosterStationCoordinate.value || formatBoosterStationStatus(c) },
     { label: '地形照片', value: c.terrainFiles || [], kind: 'images' },
   ]
 })
@@ -216,11 +210,41 @@ function formatPreferDeviceCodes(value) {
   if (Array.isArray(parsed)) return parsed.map(item => typeof item === 'object' ? (item.deviceName || item.deviceCode || item.name || JSON.stringify(item)) : item).join('、')
   return parsed || '-'
 }
-function formatBoosterStation(b, c) {
-  if (c.boosterStationPointFile?.length) return c.boosterStationPointFile.map((f, i) => '点位' + (i + 1) + '：' + (f.filename || '-') + (f.isBest ? '（最优）' : '')).join('；')
-  const source = parseJson(b.boosterStationLocations || b.userBoosterStationAreaPoint)
-  if (Array.isArray(source)) return source.map((p, i) => '点位' + (i + 1) + '：' + formatPoint(p)).join('；')
-  return source || '-'
+function formatBoosterStationStatus(c) {
+  const files = c.boosterStationPointFile || []
+  if (!files.length) return '-'
+  const selected = files.find(file => Number(file.isBest) === 1) || files[0]
+  return Number(selected.isBest) === 1 ? '最优点（坐标解析中）' : '非最优点（坐标解析中）'
+}
+async function loadBoosterStationCoordinate(c) {
+  boosterStationCoordinate.value = ''
+  const files = c?.boosterStationPointFile || []
+  if (!files.length) return
+  const selected = files.find(file => Number(file.isBest) === 1) || files[0]
+  const key = selected?.objectKey || selected?.filePath
+  if (!key) {
+    boosterStationCoordinate.value = Number(selected.isBest) === 1 ? '最优点' : '非最优点'
+    return
+  }
+  try {
+    const url = /^https?:\\/\\//i.test(key) ? key : await getFileUrl(key)
+    if (!url) throw new Error('无法获取升压站 KML 地址')
+    const response = await fetch(url)
+    if (!response.ok) throw new Error('升压站 KML 下载失败')
+    const xml = new DOMParser().parseFromString(await response.text(), 'application/xml')
+    const parserError = xml.querySelector('parsererror')
+    if (parserError) throw new Error('升压站 KML 格式错误')
+    const pointCoordinates = xml.querySelector('Point coordinates')?.textContent?.trim()
+    const coordinateText = pointCoordinates || xml.querySelector('coordinates')?.textContent?.trim()
+    if (!coordinateText) throw new Error('KML 中未找到坐标')
+    const pair = coordinateText.split(/[\\s]+/)[0].split(',')
+    if (pair.length < 2 || !pair[0] || !pair[1]) throw new Error('升压站坐标格式错误')
+    const status = Number(selected.isBest) === 1 ? '最优点' : '非最优点'
+    boosterStationCoordinate.value = pair[0] + ', ' + pair[1] + '（' + status + '）'
+  } catch (error) {
+    console.warn('解析升压站 KML 坐标失败', error)
+    boosterStationCoordinate.value = Number(selected.isBest) === 1 ? '最优点（坐标暂不可用）' : '非最优点（坐标暂不可用）'
+  }
 }
 const investmentRows = computed(() => {
   const source = investment.value
@@ -343,7 +367,7 @@ onMounted(async () => {
     const res = await getWindProjectDetail(projectId)
     if (res?.code !== undefined && ![0, 200].includes(res.code)) throw new Error(res.msg || '获取详情失败')
     detail.value = res?.data || {}
-    await loadReport()
+    await Promise.all([loadReport(), loadBoosterStationCoordinate(condition.value)])
   } catch (error) {
     ElMessage.error(error?.message || '获取项目详情失败')
   } finally {
