@@ -2,9 +2,6 @@
   <div class="avoidance-page">
     <MapGL ref="mapRef" :style="satelliteStyle" @ready="onMapReady" />
 
-    <!-- whln 图层控件放在右侧，避开右侧避让区域列表 -->
-    <div ref="layerControlHost" class="avoidance-layer-dock" />
-
     <!-- 右侧避让区域列表 -->
     <AvoidanceListPanel
       v-model:collapsed="isListCollapsed"
@@ -47,7 +44,6 @@ import { useProvinceAreaData } from '@/views/qinchuan/js/useProvinceAreaData'
 import { attachSxLayers } from '@/components/site-map/attachSxLayers'
 
 const mapRef = ref(null)
-const layerControlHost = ref(null)
 const mapReady = ref(false)
 const isListCollapsed = ref(false)
 
@@ -97,12 +93,12 @@ function onMapReady() {
   map.on('move', updateDetailCardPosition)
   map.on('zoom', updateDetailCardPosition)
 
-  // whln 原生图层控件挂载到右侧独立区域，避免弹出内容超出左侧屏幕
+  // whln 图层控件与测距工具使用同一地图控件位置（左下角），保持同列排列
   try {
     layerControl = attachSxLayers(map, {
       hideUi: false,
-      placement: 'dock',
-      container: layerControlHost.value,
+      placement: 'control',
+      position: 'bottom-left',
       showLayerDetail: false
     })
   } catch (error) {
@@ -313,17 +309,6 @@ onUnmounted(() => {
   background: #03162e;
 }
 
-.avoidance-layer-dock {
-  position: absolute;
-  z-index: 35;
-  top: 16px;
-  right: 516px;
-  width: 320px;
-  max-height: calc(100% - 32px);
-  overflow: auto;
-  pointer-events: auto;
-}
-
 .detail-card {
   position: absolute;
   z-index: 30;
@@ -363,11 +348,4 @@ onUnmounted(() => {
   color: #303133;
 }
 
-@media (max-width: 1100px) {
-  .avoidance-layer-dock {
-    right: 16px;
-    top: 16px;
-    width: min(320px, calc(100% - 32px));
-  }
-}
 </style>
