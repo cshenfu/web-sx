@@ -227,7 +227,7 @@ async function loadBoosterStationCoordinate(c) {
     return
   }
   try {
-    const url = /^https?:\\/\\//i.test(key) ? key : await getFileUrl(key)
+    const url = key.startsWith('http://') || key.startsWith('https://') ? key : await getFileUrl(key)
     if (!url) throw new Error('无法获取升压站 KML 地址')
     const response = await fetch(url)
     if (!response.ok) throw new Error('升压站 KML 下载失败')
