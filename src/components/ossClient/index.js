@@ -114,7 +114,7 @@ const extractObjectKey = (filePath, bucket) => {
     const cleanBucket = String(bucket || '').replace(/^\/+|\/+$/g, '');
 
     // 如果传入完整 URL，取 pathname
-    if (/^https?:\/\//i.test(value)) {
+            if (/^https?:\/\//i.test(filePathValue)) {
         try {
             const parsedUrl = new URL(value);
             value = parsedUrl.pathname;
@@ -925,7 +925,7 @@ export function useOssUpload() {
             }
 
             // 统一通过后端获取临时下载地址，不再由前端 OSS SDK 自行签名
-            const data = `objectKey=${encodeURIComponent(filePathValue.replace(/^\\/+/, ''))}`;
+            const data = \`objectKey=\${encodeURIComponent(filePathValue.replace(/^\/+/, ''))}\`;
             const response = await getTempDownloadUrl(data);
 
             if (response?.code === 200 && response?.data) {
