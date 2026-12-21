@@ -2,6 +2,12 @@
   <div class="avoidance-page">
     <MapGL ref="mapRef" :style="satelliteStyle" @ready="onMapReady" @draw-create="handleDrawCreate" @draw-update="handleDrawUpdate" />
 
+    <div v-if="drawingActive || drawnGeometry" class="avoidance-draw-toolbar">
+      <span class="draw-toolbar-tip">{{ drawingActive && !drawnGeometry ? '请在地图上绘制避让区域，双击结束' : '可拖动顶点调整区域形状' }}</span>
+      <el-button size="default" @click="cancelDrawing">取消</el-button>
+      <el-button size="default" type="primary" :disabled="!drawnGeometry" @click="openAddDialog">保存</el-button>
+    </div>
+
     <!-- 右侧避让区域列表 -->
     <AvoidanceListPanel
       v-model:collapsed="isListCollapsed"
@@ -10,7 +16,7 @@
       :loading="provinceAreaLoading"
       @select="handleSelectFromList"
       @fold-change="handlePanelFold"
-      @add="openAddDialog"
+      @add="startAvoidanceDrawing"
       @import="openImportDialog"
     />
 
@@ -31,17 +37,16 @@
       </div>
     </div>
 
-    <el-dialog v-model="addDialogVisible" title="添加避让区域" width="460px" :close-on-click-modal="false" @closed="handleAddDialogClosed">
+    <el-dialog v-model="addDialogVisible" title="保存避让区域" width="460px" :close-on-click-modal="false">
       <el-form label-width="90px">
         <el-form-item label="类型"><el-input v-model="editAttributes.typeCode" placeholder="请输入类型字典编码" clearable /></el-form-item>
         <el-form-item label="图层名"><el-input v-model="editAttributes.layerName" placeholder="请输入图层名" clearable /></el-form-item>
         <el-form-item label="名称"><el-input v-model="editAttributes.name" placeholder="请输入区域名称" clearable /></el-form-item>
       </el-form>
-      <div class="draw-tip">{{ drawnGeometry ? '已完成区域绘制，可以保存；如需调整可重新绘制。' : '点击“开始绘制”后，在地图上依次绘制区域顶点，双击结束。' }}</div>
+      <div class="draw-tip">确认属性后提交。若需调整区域，请关闭此窗口并在地图上拖动顶点。</div>
       <template #footer>
-        <el-button @click="startAvoidanceDrawing">{{ drawnGeometry ? '重新绘制' : '开始绘制' }}</el-button>
-        <el-button @click="cancelAddDialog">取消</el-button>
-        <el-button type="primary" :loading="saving" :disabled="!drawnGeometry" @click="saveDrawnFeature">保存</el-button>
+        <el-button @click="addDialogVisible = false">返回地图编辑</el-button>
+        <el-button type="primary" :loading="saving" :disabled="!drawnGeometry" @click="saveDrawnFeature">确认保存</el-button>
       </template>
     </el-dialog>
     <el-dialog v-model="importDialogVisible" title="导入避让区域（KML）" width="500px" :close-on-click-modal="false" @closed="handleImportDialogClosed">
@@ -96,6 +101,7 @@ const addDialogVisible = ref(false)
 const importDialogVisible = ref(false)
 const saving = ref(false)
 const drawnGeometry = ref(null)
+const drawingActive = ref(false)
 const activeDrawFeatureId = ref(null)
 const kmlInputRef = ref(null)
 const importFileName = ref('')
@@ -335,13 +341,16 @@ function handlePanelFold() {
   nextTick(() => activeMap?.resize?.())
 }
 
+
 function openAddDialog() {
-  resetAttributes()
-  drawnGeometry.value = null
-  activeDrawFeatureId.value = null
+  if (!drawnGeometry.value) return ElMessage.warning('请先在地图上绘制避让区域')
+  const error = validateShaanxiGeometry(drawnGeometry.value)
+  if (error) return ElMessage.warning(error)
+  drawingActive.value = false
   addDialogVisible.value = true
 }
 function openImportDialog() {
+  if (drawingActive.value || drawnGeometry.value) return ElMessage.warning('请先完成或取消当前地图绘制')
   resetAttributes()
   clearImportPreview()
   importFeatures.value = []
@@ -355,40 +364,68 @@ function resetAttributes() {
   editAttributes.name = ''
 }
 function startAvoidanceDrawing() {
+  if (!mapReady.value || !activeMap) return ElMessage.warning('地图尚未加载完成，请稍后重试')
   const draw = mapRef.value?.getDraw?.()
-  if (!draw) return ElMessage.warning('地图绘图工具尚未初始化，请稍后重试')
-  removeActiveDrawFeature()
+  if (!draw || typeof draw.changeMode !== 'function') {
+    console.error('[avoidance] MapGL Draw 实例不可用', { mapReady: mapReady.value, draw })
+    return ElMessage.error('地图绘图工具初始化失败，请刷新页面后重试')
+  }
+  if (activeDrawFeatureId.value != null) {
+    try { draw.delete(activeDrawFeatureId.value) } catch (error) { console.warn(error) }
+  }
+  activeDrawFeatureId.value = null
   drawnGeometry.value = null
-  draw.changeMode('draw_polygon')
+  addDialogVisible.value = false
+  drawingActive.value = true
+  activeFeature.value = null
+  detailCard.visible = false
+  try {
+    draw.changeMode('draw_polygon')
+    ElMessage.info('请在地图上依次点击绘制区域顶点，双击结束')
+  } catch (error) {
+    drawingActive.value = false
+    console.error('[avoidance] 启动 Polygon 绘制失败', error)
+    ElMessage.error('启动绘制失败，请检查地图绘图工具')
+  }
 }
 function handleDrawCreate(features) {
-  if (!addDialogVisible.value) return
+  if (!drawingActive.value) return
   const polygon = (features || []).find(item => item.geometry?.type === 'Polygon')
   if (!polygon) return
   activeDrawFeatureId.value = polygon.id
   drawnGeometry.value = polygon.geometry
   const validation = validateShaanxiGeometry(polygon.geometry)
   if (validation) ElMessage.warning(validation)
-  mapRef.value?.getDraw?.()?.changeMode('simple_select')
+  const draw = mapRef.value?.getDraw?.()
+  try {
+    draw?.changeMode('direct_select', { featureId: polygon.id })
+  } catch (error) {
+    console.warn('[avoidance] 切换顶点编辑模式失败', error)
+    draw?.changeMode('simple_select')
+  }
 }
 function handleDrawUpdate(features) {
-  if (!activeDrawFeatureId.value) return
-  const feature = (features || []).find(item => item.id === activeDrawFeatureId.value)
-  if (feature) drawnGeometry.value = feature.geometry
+  if (activeDrawFeatureId.value == null) return
+  const feature = (features || []).find(item => String(item.id) === String(activeDrawFeatureId.value))
+  if (feature?.geometry?.type === 'Polygon') {
+    drawnGeometry.value = feature.geometry
+    const validation = validateShaanxiGeometry(feature.geometry)
+    if (validation) ElMessage.warning(validation)
+  }
 }
 function removeActiveDrawFeature() {
+  const draw = mapRef.value?.getDraw?.()
   if (activeDrawFeatureId.value != null) {
-    try { mapRef.value?.getDraw?.()?.delete?.(activeDrawFeatureId.value) } catch (error) { console.warn(error) }
+    try { draw?.delete?.(activeDrawFeatureId.value) } catch (error) { console.warn(error) }
   }
   activeDrawFeatureId.value = null
 }
-function handleAddDialogClosed() {
+function cancelDrawing() {
   removeActiveDrawFeature()
   drawnGeometry.value = null
-  mapRef.value?.getDraw?.()?.changeMode('simple_select')
-}
-function cancelAddDialog() {
+  drawingActive.value = false
   addDialogVisible.value = false
+  mapRef.value?.getDraw?.()?.changeMode('simple_select')
 }
 function validateShaanxiGeometry(geometry) {
   if (!geometry || !['Polygon', 'MultiPolygon'].includes(geometry.type)) return '请绘制或导入有效的面区域'
@@ -429,6 +466,10 @@ async function saveDrawnFeature() {
     await createAvoidanceFeature(drawnGeometry.value)
     ElMessage.success('避让区域添加成功')
     addDialogVisible.value = false
+    removeActiveDrawFeature()
+    drawnGeometry.value = null
+    drawingActive.value = false
+    mapRef.value?.getDraw?.()?.changeMode('simple_select')
     await fetchAllProvinceAreaData()
   } catch (error) {
     ElMessage.error(error?.message || '新增避让区域失败')
@@ -606,6 +647,13 @@ onUnmounted(() => {
   flex: 1;
   color: #303133;
 }
+.avoidance-draw-toolbar {
+  position: absolute; top: 20px; right: 24px; z-index: 60;
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 1px solid rgba(96, 165, 250, 0.55); border-radius: 8px;
+  background: rgba(10, 25, 48, 0.92); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+}
+.draw-toolbar-tip { color: #e2e8f0; font-size: 12px; }
 .draw-tip, .import-tip { margin-top: 10px; color: #64748b; font-size: 12px; line-height: 1.6; }
 .import-file-row { display: flex; align-items: center; gap: 12px; }
 .import-file-row input { display: none; }
