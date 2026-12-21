@@ -113,7 +113,7 @@ const detail = ref({})
 const report = ref(null)
 const { getFileUrl } = useOssUpload()
 
-const base = computed(() => detail.value.projectBaseInfo || {})
+const base = computed(() => detail.value.projectBaseInfo || detail.value || {})
 const condition = computed(() => detail.value.projectBuildCondition || {})
 const investment = computed(() => detail.value.projectInvestmentSetup || [])
 const VALUE_LABELS = {
@@ -148,20 +148,28 @@ const parseJson = value => {
   if (typeof value !== 'string') return value
   try { return JSON.parse(value) } catch (e) { return value }
 }
+const formatCapacity = value => value === null || value === undefined || value === '' ? '-' : value + 'MW'
 const baseDisplayFields = computed(() => {
   const b = base.value
   const c = condition.value
   const points = parseJson(b.devicePoints)
   const coordinate = parseJson(b.coordinate)
   return [
-    { label: '规划总容量', value: b.totalProjectCapacity ? b.totalProjectCapacity + 'MW' : '-' },
-    { label: '本期容量', value: b.currentProjectCapacity ? b.currentProjectCapacity + 'MW' : '-' },
+    { label: '规划总容量', value: formatCapacity(b.totalProjectCapacity) },
+    { label: '本期容量', value: formatCapacity(b.currentProjectCapacity) },
+    { label: '容量配置方式', value: b.capacityModeStr ?? b.capacityMode },
+    { label: '备用风机数量', value: b.spareDeviceNum },
+    { label: '项目类型', value: b.itemTypeStr ?? b.itemType },
+    { label: '项目地形', value: b.terrainType },
     { label: '储能系统', value: b.energyStorageSystem },
-    { label: '场区坐标', value: c.coordinateFile?.filename ? c.coordinateFile : (Array.isArray(coordinate) ? coordinate.map((p, i) => '点位' + (i + 1) + '：' + formatPoint(p)).join('；') : coordinate) },
     { label: '倾向使用风机', value: formatPreferDeviceCodes(b.preferDeviceCodes) },
-    { label: '倾向轮毂高度', value: b.preferHubHeight ? b.preferHubHeight + (b.hubTypeStr || b.hubType || 'm') : '-' },
+    { label: '倾向轮毂高度', value: b.preferHubHeight === null || b.preferHubHeight === undefined || b.preferHubHeight === '' ? '-' : b.preferHubHeight + (b.hubTypeStr || b.hubType || 'm') },
+    { label: '场区坐标', value: c.coordinateFile?.filename ? c.coordinateFile : (Array.isArray(coordinate) ? coordinate.map((p, i) => '点位' + (i + 1) + '：' + formatPoint(p)).join('；') : coordinate) },
     { label: '风机点位坐标', value: c.windTurbineFile?.filename ? c.windTurbineFile : (Array.isArray(points) ? points.map((p, i) => '点位' + (i + 1) + '：' + formatPoint(p)).join('；') : points) },
     { label: '升压站坐标', value: formatBoosterStation(b, c) },
+    { label: '征地类型', value: b.landAcquisitionTypeStr ?? b.landAcquisitionType },
+    { label: '送出工程单价/万元', value: b.sendOutUnitPrice },
+    { label: '送出线路方式', value: b.powerRunWay },
     { label: '地形照片', value: c.terrainFiles || [], kind: 'images' },
   ]
 })
