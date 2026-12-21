@@ -32,7 +32,7 @@
                   <template v-if="item.kind === 'location'">
                     <template v-if="item.mode === 'points'">
                       <div v-if="item.value.length" class="file-links">
-                        <span v-for="(point, index) in item.value" :key="index">点位{{ index + 1 }}：{{ formatPoint(point) }}</span>
+                        <span v-for="(point, index) in item.value" :key="index">点位{{ index + 1 }}：{{ formatPoint(point) }}{{ isBestPoint(point) ? '（最优点）' : '' }}</span>
                       </div>
                       <span v-else>-</span>
                     </template>
@@ -240,6 +240,9 @@ const conditionDisplayFields = computed(() => {
     { label: '中尺度点位', value: c.mesoscalePoint },
   ]
 })
+function isBestPoint(point) {
+  return Number(point?.isBest) === 1
+}
 function formatPoint(point) {
   if (point === null || point === undefined) return '-'
   if (Array.isArray(point)) return point.join(', ')
