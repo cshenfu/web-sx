@@ -395,13 +395,27 @@ function handleDrawCreate(features) {
   if (!polygon) return
   activeDrawFeatureId.value = polygon.id
   drawnGeometry.value = polygon.geometry
-  const draw = mapRef.value?.getDraw?.()
-  try {
-    draw?.changeMode('direct_select', { featureId: polygon.id })
-  } catch (error) {
-    console.warn('[avoidance] 切换顶点编辑模式失败', error)
-    draw?.changeMode('simple_select')
-  }
+  // draw.create 事件仍处于 Draw 内部事件派发过程中，不能在回调里立即 changeMode；
+  // 延后一帧，并使用 MapGL 已注册的顶点专用编辑模式，避免模式切换重入导致卡顿。
+  drawingActive.value = false
+  requestAnimationFrame(() => {
+    const draw = mapRef.value?.getDraw?.()
+    if (!draw || activeDrawFeatureId.value == null) return
+    const exists = draw.getAll?.()?.features?.some(item => String(item.id) === String(activeDrawFeatureId.value))
+    if (!exists) {
+      console.warn('[avoidance] 绘制完成后未找到临时 Polygon，跳过自动编辑模式切换')
+      return
+    }
+    try {
+      draw.changeMode('vertex_only_direct_select', { featureId: String(activeDrawFeatureId.value) })
+    } catch (error) {
+      console.error('[avoidance] 切换顶点编辑模式失败', error)
+      try { draw.changeMode('simple_select') } catch (modeError) {
+        console.error('[avoidance] 退出 Draw 模式失败', modeError)
+      }
+      ElMessage.warning('区域已绘制完成，可点击“编辑”重新进入顶点编辑')
+    }
+  })
 }
 function handleDrawUpdate(features) {
   if (activeDrawFeatureId.value == null) return
@@ -414,7 +428,7 @@ function editDrawnGeometry() {
   if (!drawnGeometry.value || activeDrawFeatureId.value == null) return
   const draw = mapRef.value?.getDraw?.()
   try {
-    draw?.changeMode('direct_select', { featureId: activeDrawFeatureId.value })
+    draw?.changeMode('vertex_only_direct_select', { featureId: String(activeDrawFeatureId.value) })
     drawingActive.value = true
   } catch (error) {
     console.error('[avoidance] 进入顶点编辑模式失败', error)
