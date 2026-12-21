@@ -339,8 +339,8 @@ function redirectToLogin(to) {
 // 全局路由守卫
 router.beforeEach((to) => {
   document.title = to.meta.title
-    ? `${to.meta.title} - 新能源项目前期工作AI平台`
-    : '新能源项目前期工作AI平台'
+    ? `${to.meta.title} - 华电绿秦·智策新能源项目前期AI决策平台`
+    : '华电绿秦·智策新能源项目前期AI决策平台'
 
   const token = sessionStorage.getItem('accessToken')
   const expired = isTokenExpired(token)

@@ -4,7 +4,7 @@
     <div class="header-left">
       <!-- 替换为你指定的路径 -->
       <img src="../assets/logo.png" alt="Logo" class="logo" />
-      <div class="platform-title">新能源项目前期工作AI平台</div>
+      <div class="platform-title">华电绿秦·智策新能源项目前期AI决策平台</div>
     </div>
 
     <!-- 中间：导航（绝对居中） -->
