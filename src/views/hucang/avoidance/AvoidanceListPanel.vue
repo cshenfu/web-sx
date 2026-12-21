@@ -78,7 +78,8 @@ import { ElMessage } from 'element-plus'   // 新增
 const props = defineProps({
   list: { type: Array, default: () => [] },
   activeGuid: { type: String, default: null },
-  collapsed: { type: Boolean, default: false }
+  collapsed: { type: Boolean, default: false },
+  loading: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:collapsed', 'select', 'fold-change'])
