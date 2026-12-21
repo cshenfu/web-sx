@@ -294,6 +294,20 @@ async function loadReport() {
   }
 }
 
+async function viewReportFile(fileUrl) {
+  if (!fileUrl) {
+    ElMessage.warning('当前报告暂无可查看文件')
+    return
+  }
+  try {
+    const url = /^https?:\\/\\//i.test(fileUrl) ? fileUrl : await getFileUrl(fileUrl)
+    if (!url) throw new Error('未能获取报告地址')
+    window.open(url, '_blank', 'noopener,noreferrer')
+  } catch (error) {
+    ElMessage.error(error?.message || '报告打开失败')
+  }
+}
+
 async function viewReport() {
   if (!report.value?.fileUrl) {
     ElMessage.warning('当前报告暂无可查看文件')
