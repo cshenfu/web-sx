@@ -79,7 +79,7 @@ import { attachSxLayers } from '@/components/site-map/attachSxLayers'
 import { ElMessage } from 'element-plus'
 import { addFeatureById } from '@/api/modules/gisLayer'
 import { parseKml } from '@/utils/parseCoordinate'
-import { booleanWithin, feature as turfFeature } from '@turf/turf'
+import { area as turfArea, difference as turfDifference, feature as turfFeature, featureCollection as turfFeatureCollection, union as turfUnion } from '@turf/turf'
 
 const mapRef = ref(null)
 const mapReady = ref(false)
@@ -453,17 +453,28 @@ function validateShaanxiGeometry(geometry) {
   if (!geometry || !['Polygon', 'MultiPolygon'].includes(geometry.type)) return '请绘制或导入有效的面区域'
   try {
     if (!shaanxiUnionFeature) {
-      const coordinates = []
-      ;(shaanxiBoundary.features || []).forEach(item => {
-        const boundaryGeometry = item?.geometry
-        if (boundaryGeometry?.type === 'Polygon') coordinates.push(boundaryGeometry.coordinates)
-        if (boundaryGeometry?.type === 'MultiPolygon') coordinates.push(...boundaryGeometry.coordinates)
-      })
-      if (!coordinates.length) throw new Error('陕西省边界数据为空')
-      // 将各地市边界组合成一个 MultiPolygon，避免 union 对相邻行政区做拓扑合并时失败。
-      shaanxiUnionFeature = turfFeature({ type: 'MultiPolygon', coordinates })
+      // shanxi.json 是地市级 FeatureCollection。不能直接把各地市面拼成
+      // MultiPolygon：相邻地市存在公共边界，跨市绘制时会被误判为越界。
+      const cityFeatures = (shaanxiBoundary.features || [])
+        .filter(item => ['Polygon', 'MultiPolygon'].includes(item?.geometry?.type))
+        .map(item => turfFeature(item.geometry))
+      if (!cityFeatures.length) throw new Error('陕西省边界数据为空')
+
+      // Turf 7 的 union 接收 FeatureCollection，将地市边界真正融合为省级范围。
+      shaanxiUnionFeature = cityFeatures.length === 1
+        ? cityFeatures[0]
+        : turfUnion(turfFeatureCollection(cityFeatures))
+      if (!shaanxiUnionFeature) throw new Error('陕西省地市边界合并结果为空')
     }
-    if (!shaanxiUnionFeature || !booleanWithin(turfFeature(geometry), shaanxiUnionFeature)) {
+
+    const targetFeature = turfFeature(geometry)
+    // 用差集判断是否有面积落在陕西省边界之外，而不是要求整个面落在某一个地市面内。
+    // 与 booleanWithin 相比，这种方式也允许绘制区域恰好贴着省界。
+    const outsideFeature = turfDifference(turfFeatureCollection([
+      targetFeature,
+      shaanxiUnionFeature
+    ]))
+    if (outsideFeature && turfArea(outsideFeature) > 0.01) {
       return '区域超出陕西省范围，请调整后再保存'
     }
     return ''
