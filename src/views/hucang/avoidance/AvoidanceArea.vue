@@ -375,6 +375,7 @@ function startAvoidanceDrawing() {
   }
   activeDrawFeatureId.value = null
   drawnGeometry.value = null
+  resetAttributes()
   addDialogVisible.value = false
   drawingActive.value = true
   activeFeature.value = null
