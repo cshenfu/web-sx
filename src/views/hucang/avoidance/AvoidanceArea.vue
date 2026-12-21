@@ -2,12 +2,6 @@
   <div class="avoidance-page">
     <MapGL ref="mapRef" :style="satelliteStyle" @ready="onMapReady" @draw-create="handleDrawCreate" @draw-update="handleDrawUpdate" />
 
-    <div v-if="drawingActive || drawnGeometry" class="avoidance-draw-toolbar">
-      <span class="draw-toolbar-tip">{{ drawingActive && !drawnGeometry ? '请在地图上绘制避让区域，双击结束' : '可拖动顶点调整区域形状' }}</span>
-      <el-button size="default" @click="cancelDrawing">取消</el-button>
-      <el-button size="default" type="primary" :disabled="!drawnGeometry" @click="openAddDialog">保存</el-button>
-    </div>
-
     <!-- 右侧避让区域列表 -->
     <AvoidanceListPanel
       v-model:collapsed="isListCollapsed"
@@ -16,6 +10,11 @@
       :loading="provinceAreaLoading"
       @select="handleSelectFromList"
       @fold-change="handlePanelFold"
+      :drawing-active="drawingActive"
+      :has-drawn-geometry="!!drawnGeometry"
+      @cancel-drawing="cancelDrawing"
+      @edit-drawing="editDrawnGeometry"
+      @save-drawing="openAddDialog"
       @add="startAvoidanceDrawing"
       @import="openImportDialog"
     />
@@ -80,7 +79,7 @@ import { attachSxLayers } from '@/components/site-map/attachSxLayers'
 import { ElMessage } from 'element-plus'
 import { addFeatureById } from '@/api/modules/gisLayer'
 import { parseKml } from '@/utils/parseCoordinate'
-import { booleanWithin, feature as turfFeature, featureCollection, union } from '@turf/turf'
+import { booleanWithin, feature as turfFeature } from '@turf/turf'
 
 const mapRef = ref(null)
 const mapReady = ref(false)
@@ -344,6 +343,7 @@ function handlePanelFold() {
 
 function openAddDialog() {
   if (!drawnGeometry.value) return ElMessage.warning('请先在地图上绘制避让区域')
+  // 仅在用户点击工具栏“保存”时校验，绘制与拖动顶点过程中不打断操作。
   const error = validateShaanxiGeometry(drawnGeometry.value)
   if (error) return ElMessage.warning(error)
   drawingActive.value = false
@@ -395,8 +395,6 @@ function handleDrawCreate(features) {
   if (!polygon) return
   activeDrawFeatureId.value = polygon.id
   drawnGeometry.value = polygon.geometry
-  const validation = validateShaanxiGeometry(polygon.geometry)
-  if (validation) ElMessage.warning(validation)
   const draw = mapRef.value?.getDraw?.()
   try {
     draw?.changeMode('direct_select', { featureId: polygon.id })
@@ -410,8 +408,17 @@ function handleDrawUpdate(features) {
   const feature = (features || []).find(item => String(item.id) === String(activeDrawFeatureId.value))
   if (feature?.geometry?.type === 'Polygon') {
     drawnGeometry.value = feature.geometry
-    const validation = validateShaanxiGeometry(feature.geometry)
-    if (validation) ElMessage.warning(validation)
+  }
+}
+function editDrawnGeometry() {
+  if (!drawnGeometry.value || activeDrawFeatureId.value == null) return
+  const draw = mapRef.value?.getDraw?.()
+  try {
+    draw?.changeMode('direct_select', { featureId: activeDrawFeatureId.value })
+    drawingActive.value = true
+  } catch (error) {
+    console.error('[avoidance] 进入顶点编辑模式失败', error)
+    ElMessage.error('无法进入区域编辑模式，请重试')
   }
 }
 function removeActiveDrawFeature() {
@@ -432,7 +439,15 @@ function validateShaanxiGeometry(geometry) {
   if (!geometry || !['Polygon', 'MultiPolygon'].includes(geometry.type)) return '请绘制或导入有效的面区域'
   try {
     if (!shaanxiUnionFeature) {
-      shaanxiUnionFeature = union(featureCollection((shaanxiBoundary.features || []).filter(item => item.geometry)))
+      const coordinates = []
+      ;(shaanxiBoundary.features || []).forEach(item => {
+        const boundaryGeometry = item?.geometry
+        if (boundaryGeometry?.type === 'Polygon') coordinates.push(boundaryGeometry.coordinates)
+        if (boundaryGeometry?.type === 'MultiPolygon') coordinates.push(...boundaryGeometry.coordinates)
+      })
+      if (!coordinates.length) throw new Error('陕西省边界数据为空')
+      // 将各地市边界组合成一个 MultiPolygon，避免 union 对相邻行政区做拓扑合并时失败。
+      shaanxiUnionFeature = turfFeature({ type: 'MultiPolygon', coordinates })
     }
     if (!shaanxiUnionFeature || !booleanWithin(turfFeature(geometry), shaanxiUnionFeature)) {
       return '区域超出陕西省范围，请调整后再保存'
@@ -648,13 +663,6 @@ onUnmounted(() => {
   flex: 1;
   color: #303133;
 }
-.avoidance-draw-toolbar {
-  position: absolute; top: 20px; right: 24px; z-index: 60;
-  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
-  border: 1px solid rgba(96, 165, 250, 0.55); border-radius: 8px;
-  background: rgba(10, 25, 48, 0.92); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
-}
-.draw-toolbar-tip { color: #e2e8f0; font-size: 12px; }
 .draw-tip, .import-tip { margin-top: 10px; color: #64748b; font-size: 12px; line-height: 1.6; }
 .import-file-row { display: flex; align-items: center; gap: 12px; }
 .import-file-row input { display: none; }
