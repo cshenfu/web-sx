@@ -239,6 +239,7 @@ function handleViewWindDetail(row) {
     name: 'WindProjectDetail',
     query: {
       projectId: String(reportProjectId),
+      reportFileUrl: row.fileUrl || '',
       projectType: 'feasibility',
       returnPath: route.fullPath,
       sourceModule: 'qinchuan',
