@@ -15,9 +15,8 @@
           <div class="base-info-item report-item">
             <span class="field-label">可研报告</span>
             <div class="report-links">
-              <a v-if="report" href="javascript:;" @click="viewReport">Word报告</a>
+              <a v-if="reportFileUrl" href="javascript:;" @click="viewReport">Word报告</a>
               <span v-else>-</span>
-              <a v-if="report?.pdfFileUrl" href="javascript:;" @click="viewReportFile(report.pdfFileUrl)">PDF报告</a>
             </div>
           </div>
         </div>
@@ -105,18 +104,16 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import { getWindProjectDetail } from '@/api/modules/windProject'
-import { pageReport } from '@/api/modules/aiProject'
 import { useOssUpload } from '@/components/ossClient'
 
 const route = useRoute()
 const router = useRouter()
 const projectId = String(route.query.projectId || '')
 const projectType = String(route.query.projectType || 'feasibility')
+const reportFileUrl = String(route.query.reportFileUrl || '')
 const loading = ref(false)
-const reportLoading = ref(false)
 const activeTab = ref('base')
 const detail = ref({})
-const report = ref(null)
 const { getFileUrl } = useOssUpload()
 
 const base = computed(() => detail.value.projectBaseInfo || detail.value || {})
@@ -144,7 +141,6 @@ const basicFields = computed(() => [
   { label: '计算状态', value: base.value.calculationStatusDesc || detail.value.calculationStatusDesc || base.value.projectStatusStr },
   { label: '项目区域', value: regionName.value },
   { label: '项目地形', value: base.value.terrainType },
-  { label: '项目类型', value: base.value.itemTypeStr },
   { label: '项目备注', value: base.value.projectRemark || base.value.remark || detail.value.projectRemark },
   { label: '创建人', value: base.value.creatorName || base.value.createUserName || detail.value.creatorName },
   { label: '创建时间', value: base.value.createTime || detail.value.createTime },
@@ -301,50 +297,17 @@ function handleBack() {
   else router.replace(projectType === 'review' ? '/yanping/review/project' : '/overview')
 }
 
-async function loadReport() {
-  try {
-    const res = await pageReport({
-      aiProjectId: projectId,
-      reportType: 'FEASIBILITY_STUDY',
-      pageNo: 1,
-      pageSize: 1,
-    })
-    if (res?.code !== undefined && ![0, 200].includes(res.code)) return
-    const list = res?.data?.list || []
-    report.value = list[0] || null
-  } catch (error) {
-    console.error('获取可研报告失败', error)
-  }
-}
-
-async function viewReportFile(fileUrl) {
-  if (!fileUrl) {
-    ElMessage.warning('当前报告暂无可查看文件')
-    return
-  }
-  try {
-    const url = /^https?:\/\//i.test(fileUrl) ? fileUrl : await getFileUrl(fileUrl)
-    if (!url) throw new Error('未能获取报告地址')
-    window.open(url, '_blank', 'noopener,noreferrer')
-  } catch (error) {
-    ElMessage.error(error?.message || '报告打开失败')
-  }
-}
-
 async function viewReport() {
-  if (!report.value?.fileUrl) {
+  if (!reportFileUrl) {
     ElMessage.warning('当前报告暂无可查看文件')
     return
   }
-  reportLoading.value = true
   try {
-    const url = await getFileUrl(report.value.fileUrl)
+    const url = /^https?:\/\//i.test(reportFileUrl) ? reportFileUrl : await getFileUrl(reportFileUrl)
     if (!url) throw new Error('未能获取报告地址')
     window.open(url, '_blank', 'noopener,noreferrer')
   } catch (error) {
     ElMessage.error(error?.message || '报告打开失败')
-  } finally {
-    reportLoading.value = false
   }
 }
 
@@ -358,7 +321,6 @@ onMounted(async () => {
     const res = await getWindProjectDetail(projectId)
     if (res?.code !== undefined && ![0, 200].includes(res.code)) throw new Error(res.msg || '获取详情失败')
     detail.value = res?.data || {}
-    await loadReport()
   } catch (error) {
     ElMessage.error(error?.message || '获取项目详情失败')
   } finally {
