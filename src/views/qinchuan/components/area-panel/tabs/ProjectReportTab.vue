@@ -222,15 +222,23 @@ const router = useRouter()
 const route = useRoute()
 
 function canViewWindDetail(row) {
-  return activeSubTab.value === 'FEASIBILITY_STUDY' && String(row.status) === 'COMPLETED'
+  return activeSubTab.value === 'FEASIBILITY_STUDY'
+    && String(row.status) === 'COMPLETED'
+    && row.reportProjectId !== null
+    && row.reportProjectId !== undefined
+    && String(row.reportProjectId).trim() !== ''
 }
 
 function handleViewWindDetail(row) {
-  if (!row?.id) return
+  const reportProjectId = row?.reportProjectId
+  if (reportProjectId === null || reportProjectId === undefined || String(reportProjectId).trim() === '') {
+    ElMessage.warning('当前报告缺少报告项目 ID，无法查看详情')
+    return
+  }
   router.push({
     name: 'WindProjectDetail',
     query: {
-      projectId: String(row.id),
+      projectId: String(reportProjectId),
       projectType: 'feasibility',
       returnPath: route.fullPath,
       sourceModule: 'qinchuan',
