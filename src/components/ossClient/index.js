@@ -302,7 +302,7 @@ export function useOssUpload() {
 
     /**
      * 创建 RustFS S3 客户端
-     * ★ usePublicBucket 默认 false，不传即为原来的私有桶逻辑
+     * ★ usePublicBucket 默认 true，不传默认使用公有桶
      */
     const createRustfsClient = (credentials, usePublicBucket = true) => {
         const {
@@ -345,7 +345,7 @@ export function useOssUpload() {
 
     /**
      * 创建华为云 OBS 客户端
-     * ★ usePublicBucket 默认 false，不传即为原来的私有桶逻辑
+     * ★ usePublicBucket 默认 true，不传默认使用公有桶
      */
     const createHuaweiObsClient = (credentials, usePublicBucket = true) => {
         const {
@@ -384,7 +384,7 @@ export function useOssUpload() {
 
     /**
      * 根据后端 fileManager 创建对应客户端
-     * ★ 透传 usePublicBucket，默认 false
+     * ★ 透传 usePublicBucket，默认 true
      */
     const buildClient = (credentials, usePublicBucket = true) => {
         switch (credentials.fileManager) {
@@ -407,8 +407,7 @@ export function useOssUpload() {
 
     /**
      * 每次操作都重新获取凭证并创建客户端。
-     * ★ usePublicBucket 默认 false —— 所有旧代码里 getClient() 不传参，
-     *   行为与原来完全一致（私有桶）。
+     * ★ usePublicBucket 默认 true —— 所有 getClient() 不传参的旧调用统一使用公有桶。
      */
     const getClient = async (usePublicBucket = true) => {
         const credentials = await requestCredentials();
@@ -803,7 +802,7 @@ export function useOssUpload() {
     /**
      * 上传文件
      *
-     * 原有调用方式完全不变（私有桶，行为与之前一致）：
+     * 原有调用方式不变，未传 isPublic 时统一使用公有桶：
      *
      * const result = await ossUpload.uploadFile(
      *     file,
@@ -823,7 +822,7 @@ export function useOssUpload() {
         storePath = '',
         options = {}, // ★ 新增参数，默认空对象，不传使用公有桶
     ) => {
-        const { isPublic = true, projectId } = options; // 默认私有桶；项目文件传入 projectId
+        const { isPublic = true, projectId } = options; // 默认公有桶；项目文件传入 projectId
 
         processSize.value = 0;
 
