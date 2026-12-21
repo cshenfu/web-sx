@@ -925,7 +925,7 @@ export function useOssUpload() {
             }
 
             // 统一通过后端获取临时下载地址，不再由前端 OSS SDK 自行签名
-            const data = \`objectKey=\${encodeURIComponent(filePathValue.replace(/^\/+/, ''))}\`;
+            const data = 'objectKey=' + encodeURIComponent(filePathValue.replace(/^\/+/, ''));
             const response = await getTempDownloadUrl(data);
 
             if (response?.code === 200 && response?.data) {
