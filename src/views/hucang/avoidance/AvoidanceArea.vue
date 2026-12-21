@@ -30,7 +30,6 @@
         <span class="detail-value">{{ activeFeature.attributes?.layerName || '-' }}</span>
       </div>
     </div>
-  </div>
 
     <el-dialog v-model="addDialogVisible" title="添加避让区域" width="460px" :close-on-click-modal="false" @closed="handleAddDialogClosed">
       <el-form label-width="90px">
@@ -409,7 +408,7 @@ function validateShaanxiGeometry(geometry) {
 function buildCreatePayload(geometry, nameOverride = '') {
   const attributes = {}
   ;['typeCode', 'layerName', 'name'].forEach(key => {
-    const value = key === 'name' && nameOverride ? nameOverride : String(editAttributes[key] || '').trim()
+    const value = String(editAttributes[key] || '').trim() || (key === 'name' ? nameOverride : '')
     if (value) attributes[key] = value
   })
   return { geometry, attributes, createdBy: sessionStorage.getItem('userName') || '' }
