@@ -347,8 +347,8 @@ onMounted(async () => {
 <style scoped lang="scss">
 .wind-detail-page {
   width: 100%; height: 100%; min-height: 0; box-sizing: border-box;
-  display: flex; flex-direction: column; padding: 0 14px 14px;
-  overflow: auto; background: #fff; color: #222; font-size: 14px;
+  display: flex; flex-direction: column; padding: 0 14px 0;
+  overflow: hidden; background: #fff; color: #222; font-size: 14px;
 }
 .page-header {
   flex: 0 0 38px; display: flex; align-items: center; gap: 8px;
@@ -357,13 +357,16 @@ onMounted(async () => {
 .page-header strong { font-size: 14px; font-weight: 600; color: #111; }
 .back-button { width: 28px; height: 28px; padding: 0; border-radius: 50%; background: #f5f5f5; color: #222; }
 .detail-layout {
-  display: grid; grid-template-columns: minmax(300px, 31%) minmax(0, 1fr);
-  align-items: start; gap: 32px; min-height: 0; flex: 1;
+  display: grid; grid-template-columns: minmax(260px, 28%) minmax(0, 1fr);
+  align-items: stretch; gap: 32px; min-height: 0; height: 0; flex: 1;
+  overflow: hidden;
 }
 .base-card {
-  min-width: 0; min-height: 460px; padding: 20px 18px; border-radius: 6px;
-  background: #f8f8f8; box-sizing: border-box;
+  min-width: 0; height: 100%; min-height: 0; padding: 20px 18px; border-radius: 6px;
+  background: #f8f8f8; box-sizing: border-box; overflow-y: auto;
+  scrollbar-width: none; -ms-overflow-style: none;
 }
+.base-card::-webkit-scrollbar { display: none; }
 .base-info-list { display: flex; flex-direction: column; gap: 16px; }
 .base-info-item { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 10px; align-items: start; min-width: 0; }
 .field-label { color: #999; font-size: 12px; line-height: 1.8; white-space: nowrap; }
@@ -371,8 +374,12 @@ onMounted(async () => {
 .report-links { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 12px; }
 a { color: #1677ff; text-decoration: none; cursor: pointer; }
 a:hover { text-decoration: underline; }
-.tabs-card { min-width: 0; min-height: 520px; }
-.detail-tabs { width: 100%; }
+.tabs-card {
+  min-width: 0; min-height: 0; height: 100%; overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.tabs-card::-webkit-scrollbar { display: none; }
+.detail-tabs { width: 100%; min-height: 100%; }
 .detail-tabs :deep(.el-tabs__header) { margin: 0 0 12px; }
 .detail-tabs :deep(.el-tabs__nav-wrap::after) { height: 1px; background: #e8e8e8; }
 .detail-tabs :deep(.el-tabs__item) { height: 42px; line-height: 42px; font-size: 12px; color: #222; padding: 0 24px; }
@@ -391,7 +398,9 @@ a:hover { text-decoration: underline; }
 .investment-table :deep(.cell) { line-height: 1.5; }
 @media (max-width: 900px) {
   .detail-layout { grid-template-columns: 1fr; gap: 16px; }
-  .base-card { min-height: 0; }
+  .detail-layout { height: auto; overflow: visible; flex: none; }
+  .base-card { height: auto; min-height: 0; }
+  .tabs-card { height: auto; overflow: visible; }
 }
 @media (max-width: 600px) {
   .wind-detail-page { padding: 0 10px 10px; }
