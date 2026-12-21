@@ -13,7 +13,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 import ObsClient from 'esdk-obs-browserjs';
 
-import { getCertificate } from '@/api/modules/public.js';
+import { getCertificate, getTempDownloadUrl } from '@/api/modules/public.js';
 import { ElMessage } from 'element-plus';
 
 
@@ -906,65 +906,33 @@ export function useOssUpload() {
      * );
      * window.open(url);
      */
-    const getFileUrl = async (filePath, options = {}) => {
+    const getFileUrl = async (filePath) => {
         try {
             if (!filePath) {
                 return '';
             }
 
-            // 已经是完整 URL 时，直接使用
-            // 这里不能删除 ? 后面的签名参数
-            if (/^https?:\/\//i.test(String(filePath))) {
-                return String(filePath);
+            const filePathValue = String(filePath).trim();
+
+            if (!filePathValue) {
+                return '';
             }
 
-            // 每次获取文件地址重新获取凭证
-            const isPublic = options?.isPublic !== false;
-            const clientInfo = await getClient(isPublic);
-
-            const objectKey = extractObjectKey(
-                filePath,
-                clientInfo.bucket,
-            );
-
-            if (!objectKey) {
-                throw new Error('文件对象 Key 为空');
+            // 已经是完整 URL 时保留原样，兼容外部地址及已有签名 URL
+            // 后端临时下载接口需要 objectKey，不能将完整 URL 或其签名参数当作 objectKey 传入
+            if (/^https?:\\/\\//i.test(filePathValue)) {
+                return filePathValue;
             }
 
-            if (clientInfo.type === 'ali_oss') {
-                return await clientInfo.client.signatureUrl(
-                    objectKey,
-                    {
-                        expires: 3600,
-                    },
-                );
+            // 统一通过后端获取临时下载地址，不再由前端 OSS SDK 自行签名
+            const data = `objectKey=${encodeURIComponent(filePathValue.replace(/^\\/+/, ''))}`;
+            const response = await getTempDownloadUrl(data);
+
+            if (response?.code === 200 && response?.data) {
+                return response.data;
             }
 
-            if (clientInfo.type === 'rust_fs') {
-                return await getSignedUrl(
-                    clientInfo.client,
-                    new GetObjectCommand({
-                        Bucket: clientInfo.bucket,
-                        Key: objectKey,
-                    }),
-                    {
-                        expiresIn: 3600,
-                    },
-                );
-            }
-
-            if (clientInfo.type === 'huawei_obs') {
-                const result =
-                    clientInfo.client.createSignedUrlSync({
-                        Method: 'GET',
-                        Bucket: clientInfo.bucket,
-                        Key: objectKey,
-                        Expires: 3600,
-                    });
-
-                return result?.SignedUrl || '';
-            }
-
+            console.error('获取文件临时下载地址失败:', response);
             return '';
         } catch (error) {
             console.error('获取文件 URL 失败:', error);
