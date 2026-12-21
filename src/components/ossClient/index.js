@@ -173,9 +173,10 @@ const createObjectKey = (file, storePath, bucket) => {
 };
 
 
-// ★ 修复：默认私有桶，只有显式传 true 才走公有桶
-const resolveBucket = (credentials, usePublicBucket = false) => {
+// ★ 修复：默认公有桶，只有显式传 true 才走公有桶
+const resolveBucket = (credentials, usePublicBucket = true) => {
     if (!usePublicBucket) {
+        if (!credentials.privateBucket) throw new Error('后端未返回 privateBucket，无法使用私有桶');
         return credentials.privateBucket;
     }
 
@@ -237,8 +238,8 @@ export function useOssUpload() {
             throw new Error('后端未返回 secret');
         }
 
-        if (!credentials.privateBucket) {
-            throw new Error('后端未返回 privateBucket');
+        if (!credentials.publicBucket) {
+            throw new Error('后端未返回 publicBucket');
         }
 
         return credentials;
@@ -247,9 +248,9 @@ export function useOssUpload() {
 
     /**
      * 创建阿里云 OSS 客户端
-     * ★ usePublicBucket 默认 false，不传即为原来的私有桶逻辑
+     * ★ usePublicBucket 默认 true，不传默认使用公有桶
      */
-    const createAliOssClient = (credentials, usePublicBucket = false) => {
+    const createAliOssClient = (credentials, usePublicBucket = true) => {
         const {
             access,
             secret,
@@ -303,7 +304,7 @@ export function useOssUpload() {
      * 创建 RustFS S3 客户端
      * ★ usePublicBucket 默认 false，不传即为原来的私有桶逻辑
      */
-    const createRustfsClient = (credentials, usePublicBucket = false) => {
+    const createRustfsClient = (credentials, usePublicBucket = true) => {
         const {
             access,
             secret,
@@ -346,7 +347,7 @@ export function useOssUpload() {
      * 创建华为云 OBS 客户端
      * ★ usePublicBucket 默认 false，不传即为原来的私有桶逻辑
      */
-    const createHuaweiObsClient = (credentials, usePublicBucket = false) => {
+    const createHuaweiObsClient = (credentials, usePublicBucket = true) => {
         const {
             access,
             secret,
@@ -385,7 +386,7 @@ export function useOssUpload() {
      * 根据后端 fileManager 创建对应客户端
      * ★ 透传 usePublicBucket，默认 false
      */
-    const buildClient = (credentials, usePublicBucket = false) => {
+    const buildClient = (credentials, usePublicBucket = true) => {
         switch (credentials.fileManager) {
             case 'ali_oss':
                 return createAliOssClient(credentials, usePublicBucket);
@@ -409,7 +410,7 @@ export function useOssUpload() {
      * ★ usePublicBucket 默认 false —— 所有旧代码里 getClient() 不传参，
      *   行为与原来完全一致（私有桶）。
      */
-    const getClient = async (usePublicBucket = false) => {
+    const getClient = async (usePublicBucket = true) => {
         const credentials = await requestCredentials();
         const clientInfo = buildClient(credentials, usePublicBucket);
 
@@ -820,9 +821,9 @@ export function useOssUpload() {
     const uploadFile = async (
         file,
         storePath = '',
-        options = {}, // ★ 新增参数，默认空对象，不传等于原来的行为
+        options = {}, // ★ 新增参数，默认空对象，不传使用公有桶
     ) => {
-        const { isPublic = false, projectId } = options; // 默认私有桶；项目文件传入 projectId
+        const { isPublic = true, projectId } = options; // 默认私有桶；项目文件传入 projectId
 
         processSize.value = 0;
 
@@ -899,7 +900,7 @@ export function useOssUpload() {
     /**
      * 获取文件签名 URL
      *
-     * 使用方式（行为不变，仍然只用私有桶凭证签名）：
+     * 使用方式（行为不变，默认使用公有桶凭证签名）：
      *
      * const url = await ossUpload.getFileUrl(
      *     record.pdfReportPath,
@@ -919,7 +920,7 @@ export function useOssUpload() {
             }
 
             // 每次获取文件地址重新获取凭证
-            const isPublic = options?.isPublic === true;
+            const isPublic = options?.isPublic !== false;
             const clientInfo = await getClient(isPublic);
 
             const objectKey = extractObjectKey(
