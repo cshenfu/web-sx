@@ -9,8 +9,17 @@
 
     <!-- 面板内容 -->
     <div class="list-panel" v-show="!collapsed">
+      <!-- 绘制操作栏：放在列表面板内部，避免遮挡列表或地图控件 -->
+      <div v-if="drawingActive || hasDrawnGeometry" class="avoidance-edit-toolbar">
+        <span class="avoidance-edit-tip">{{ hasDrawnGeometry ? '可拖动顶点调整区域' : '请在地图上绘制区域，双击结束' }}</span>
+        <div class="avoidance-edit-actions">
+          <el-button size="small" @click="$emit('cancel-drawing')">取消</el-button>
+          <el-button size="small" :disabled="!hasDrawnGeometry" @click="$emit('edit-drawing')">编辑</el-button>
+          <el-button size="small" type="primary" :disabled="!hasDrawnGeometry" @click="$emit('save-drawing')">保存</el-button>
+        </div>
+      </div>
+
       <!-- 顶部搜索栏 -->
-     <!-- 顶部搜索栏 -->
         <div class="search-bar">
         <el-input v-model="filters.typeCode" placeholder="类型编码" size="small" clearable style="width: 120px" @keyup.enter="handleSearch" />
         <el-button size="small" type="primary" @click="handleSearch">
@@ -68,10 +77,12 @@ const props = defineProps({
   list: { type: Array, default: () => [] },
   activeGuid: { type: String, default: null },
   collapsed: { type: Boolean, default: false },
-  loading: { type: Boolean, default: false }
+  loading: { type: Boolean, default: false },
+  drawingActive: { type: Boolean, default: false },
+  hasDrawnGeometry: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['update:collapsed', 'select', 'fold-change', 'add', 'import'])
+const emit = defineEmits(['update:collapsed', 'select', 'fold-change', 'add', 'import', 'cancel-drawing', 'edit-drawing', 'save-drawing'])
 
 const filters = ref({ typeCode: '' })
 const currentPage = ref(1)
@@ -163,6 +174,30 @@ function toggleFold() {
 }
 
 /* 搜索栏 */
+.avoidance-edit-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  background: #f0f7ff;
+  border: 1px solid #d6e8ff;
+  border-radius: 6px;
+}
+.avoidance-edit-tip {
+  color: #526579;
+  font-size: 12px;
+  line-height: 20px;
+}
+.avoidance-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.avoidance-edit-actions .el-button + .el-button { margin-left: 0; }
+
 .search-bar {
   display: flex;
   align-items: center;
