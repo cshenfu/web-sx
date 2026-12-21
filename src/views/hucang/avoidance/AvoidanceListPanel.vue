@@ -28,8 +28,8 @@
 
         <!-- 新增：操作按钮组 -->
         <div class="search-actions">
-            <el-button size="small" @click="handleImport">导入避让区域</el-button>
-            <el-button size="small" type="primary" plain @click="handleAdd">添加避让区域</el-button>
+            <el-button size="small" @click="$emit('import')">导入避让区域</el-button>
+            <el-button size="small" type="primary" plain @click="$emit('add')">添加避让区域</el-button>
         </div>
         </div>
 
@@ -43,12 +43,12 @@
           @click="$emit('select', item)"
         >
           <div class="item-header">
-            <span class="tag">{{ item.attributes?.type || '避让区' }}</span>
+            <span class="tag">{{ item.attributes?.typeCode || '避让区' }}</span>
             <span class="name">{{ item.attributes?.name || '未命名' }}</span>
           </div>
           <div class="item-meta">
-            <span>👤 {{ item.attributes?.manager || '未知' }}</span>
-            <span>🕒 {{ item.attributes?.createTime || '-' }}</span>
+            <span>👤 {{ item.attributes?.layerName || '未命名图层' }}</span>
+            <span>🕒 {{ item.attributes?.name || '-' }}</span>
           </div>
         </div>
         <div v-if="!pagedList.length" class="empty-tip">暂无避让区数据</div>
@@ -82,7 +82,7 @@ const props = defineProps({
   loading: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['update:collapsed', 'select', 'fold-change'])
+const emit = defineEmits(['update:collapsed', 'select', 'fold-change', 'add', 'import'])
 
 const filters = ref({ type: '', lineType: '' })
 const currentPage = ref(1)
@@ -99,7 +99,7 @@ function handleAdd() {
 const filteredList = computed(() => {
   return props.list.filter(item => {
     const attrs = item.attributes || {}
-    if (filters.value.type && attrs.type !== filters.value.type) return false
+    if (filters.value.type && (attrs.typeCode ?? attrs.type) !== filters.value.type) return false
     if (filters.value.lineType && attrs.lineType !== filters.value.lineType) return false
     return true
   })
