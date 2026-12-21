@@ -920,7 +920,7 @@ export function useOssUpload() {
 
             // 已经是完整 URL 时保留原样，兼容外部地址及已有签名 URL
             // 后端临时下载接口需要 objectKey，不能将完整 URL 或其签名参数当作 objectKey 传入
-            if (/^https?:\\/\\//i.test(filePathValue)) {
+            if (filePathValue.startsWith('http://') || filePathValue.startsWith('https://')) {
                 return filePathValue;
             }
 
