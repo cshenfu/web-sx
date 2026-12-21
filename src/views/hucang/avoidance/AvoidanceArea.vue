@@ -1,6 +1,6 @@
 <template>
   <div class="avoidance-page">
-    <MapGL ref="mapRef" :style="satelliteStyle" @ready="onMapReady" />
+    <MapGL ref="mapRef" :style="satelliteStyle" @ready="onMapReady" @draw-create="handleDrawCreate" @draw-update="handleDrawUpdate" />
 
     <!-- 右侧避让区域列表 -->
     <AvoidanceListPanel
@@ -10,6 +10,8 @@
       :loading="provinceAreaLoading"
       @select="handleSelectFromList"
       @fold-change="handlePanelFold"
+      @add="openAddDialog"
+      @import="openImportDialog"
     />
 
     <!-- 地图要素信息 -->
@@ -20,19 +22,48 @@
     >
       <div class="detail-title">{{ activeFeature.attributes?.name || '未命名避让区' }}</div>
       <div class="detail-row">
-        <span class="detail-label">类型</span>
-        <span class="detail-value">{{ activeFeature.attributes?.type || '-' }}</span>
+        <span class="detail-label">类型编码</span>
+        <span class="detail-value">{{ activeFeature.attributes?.typeCode || '-' }}</span>
       </div>
       <div class="detail-row">
-        <span class="detail-label">负责人</span>
-        <span class="detail-value">{{ activeFeature.attributes?.manager || '-' }}</span>
-      </div>
-      <div class="detail-row">
-        <span class="detail-label">创建时间</span>
-        <span class="detail-value">{{ activeFeature.attributes?.createTime || '-' }}</span>
+        <span class="detail-label">图层名</span>
+        <span class="detail-value">{{ activeFeature.attributes?.layerName || '-' }}</span>
       </div>
     </div>
   </div>
+
+    <el-dialog v-model="addDialogVisible" title="添加避让区域" width="460px" :close-on-click-modal="false" @closed="handleAddDialogClosed">
+      <el-form label-width="90px">
+        <el-form-item label="类型编码"><el-input v-model="editAttributes.typeCode" placeholder="请输入类型字典编码" clearable /></el-form-item>
+        <el-form-item label="图层名"><el-input v-model="editAttributes.layerName" placeholder="请输入图层名" clearable /></el-form-item>
+        <el-form-item label="名称"><el-input v-model="editAttributes.name" placeholder="请输入区域名称" clearable /></el-form-item>
+      </el-form>
+      <div class="draw-tip">{{ drawnGeometry ? '已完成区域绘制，可以保存；如需调整可重新绘制。' : '点击“开始绘制”后，在地图上依次绘制区域顶点，双击结束。' }}</div>
+      <template #footer>
+        <el-button @click="startAvoidanceDrawing">{{ drawnGeometry ? '重新绘制' : '开始绘制' }}</el-button>
+        <el-button @click="cancelAddDialog">取消</el-button>
+        <el-button type="primary" :loading="saving" :disabled="!drawnGeometry" @click="saveDrawnFeature">保存</el-button>
+      </template>
+    </el-dialog>
+    <el-dialog v-model="importDialogVisible" title="导入避让区域（KML）" width="500px" :close-on-click-modal="false" @closed="handleImportDialogClosed">
+      <div class="import-file-row">
+        <input ref="kmlInputRef" type="file" accept=".kml,application/vnd.google-earth.kml+xml" @change="handleKmlFileChange" />
+        <el-button type="primary" plain @click="triggerKmlSelect">选择 KML 文件</el-button>
+        <span class="import-file-name">{{ importFileName || '暂未选择文件' }}</span>
+      </div>
+      <div v-if="importFeatures.length" class="import-tip">已解析 {{ importFeatures.length }} 个区域，已在地图上预览。保存前会再次校验陕西省边界。</div>
+      <el-alert v-if="importError" :title="importError" type="error" :closable="false" show-icon />
+      <el-form label-width="90px" style="margin-top: 16px">
+        <el-form-item label="类型编码"><el-input v-model="editAttributes.typeCode" placeholder="请输入类型字典编码" clearable /></el-form-item>
+        <el-form-item label="图层名"><el-input v-model="editAttributes.layerName" placeholder="请输入图层名" clearable /></el-form-item>
+        <el-form-item label="名称"><el-input v-model="editAttributes.name" placeholder="可留空，优先使用 KML 中的区域名称" clearable /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="importDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" :disabled="!importFeatures.length" @click="saveImportedFeatures">保存导入区域</el-button>
+      </template>
+    </el-dialog>
+</div>
 </template>
 
 <script setup>
@@ -42,6 +73,10 @@ import AvoidanceListPanel from './AvoidanceListPanel.vue'
 import { satelliteStyle, shaanxiBoundary, AREA_SELECT_LAYER_KEY } from '@/views/qinchuan/js/mapConfig'
 import { useProvinceAreaData } from '@/views/qinchuan/js/useProvinceAreaData'
 import { attachSxLayers } from '@/components/site-map/attachSxLayers'
+import { ElMessage } from 'element-plus'
+import { addFeatureById } from '@/api/modules/gisLayer'
+import { parseKml } from '@/utils/parseCoordinate'
+import { booleanWithin, feature as turfFeature, featureCollection, union } from '@turf/turf'
 
 const mapRef = ref(null)
 const mapReady = ref(false)
@@ -58,6 +93,20 @@ const rawAreaList = computed(() => areaSelectResult.value?.list || [])
 const activeGuid = ref(null)
 const activeFeature = ref(null)
 const detailCard = reactive({ x: 0, y: 0, visible: false })
+const addDialogVisible = ref(false)
+const importDialogVisible = ref(false)
+const saving = ref(false)
+const drawnGeometry = ref(null)
+const activeDrawFeatureId = ref(null)
+const kmlInputRef = ref(null)
+const importFileName = ref('')
+const importFeatures = ref([])
+const importError = ref('')
+const editAttributes = reactive({ typeCode: '', layerName: '', name: '' })
+let shaanxiUnionFeature = null
+const PREVIEW_SOURCE_ID = 'avoidance-import-preview'
+const PREVIEW_FILL_ID = 'avoidance-import-preview-fill'
+const PREVIEW_LINE_ID = 'avoidance-import-preview-line'
 
 let activeMap = null
 let layerControl = null
@@ -287,6 +336,216 @@ function handlePanelFold() {
   nextTick(() => activeMap?.resize?.())
 }
 
+function openAddDialog() {
+  resetAttributes()
+  drawnGeometry.value = null
+  activeDrawFeatureId.value = null
+  addDialogVisible.value = true
+}
+function openImportDialog() {
+  resetAttributes()
+  clearImportPreview()
+  importFeatures.value = []
+  importFileName.value = ''
+  importError.value = ''
+  importDialogVisible.value = true
+}
+function resetAttributes() {
+  editAttributes.typeCode = ''
+  editAttributes.layerName = ''
+  editAttributes.name = ''
+}
+function startAvoidanceDrawing() {
+  const draw = mapRef.value?.getDraw?.()
+  if (!draw) return ElMessage.warning('地图绘图工具尚未初始化，请稍后重试')
+  removeActiveDrawFeature()
+  drawnGeometry.value = null
+  draw.changeMode('draw_polygon')
+}
+function handleDrawCreate(features) {
+  if (!addDialogVisible.value) return
+  const polygon = (features || []).find(item => item.geometry?.type === 'Polygon')
+  if (!polygon) return
+  activeDrawFeatureId.value = polygon.id
+  drawnGeometry.value = polygon.geometry
+  const validation = validateShaanxiGeometry(polygon.geometry)
+  if (validation) ElMessage.warning(validation)
+  mapRef.value?.getDraw?.()?.changeMode('simple_select')
+}
+function handleDrawUpdate(features) {
+  if (!activeDrawFeatureId.value) return
+  const feature = (features || []).find(item => item.id === activeDrawFeatureId.value)
+  if (feature) drawnGeometry.value = feature.geometry
+}
+function removeActiveDrawFeature() {
+  if (activeDrawFeatureId.value != null) {
+    try { mapRef.value?.getDraw?.()?.delete?.(activeDrawFeatureId.value) } catch (error) { console.warn(error) }
+  }
+  activeDrawFeatureId.value = null
+}
+function handleAddDialogClosed() {
+  removeActiveDrawFeature()
+  drawnGeometry.value = null
+  mapRef.value?.getDraw?.()?.changeMode('simple_select')
+}
+function cancelAddDialog() {
+  addDialogVisible.value = false
+}
+function validateShaanxiGeometry(geometry) {
+  if (!geometry || !['Polygon', 'MultiPolygon'].includes(geometry.type)) return '请绘制或导入有效的面区域'
+  try {
+    if (!shaanxiUnionFeature) {
+      shaanxiUnionFeature = union(featureCollection((shaanxiBoundary.features || []).filter(item => item.geometry)))
+    }
+    if (!shaanxiUnionFeature || !booleanWithin(turfFeature(geometry), shaanxiUnionFeature)) {
+      return '区域超出陕西省范围，请调整后再保存'
+    }
+    return ''
+  } catch (error) {
+    console.error('[avoidance] 陕西省边界校验失败', error)
+    return '陕西省边界校验失败，请检查区域几何数据'
+  }
+}
+function buildCreatePayload(geometry, nameOverride = '') {
+  const attributes = {}
+  ;['typeCode', 'layerName', 'name'].forEach(key => {
+    const value = key === 'name' && nameOverride ? nameOverride : String(editAttributes[key] || '').trim()
+    if (value) attributes[key] = value
+  })
+  return { geometry, attributes, createdBy: sessionStorage.getItem('userName') || '' }
+}
+async function createAvoidanceFeature(geometry, nameOverride = '') {
+  const error = validateShaanxiGeometry(geometry)
+  if (error) throw new Error(error)
+  const response = await addFeatureById(AREA_SELECT_LAYER_KEY, buildCreatePayload(geometry, nameOverride))
+  if (response?.code !== 200) throw new Error(response?.msg || '新增避让区域失败')
+  return response
+}
+async function saveDrawnFeature() {
+  if (!drawnGeometry.value) return
+  const error = validateShaanxiGeometry(drawnGeometry.value)
+  if (error) return ElMessage.warning(error)
+  saving.value = true
+  try {
+    await createAvoidanceFeature(drawnGeometry.value)
+    ElMessage.success('避让区域添加成功')
+    addDialogVisible.value = false
+    await fetchAllProvinceAreaData()
+  } catch (error) {
+    ElMessage.error(error?.message || '新增避让区域失败')
+  } finally {
+    saving.value = false
+  }
+}
+function triggerKmlSelect() {
+  kmlInputRef.value?.click()
+}
+async function handleKmlFileChange(event) {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  if (!file) return
+  importError.value = ''
+  importFeatures.value = []
+  clearImportPreview()
+  importFileName.value = file.name
+  if (!/\.kml$/i.test(file.name)) {
+    importError.value = '仅支持 KML 格式文件'
+    return
+  }
+  try {
+    const parsed = await parseKml(file)
+    const seen = new Set()
+    const features = []
+    ;(parsed?.polygons || []).forEach(polygon => {
+      const ring = normalizeKmlRing(polygon.coordinates)
+      if (ring.length < 4) return
+      const geometry = { type: 'Polygon', coordinates: [ring] }
+      const key = JSON.stringify(geometry.coordinates)
+      if (seen.has(key)) return
+      seen.add(key)
+      features.push({ type: 'Feature', properties: { name: polygon.name || '' }, geometry })
+    })
+    if (!features.length) throw new Error('KML 文件中未找到有效的 Polygon 面区域')
+    const invalidIndex = features.findIndex(feature => validateShaanxiGeometry(feature.geometry))
+    if (invalidIndex >= 0) throw new Error(`第 ${invalidIndex + 1} 个区域超出陕西省范围，请修改 KML 后重新导入`)
+    importFeatures.value = features
+    renderImportPreview()
+    fitToFeatures(features)
+  } catch (error) {
+    importError.value = error?.message || 'KML 文件解析失败'
+    clearImportPreview()
+  }
+}
+function normalizeKmlRing(points) {
+  const ring = (points || []).map(point => [Number(point.lng), Number(point.lat)])
+    .filter(([lng, lat]) => Number.isFinite(lng) && Number.isFinite(lat))
+  if (ring.length < 3) return []
+  const first = ring[0], last = ring[ring.length - 1]
+  if (first[0] !== last[0] || first[1] !== last[1]) ring.push([...first])
+  return ring
+}
+function renderImportPreview() {
+  if (!activeMap || !importFeatures.value.length) return
+  const data = { type: 'FeatureCollection', features: importFeatures.value }
+  if (activeMap.getSource(PREVIEW_SOURCE_ID)) {
+    activeMap.getSource(PREVIEW_SOURCE_ID).setData(data)
+    return
+  }
+  activeMap.addSource(PREVIEW_SOURCE_ID, { type: 'geojson', data })
+  activeMap.addLayer({ id: PREVIEW_FILL_ID, type: 'fill', source: PREVIEW_SOURCE_ID, paint: { 'fill-color': '#f59e0b', 'fill-opacity': 0.32 } })
+  activeMap.addLayer({ id: PREVIEW_LINE_ID, type: 'line', source: PREVIEW_SOURCE_ID, paint: { 'line-color': '#fbbf24', 'line-width': 2.5, 'line-dasharray': [2, 1] } })
+}
+function clearImportPreview() {
+  if (!activeMap) return
+  if (activeMap.getLayer(PREVIEW_LINE_ID)) activeMap.removeLayer(PREVIEW_LINE_ID)
+  if (activeMap.getLayer(PREVIEW_FILL_ID)) activeMap.removeLayer(PREVIEW_FILL_ID)
+  if (activeMap.getSource(PREVIEW_SOURCE_ID)) activeMap.removeSource(PREVIEW_SOURCE_ID)
+}
+function fitToFeatures(features) {
+  if (!activeMap || !features?.length) return
+  const coords = []
+  const walk = value => {
+    if (Array.isArray(value) && value.length >= 2 && typeof value[0] === 'number' && typeof value[1] === 'number') {
+      coords.push(value)
+    } else if (Array.isArray(value)) value.forEach(walk)
+  }
+  features.forEach(feature => walk(feature.geometry.coordinates))
+  if (!coords.length) return
+  const bounds = coords.reduce((result, point) => ({
+    minLng: Math.min(result.minLng, point[0]), minLat: Math.min(result.minLat, point[1]),
+    maxLng: Math.max(result.maxLng, point[0]), maxLat: Math.max(result.maxLat, point[1])
+  }), { minLng: Infinity, minLat: Infinity, maxLng: -Infinity, maxLat: -Infinity })
+  activeMap.fitBounds([[bounds.minLng, bounds.minLat], [bounds.maxLng, bounds.maxLat]], { padding: 80, maxZoom: 12, duration: 900 })
+}
+async function saveImportedFeatures() {
+  if (!importFeatures.value.length) return
+  const invalidIndex = importFeatures.value.findIndex(feature => validateShaanxiGeometry(feature.geometry))
+  if (invalidIndex >= 0) return ElMessage.warning(`第 ${invalidIndex + 1} 个区域超出陕西省范围，无法保存`)
+  saving.value = true
+  let successCount = 0
+  try {
+    for (const feature of importFeatures.value) {
+      await createAvoidanceFeature(feature.geometry, feature.properties?.name || '')
+      successCount += 1
+    }
+    ElMessage.success(`成功导入 ${successCount} 个避让区域`)
+    importDialogVisible.value = false
+    await fetchAllProvinceAreaData()
+  } catch (error) {
+    ElMessage.error(`导入中断，已成功提交 ${successCount} 个区域：${error?.message || '新增失败'}`)
+    await fetchAllProvinceAreaData()
+  } finally {
+    saving.value = false
+  }
+}
+function handleImportDialogClosed() {
+  clearImportPreview()
+  importFeatures.value = []
+  importFileName.value = ''
+  importError.value = ''
+}
+
+
 onUnmounted(() => {
   if (activeMap) {
     activeMap.off('click', handleMapClick)
@@ -294,6 +553,7 @@ onUnmounted(() => {
     activeMap.off('move', updateDetailCardPosition)
     activeMap.off('zoom', updateDetailCardPosition)
   }
+  clearImportPreview()
   layerControl?.destroy?.()
   layerControl = null
   activeMap = null
@@ -347,5 +607,9 @@ onUnmounted(() => {
   flex: 1;
   color: #303133;
 }
+.draw-tip, .import-tip { margin-top: 10px; color: #64748b; font-size: 12px; line-height: 1.6; }
+.import-file-row { display: flex; align-items: center; gap: 12px; }
+.import-file-row input { display: none; }
+.import-file-name { min-width: 0; overflow: hidden; color: #606266; text-overflow: ellipsis; white-space: nowrap; }
 
 </style>
