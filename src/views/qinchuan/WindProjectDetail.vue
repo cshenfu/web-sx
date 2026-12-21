@@ -29,7 +29,25 @@
               <div v-for="item in baseDisplayFields" :key="item.label" class="tab-info-item">
                 <span class="field-label">{{ item.label }}</span>
                 <div class="field-content">
-                  <template v-if="item.kind === 'file'">
+                  <template v-if="item.kind === 'location'">
+                    <template v-if="item.mode === 'points'">
+                      <div v-if="item.value.length" class="file-links">
+                        <span v-for="(point, index) in item.value" :key="index">点位{{ index + 1 }}：{{ formatPoint(point) }}</span>
+                      </div>
+                      <span v-else>-</span>
+                    </template>
+                    <template v-else-if="item.mode === 'download-files'">
+                      <div v-if="item.value.length" class="file-links">
+                        <a v-for="(file, index) in item.value" :key="index" href="javascript:;" @click="downloadFile(file)">{{ file.filename || file.fileName || ('文件' + (index + 1)) }}</a>
+                      </div>
+                      <span v-else>-</span>
+                    </template>
+                    <template v-else>
+                      <a v-if="item.value?.filename || item.value?.fileName" href="javascript:;" @click="previewFile(item.value)">{{ item.value.filename || item.value.fileName }}</a>
+                      <span v-else>-</span>
+                    </template>
+                  </template>
+                  <template v-else-if="item.kind === 'file'">
                     <a v-if="item.value?.filename || item.value?.fileName" href="javascript:;" @click="previewFile(item.value)">{{ item.value.filename || item.value.fileName }}</a>
                     <span v-else>-</span>
                   </template>
@@ -150,6 +168,19 @@ const parseJson = value => {
   if (typeof value !== 'string') return value
   try { return JSON.parse(value) } catch (e) { return value }
 }
+function hasFileData(file) {
+  if (!file || typeof file !== 'object' || Array.isArray(file)) return false
+  return Boolean(file.filename || file.fileName || file.objectKey || file.filePath || file.url)
+}
+function hasFileList(files) {
+  return Array.isArray(files) && files.some(hasFileData)
+}
+function parsePointList(value) {
+  const parsed = parseJson(value)
+  if (Array.isArray(parsed)) return parsed.filter(point => point !== null && point !== undefined)
+  if (parsed && typeof parsed === 'object') return [parsed]
+  return []
+}
 const formatCapacity = value => value === null || value === undefined || value === '' ? '-' : value + 'MW'
 const baseDisplayFields = computed(() => {
   const b = base.value
@@ -158,11 +189,26 @@ const baseDisplayFields = computed(() => {
     { label: '规划总容量', value: formatCapacity(b.totalProjectCapacity) },
     { label: '本期容量', value: formatCapacity(b.currentProjectCapacity) },
     { label: '储能系统', value: b.energyStorageSystem },
-    { label: '场区坐标', value: b.coordinate, kind: 'file' },
+    {
+      label: '场区坐标',
+      value: hasFileData(c.coordinateFile) ? c.coordinateFile : parsePointList(b.coordinate),
+      kind: 'location',
+      mode: hasFileData(c.coordinateFile) ? 'preview-file' : 'points',
+    },
     { label: '倾向使用风机', value: formatPreferDeviceCodes(b.preferDeviceCodes) },
     { label: '倾向轮毂高度', value: b.preferHubHeight === null || b.preferHubHeight === undefined || b.preferHubHeight === '' ? '-' : b.preferHubHeight + (b.hubTypeStr || b.hubType || 'm') },
-    { label: '风机点位坐标', value: b.devicePoints, kind: 'file' },
-    { label: '升压站坐标', value: c.boosterStationPointFile || [], kind: 'download-files' },
+    {
+      label: '风机点位坐标',
+      value: hasFileData(c.windTurbineFile) ? c.windTurbineFile : parsePointList(b.devicePoints),
+      kind: 'location',
+      mode: hasFileData(c.windTurbineFile) ? 'preview-file' : 'points',
+    },
+    {
+      label: '升压站坐标',
+      value: hasFileList(c.boosterStationPointFile) ? c.boosterStationPointFile : parsePointList(b.boosterStationLocations),
+      kind: 'location',
+      mode: hasFileList(c.boosterStationPointFile) ? 'download-files' : 'points',
+    },
     { label: '地形照片', value: c.terrainFiles || [], kind: 'images' },
   ]
 })
