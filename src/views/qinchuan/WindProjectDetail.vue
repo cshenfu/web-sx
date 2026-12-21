@@ -34,6 +34,12 @@
                     <a v-if="item.value?.filename || item.value?.fileName" href="javascript:;" @click="previewFile(item.value)">{{ item.value.filename || item.value.fileName }}</a>
                     <span v-else>-</span>
                   </template>
+                  <template v-else-if="item.kind === 'download-files'">
+                    <div v-if="item.value.length" class="file-links">
+                      <a v-for="(file, index) in item.value" :key="index" href="javascript:;" @click="downloadFile(file)">{{ file.filename || file.fileName || ('文件' + (index + 1)) }}</a>
+                    </div>
+                    <span v-else>-</span>
+                  </template>
                   <template v-else-if="item.kind === 'images'">
                     <div v-if="item.value.length" class="preview-list">
                       <el-image v-for="(file, index) in item.value" :key="index" :src="file.obsPath || file.url" :preview-src-list="imageUrls(item.value)" preview-teleported fit="cover" class="preview-image" />
@@ -111,7 +117,6 @@ const reportLoading = ref(false)
 const activeTab = ref('base')
 const detail = ref({})
 const report = ref(null)
-const boosterStationCoordinate = ref('')
 const { getFileUrl } = useOssUpload()
 
 const base = computed(() => detail.value.projectBaseInfo || detail.value || {})
@@ -161,7 +166,7 @@ const baseDisplayFields = computed(() => {
     { label: '倾向使用风机', value: formatPreferDeviceCodes(b.preferDeviceCodes) },
     { label: '倾向轮毂高度', value: b.preferHubHeight === null || b.preferHubHeight === undefined || b.preferHubHeight === '' ? '-' : b.preferHubHeight + (b.hubTypeStr || b.hubType || 'm') },
     { label: '风机点位坐标', value: b.devicePoints, kind: 'file' },
-    { label: '升压站坐标', value: boosterStationCoordinate.value || formatBoosterStationStatus(c) },
+    { label: '升压站坐标', value: c.boosterStationPointFile || [], kind: 'download-files' },
     { label: '地形照片', value: c.terrainFiles || [], kind: 'images' },
   ]
 })
@@ -207,42 +212,6 @@ function formatPreferDeviceCodes(value) {
   const parsed = parseJson(value)
   if (Array.isArray(parsed)) return parsed.map(item => typeof item === 'object' ? (item.deviceName || item.deviceCode || item.name || JSON.stringify(item)) : item).join('、')
   return parsed || '-'
-}
-function formatBoosterStationStatus(c) {
-  const files = c.boosterStationPointFile || []
-  if (!files.length) return '-'
-  const selected = files.find(file => Number(file.isBest) === 1) || files[0]
-  return Number(selected.isBest) === 1 ? '最优点（坐标解析中）' : '非最优点（坐标解析中）'
-}
-async function loadBoosterStationCoordinate(c) {
-  boosterStationCoordinate.value = ''
-  const files = c?.boosterStationPointFile || []
-  if (!files.length) return
-  const selected = files.find(file => Number(file.isBest) === 1) || files[0]
-  const key = selected?.objectKey || selected?.filePath
-  if (!key) {
-    boosterStationCoordinate.value = Number(selected.isBest) === 1 ? '最优点' : '非最优点'
-    return
-  }
-  try {
-    const url = key.startsWith('http://') || key.startsWith('https://') ? key : await getFileUrl(key)
-    if (!url) throw new Error('无法获取升压站 KML 地址')
-    const response = await fetch(url)
-    if (!response.ok) throw new Error('升压站 KML 下载失败')
-    const xml = new DOMParser().parseFromString(await response.text(), 'application/xml')
-    const parserError = xml.querySelector('parsererror')
-    if (parserError) throw new Error('升压站 KML 格式错误')
-    const pointCoordinates = xml.querySelector('Point coordinates')?.textContent?.trim()
-    const coordinateText = pointCoordinates || xml.querySelector('coordinates')?.textContent?.trim()
-    if (!coordinateText) throw new Error('KML 中未找到坐标')
-    const pair = coordinateText.split(/[\\s]+/)[0].split(',')
-    if (pair.length < 2 || !pair[0] || !pair[1]) throw new Error('升压站坐标格式错误')
-    const status = Number(selected.isBest) === 1 ? '最优点' : '非最优点'
-    boosterStationCoordinate.value = pair[0] + ', ' + pair[1] + '（' + status + '）'
-  } catch (error) {
-    console.warn('解析升压站 KML 坐标失败', error)
-    boosterStationCoordinate.value = Number(selected.isBest) === 1 ? '最优点（坐标暂不可用）' : '非最优点（坐标暂不可用）'
-  }
 }
 const investmentRows = computed(() => {
   const source = investment.value
@@ -300,6 +269,30 @@ async function previewFile(file) {
     else ElMessage.warning('文件地址获取失败')
   } catch (error) {
     ElMessage.error(error?.message || '文件预览失败')
+  }
+}
+async function downloadFile(file) {
+  const key = file?.objectKey || file?.filePath || file?.url
+  if (!key) {
+    ElMessage.warning('文件地址不存在')
+    return
+  }
+  try {
+    const url = /^https?:\/\//i.test(key) ? key : await getFileUrl(key)
+    if (!url) throw new Error('文件地址获取失败')
+    const response = await fetch(url)
+    if (!response.ok) throw new Error('文件下载失败')
+    const blob = await response.blob()
+    const objectUrl = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = objectUrl
+    link.download = file.filename || file.fileName || decodeURIComponent(key.split('/').pop().split('?')[0]) || '升压站坐标文件'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(objectUrl)
+  } catch (error) {
+    ElMessage.error(error?.message || '文件下载失败')
   }
 }
 function handleBack() {
@@ -365,7 +358,7 @@ onMounted(async () => {
     const res = await getWindProjectDetail(projectId)
     if (res?.code !== undefined && ![0, 200].includes(res.code)) throw new Error(res.msg || '获取详情失败')
     detail.value = res?.data || {}
-    await Promise.all([loadReport(), loadBoosterStationCoordinate(condition.value)])
+    await loadReport()
   } catch (error) {
     ElMessage.error(error?.message || '获取项目详情失败')
   } finally {
