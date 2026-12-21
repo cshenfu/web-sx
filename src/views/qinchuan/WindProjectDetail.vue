@@ -31,7 +31,7 @@
                 <span class="field-label">{{ item.label }}</span>
                 <div class="field-content">
                   <template v-if="item.kind === 'file'">
-                    <a v-if="item.value?.filename" href="javascript:;" @click="previewFile(item.value)">{{ item.value.filename }}</a>
+                    <a v-if="item.value?.filename || item.value?.fileName" href="javascript:;" @click="previewFile(item.value)">{{ item.value.filename || item.value.fileName }}</a>
                     <span v-else>-</span>
                   </template>
                   <template v-else-if="item.kind === 'images'">
@@ -153,16 +153,14 @@ const formatCapacity = value => value === null || value === undefined || value =
 const baseDisplayFields = computed(() => {
   const b = base.value
   const c = condition.value
-  const points = parseJson(b.devicePoints)
-  const coordinate = parseJson(b.coordinate)
   return [
     { label: '规划总容量', value: formatCapacity(b.totalProjectCapacity) },
     { label: '本期容量', value: formatCapacity(b.currentProjectCapacity) },
     { label: '储能系统', value: b.energyStorageSystem },
-    { label: '场区坐标', value: Array.isArray(coordinate) ? coordinate.map((p, i) => '点位' + (i + 1) + '：' + formatPoint(p)).join('；') : coordinate },
+    { label: '场区坐标', value: b.coordinate, kind: 'file' },
     { label: '倾向使用风机', value: formatPreferDeviceCodes(b.preferDeviceCodes) },
     { label: '倾向轮毂高度', value: b.preferHubHeight === null || b.preferHubHeight === undefined || b.preferHubHeight === '' ? '-' : b.preferHubHeight + (b.hubTypeStr || b.hubType || 'm') },
-    { label: '风机点位坐标', value: Array.isArray(points) ? points.map((p, i) => '点位' + (i + 1) + '：' + formatPoint(p)).join('；') : points },
+    { label: '风机点位坐标', value: b.devicePoints, kind: 'file' },
     { label: '升压站坐标', value: boosterStationCoordinate.value || formatBoosterStationStatus(c) },
     { label: '地形照片', value: c.terrainFiles || [], kind: 'images' },
   ]
