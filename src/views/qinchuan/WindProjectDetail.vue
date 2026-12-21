@@ -300,7 +300,7 @@ async function viewReportFile(fileUrl) {
     return
   }
   try {
-    const url = /^https?:\\/\\//i.test(fileUrl) ? fileUrl : await getFileUrl(fileUrl)
+    const url = /^https?:\/\//i.test(fileUrl) ? fileUrl : await getFileUrl(fileUrl)
     if (!url) throw new Error('未能获取报告地址')
     window.open(url, '_blank', 'noopener,noreferrer')
   } catch (error) {
