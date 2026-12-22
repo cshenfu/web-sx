@@ -54,7 +54,7 @@
         <el-button type="primary" plain :loading="saving" @click="triggerKmlSelect">选择 KML / XLSX 文件</el-button>
         <span class="import-file-name">{{ importFileName || '请选择 .kml 或 .xlsx 文件' }}</span>
       </div>
-      <div class="import-tip">支持 KML 面数据，或 XLSX 坐标表（区域名称、点序号、经度、纬度）。文件中的区域需全部位于陕西省范围内。</div>
+      <div class="import-tip">支持 KML 面数据，或 XLSX 坐标表（点序号、经度、纬度）。导入后可在地图上编辑，点击保存后填写区域属性。</div>
       <el-alert v-if="importError" :title="importError" type="error" :closable="false" show-icon />
       <template #footer>
         <el-button @click="importDialogVisible = false">关闭</el-button>
@@ -338,11 +338,7 @@ function handlePanelFold() {
 
 
 function openAddDialog() {
-  if (importFeatureIds.value.length) {
-    saveImportedFeatures()
-    return
-  }
-  if (!drawnGeometry.value) return ElMessage.warning('请先在地图上绘制避让区域')
+  if (!drawnGeometry.value) return ElMessage.warning('请先在地图上绘制或导入避让区域')
   // 仅在用户点击工具栏“保存”时校验，绘制与拖动顶点过程中不打断操作。
   const error = validateShaanxiGeometry(drawnGeometry.value)
   if (error) return ElMessage.warning(error)
@@ -551,12 +547,26 @@ async function createAvoidanceFeature(geometry, nameOverride = '') {
 }
 async function saveDrawnFeature() {
   if (!drawnGeometry.value) return
-  const error = validateShaanxiGeometry(drawnGeometry.value)
-  if (error) return ElMessage.warning(error)
+  const draw = mapRef.value?.getDraw?.()
+  const featuresToSave = importFeatureIds.value.length
+    ? importFeatureIds.value.map(id => draw?.getAll?.()?.features?.find(feature => String(feature.id) === String(id))).filter(Boolean)
+    : [{ geometry: drawnGeometry.value }]
+  if (!featuresToSave.length || (importFeatureIds.value.length && featuresToSave.length !== importFeatureIds.value.length)) {
+    return ElMessage.error('导入区域数据不完整，请取消后重新导入')
+  }
+  const invalidIndex = featuresToSave.findIndex(feature => validateShaanxiGeometry(feature.geometry))
+  if (invalidIndex >= 0) return ElMessage.warning(`第 ${invalidIndex + 1} 个区域超出陕西省范围，请调整后再保存`)
   saving.value = true
+  let successCount = 0
   try {
-    await createAvoidanceFeature(drawnGeometry.value)
-    ElMessage.success('避让区域添加成功')
+    // 手绘和文件导入共用同一属性表单及新增接口；XLSX/KML 文件不提供业务名称。
+    for (const feature of featuresToSave) {
+      await createAvoidanceFeature(feature.geometry)
+      successCount += 1
+    }
+    ElMessage.success(importFeatureIds.value.length
+      ? `成功导入并保存 ${successCount} 个避让区域`
+      : '避让区域添加成功')
     addDialogVisible.value = false
     removeActiveDrawFeature()
     drawnGeometry.value = null
@@ -564,7 +574,9 @@ async function saveDrawnFeature() {
     mapRef.value?.getDraw?.()?.changeMode('simple_select')
     await fetchAllProvinceAreaData()
   } catch (error) {
-    ElMessage.error(error?.message || '新增避让区域失败')
+    ElMessage.error(importFeatureIds.value.length
+      ? `导入保存中断，已成功提交 ${successCount} 个区域：${error?.message || '新增失败'}`
+      : (error?.message || '新增避让区域失败'))
   } finally {
     saving.value = false
   }
@@ -618,12 +630,13 @@ async function handleImportFileChange(event) {
       properties: { ...feature.properties, importIndex: index }
     }))
     const ids = draw.add({ type: 'FeatureCollection', features: drawFeatures })
-    importFeatures.value = features
+    importFeatures.value = features.map(feature => ({ type: 'Feature', properties: {}, geometry: feature.geometry }))
     importFeatureIds.value = Array.isArray(ids) ? ids : drawFeatures.map(feature => feature.id)
     importEditIndex.value = 0
     activeDrawFeatureId.value = importFeatureIds.value[0]
     const current = draw.getAll()?.features?.find(feature => String(feature.id) === String(activeDrawFeatureId.value))
     drawnGeometry.value = current?.geometry || features[0].geometry
+    resetAttributes()
     drawingActive.value = true
     draw.changeMode('vertex_only_direct_select', { featureId: String(activeDrawFeatureId.value) })
     importDialogVisible.value = false
@@ -640,22 +653,19 @@ async function handleImportFileChange(event) {
 function buildXlsxPolygonFeatures(parsed) {
   const rows = Array.isArray(parsed?.rows) ? parsed.rows : []
   if (!rows.length) throw new Error('XLSX 文件中没有坐标数据')
-  const normalizeKey = value => String(value || '').trim().replace(/[\s_*（）()【】\[\]]/g, '').toLowerCase()
+  const normalizeKey = value => String(value || '').trim().replace(/[\\s_*（）()【】\\[\\]]/g, '').toLowerCase()
   const aliases = {
-    name: ['区域名称', '名称', '区域', 'name', 'areaname'],
     order: ['点序号', '序号', '点号', '顺序', 'order', 'index'],
     lng: ['经度', 'longitude', 'lng', 'lon', 'x'],
     lat: ['纬度', 'latitude', 'lat', 'y']
   }
   const keys = Object.keys(rows[0] || {})
   const findKey = candidates => keys.find(key => candidates.includes(normalizeKey(key)))
-  const nameKey = findKey(aliases.name)
   const orderKey = findKey(aliases.order)
   const lngKey = findKey(aliases.lng)
   const latKey = findKey(aliases.lat)
   if (!lngKey || !latKey) throw new Error('XLSX 表头缺少“经度”和“纬度”列')
-  const groups = new Map()
-  rows.forEach((row, index) => {
+  const points = rows.map((row, index) => {
     const rawLng = row[lngKey]
     const rawLat = row[latKey]
     const lng = Number(rawLng)
@@ -663,26 +673,20 @@ function buildXlsxPolygonFeatures(parsed) {
     if (String(rawLng).trim() === '' || String(rawLat).trim() === '' || !Number.isFinite(lng) || !Number.isFinite(lat)) {
       throw new Error(`第 ${index + 2} 行经纬度无效`)
     }
-    const name = String((nameKey && row[nameKey]) || '导入区域1').trim() || '导入区域1'
-    const orderValue = orderKey ? Number(row[orderKey]) : index + 1
-    if (!Number.isFinite(orderValue)) throw new Error(`第 ${index + 2} 行点序号无效`)
-    if (!groups.has(name)) groups.set(name, [])
-    groups.get(name).push({ order: orderValue, coordinate: [lng, lat], row: index + 2 })
-  })
-  const features = []
-  groups.forEach((points, name) => {
-    points.sort((a, b) => a.order - b.order)
-    const ring = points.map(item => item.coordinate)
-    if (ring.length < 3) throw new Error(`区域“${name}”至少需要 3 个不同点`)
-    const first = ring[0], last = ring[ring.length - 1]
-    if (first[0] !== last[0] || first[1] !== last[1]) ring.push([...first])
-    const uniquePoints = new Set(ring.slice(0, -1).map(point => point.join(',')))
-    if (uniquePoints.size < 3) throw new Error(`区域“${name}”至少需要 3 个不同点`)
-    features.push({ type: 'Feature', properties: { name }, geometry: { type: 'Polygon', coordinates: [ring] } })
-  })
-  if (!features.length) throw new Error('XLSX 文件中没有可用的区域')
-  return features
+    const order = orderKey ? Number(row[orderKey]) : index + 1
+    if (!Number.isFinite(order)) throw new Error(`第 ${index + 2} 行点序号无效`)
+    return { order, coordinate: [lng, lat] }
+  }).sort((a, b) => a.order - b.order)
+  const ring = points.map(item => item.coordinate)
+  if (ring.length < 3) throw new Error('XLSX 坐标至少需要 3 个点')
+  const first = ring[0], last = ring[ring.length - 1]
+  if (first[0] !== last[0] || first[1] !== last[1]) ring.push([...first])
+  const uniquePoints = new Set(ring.slice(0, -1).map(point => point.join(',')))
+  if (uniquePoints.size < 3) throw new Error('XLSX 坐标至少需要 3 个不同点')
+  // XLSX 只提供几何坐标，不读取名称等业务属性。
+  return [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }]
 }
+
 function normalizeKmlRing(points) {
   const ring = (points || []).map(point => [Number(point.lng), Number(point.lat)])
     .filter(([lng, lat]) => Number.isFinite(lng) && Number.isFinite(lat))
@@ -724,38 +728,7 @@ function fitToFeatures(features) {
   }), { minLng: Infinity, minLat: Infinity, maxLng: -Infinity, maxLat: -Infinity })
   activeMap.fitBounds([[bounds.minLng, bounds.minLat], [bounds.maxLng, bounds.maxLat]], { padding: 80, maxZoom: 12, duration: 900 })
 }
-async function saveImportedFeatures() {
-  if (!importFeatureIds.value.length) return
-  const draw = mapRef.value?.getDraw?.()
-  const currentFeatures = draw?.getAll?.()?.features || []
-  const editedFeatures = importFeatureIds.value.map(id =>
-    currentFeatures.find(feature => String(feature.id) === String(id))
-  ).filter(Boolean)
-  if (editedFeatures.length !== importFeatureIds.value.length) {
-    return ElMessage.error('部分导入区域未找到，请取消后重新导入')
-  }
-  const invalidIndex = editedFeatures.findIndex(feature => validateShaanxiGeometry(feature.geometry))
-  if (invalidIndex >= 0) return ElMessage.warning(`第 ${invalidIndex + 1} 个区域超出陕西省范围，无法保存`)
-  saving.value = true
-  let successCount = 0
-  try {
-    for (const feature of editedFeatures) {
-      await createAvoidanceFeature(feature.geometry, feature.properties?.name || '')
-      successCount += 1
-    }
-    ElMessage.success(`成功导入 ${successCount} 个避让区域`)
-    removeActiveDrawFeature()
-    drawnGeometry.value = null
-    drawingActive.value = false
-    mapRef.value?.getDraw?.()?.changeMode('simple_select')
-    await fetchAllProvinceAreaData()
-  } catch (error) {
-    ElMessage.error(`导入中断，已成功提交 ${successCount} 个区域：${error?.message || '新增失败'}`)
-    await fetchAllProvinceAreaData()
-  } finally {
-    saving.value = false
-  }
-}
+
 function handleImportDialogClosed() {
   importFileName.value = ''
   importError.value = ''
