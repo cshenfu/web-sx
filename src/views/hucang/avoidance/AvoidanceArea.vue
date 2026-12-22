@@ -813,7 +813,9 @@ onUnmounted(() => {
 .avoidance-page :deep(.whln-lc-panel) {
   top: auto !important;
   right: auto !important;
-  bottom: 0 !important;
+  /* MapLibre 左下角控件组会因其他工具而整体上移，面板底部补偿该偏移，
+     使面板靠近地图视口底边；图层按钮本身不参与位移。 */
+  bottom: -16vh !important;
   left: calc(100% + 10px) !important;
   width: min(340px, calc(100vw - 90px));
   max-width: calc(100vw - 90px);
