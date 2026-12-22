@@ -640,7 +640,7 @@ async function handleImportFileChange(event) {
 function buildXlsxPolygonFeatures(parsed) {
   const rows = Array.isArray(parsed?.rows) ? parsed.rows : []
   if (!rows.length) throw new Error('XLSX 文件中没有坐标数据')
-  const normalizeKey = value => String(value || '').trim().replace(/[\\s_*（）()【】\[\]]/g, '').toLowerCase()
+  const normalizeKey = value => String(value || '').trim().replace(/[\s_*（）()【】\[\]]/g, '').toLowerCase()
   const aliases = {
     name: ['区域名称', '名称', '区域', 'name', 'areaname'],
     order: ['点序号', '序号', '点号', '顺序', 'order', 'index'],
