@@ -802,4 +802,30 @@ onUnmounted(() => {
 .import-file-row input { display: none; }
 .import-file-name { min-width: 0; overflow: hidden; color: #606266; text-overflow: ellipsis; white-space: nowrap; }
 
+/*
+ * 仅调整避让区域页面的 whln 图层面板展开方向：
+ * 控件按钮仍由 MapLibre 固定在左下角，面板作为按钮的同级元素向右展开。
+ */
+.avoidance-page :deep(.whln-lc.maplibregl-ctrl) {
+  position: relative;
+}
+
+.avoidance-page :deep(.whln-lc-panel) {
+  top: auto !important;
+  right: auto !important;
+  bottom: 0 !important;
+  left: calc(100% + 10px) !important;
+  width: min(340px, calc(100vw - 90px));
+  max-width: calc(100vw - 90px);
+  max-height: calc(100vh - 80px) !important;
+  box-sizing: border-box;
+}
+
+.avoidance-page :deep(.whln-lc-body) {
+  min-height: 0;
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 </style>
