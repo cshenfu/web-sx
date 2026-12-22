@@ -74,6 +74,7 @@ import { ElMessage } from 'element-plus'
 import { addFeatureById, getLayerDataByLayerKey } from '@/api/modules/gisLayer'
 import { parseKml, parseXlsx } from '@/utils/parseCoordinate'
 import { area as turfArea, difference as turfDifference, feature as turfFeature, featureCollection as turfFeatureCollection, union as turfUnion } from '@turf/turf'
+import { ensureOuterCCW, ensureHoleCW } from '@/views/qinchuan/js/mapGeometry'
 
 const mapRef = ref(null)
 const mapReady = ref(false)
@@ -108,6 +109,55 @@ const PREVIEW_SOURCE_ID = 'avoidance-import-preview'
 const PREVIEW_FILL_ID = 'avoidance-import-preview-fill'
 const PREVIEW_LINE_ID = 'avoidance-import-preview-line'
 
+const SHAANXI_MASK_LAYER_ID = 'avoidance-shaanxi-star-mask'
+const SHAANXI_MASK_PATTERN = 'avoidance-shaanxi-starfield'
+const WORLD_OUTER_RING = ensureOuterCCW([
+  [-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]
+])
+
+function buildShaanxiStarMask(boundary) {
+  const holes = []
+  for (const feature of boundary?.features || []) {
+    const geometry = feature?.geometry
+    if (!geometry) continue
+    const polygons = geometry.type === 'Polygon'
+      ? [geometry.coordinates]
+      : geometry.type === 'MultiPolygon'
+        ? geometry.coordinates
+        : []
+    for (const polygon of polygons) {
+      const outerRing = polygon?.[0]
+      if (outerRing?.length >= 4) holes.push(ensureHoleCW(outerRing))
+    }
+  }
+  if (!holes.length) return null
+  return {
+    type: 'FeatureCollection',
+    features: [{
+      type: 'Feature',
+      properties: {},
+      geometry: { type: 'Polygon', coordinates: [WORLD_OUTER_RING, ...holes] }
+    }]
+  }
+}
+
+function addShaanxiStarMask() {
+  if (!mapRef.value || !activeMap) return
+  const geojson = buildShaanxiStarMask(shaanxiBoundary)
+  if (!geojson) {
+    console.warn('[avoidance] 陕西省星空遮罩数据为空')
+    return
+  }
+  mapRef.value.addMaskLayer({
+    id: SHAANXI_MASK_LAYER_ID,
+    geojson,
+    pattern: SHAANXI_MASK_PATTERN,
+    color: '#030817',
+    opacity: 1,
+    fadeDuration: 300
+  })
+}
+
 let activeMap = null
 let layerControl = null
 
@@ -117,6 +167,9 @@ function onMapReady() {
 
   activeMap = map
   mapReady.value = true
+
+  // 复用 Overview 的世界遮罩星空纹理：陕西省内镂空保留卫星影像，省外显示星空。
+  addShaanxiStarMask()
 
   // 陕西省边界和市级名称标注
   mapRef.value.addPolygon({
