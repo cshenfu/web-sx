@@ -485,8 +485,7 @@ function validateShaanxiGeometry(geometry) {
 }
 let avoidanceTypeCodePromise = null
 
-// 从图层元数据的 typeCode 字典中读取“通用避让”编码。
-// 当前 general 虽然 enabled=false，但现阶段保存仍按业务要求使用该编码，不做 enabled 过滤。
+// 从图层元数据的 typeCode 字典中读取第一个 enabled=true 的编码。
 async function getAvoidanceTypeCode() {
   if (!avoidanceTypeCodePromise) {
     avoidanceTypeCodePromise = getLayerDataByLayerKey(AREA_SELECT_LAYER_KEY)
@@ -498,9 +497,9 @@ async function getAvoidanceTypeCode() {
           || response
         const typeField = (layerData?.fields || []).find(field => field?.fieldKey === 'typeCode')
         const dictItems = Array.isArray(typeField?.dictItems) ? typeField.dictItems : []
-        const generalItem = dictItems.find(item => item?.name === '通用避让')
-          || dictItems.find(item => item?.code === 'general')
-        return String(generalItem?.code || 'general').trim()
+        const enabledItem = dictItems.find(item => item?.enabled === true && item?.code)
+        if (!enabledItem) throw new Error('避让区域类型字典中没有可用的类型编码')
+        return String(enabledItem.code).trim()
       })
       .catch((error) => {
         avoidanceTypeCodePromise = null
@@ -510,7 +509,7 @@ async function getAvoidanceTypeCode() {
   return avoidanceTypeCodePromise
 }
 
-function buildCreatePayload(geometry, nameOverride = '', typeCode = 'general') {
+function buildCreatePayload(geometry, nameOverride = '', typeCode) {
   const attributes = { typeCode }
   ;['layerName', 'name'].forEach(key => {
     const value = String(editAttributes[key] || '').trim() || (key === 'name' ? nameOverride : '')
