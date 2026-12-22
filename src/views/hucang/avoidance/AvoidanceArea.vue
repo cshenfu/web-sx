@@ -38,7 +38,7 @@
 
     <el-dialog v-model="addDialogVisible" title="保存避让区域" width="460px" :close-on-click-modal="false">
       <el-form label-width="90px">
-        <el-form-item label="类型"><el-input v-model="editAttributes.typeCode" placeholder="请输入类型字典编码" clearable /></el-form-item>
+        
         <el-form-item label="图层名"><el-input v-model="editAttributes.layerName" placeholder="请输入图层名" clearable /></el-form-item>
         <el-form-item label="名称"><el-input v-model="editAttributes.name" placeholder="请输入区域名称" clearable /></el-form-item>
       </el-form>
@@ -57,7 +57,7 @@
       <div v-if="importFeatures.length" class="import-tip">已解析 {{ importFeatures.length }} 个区域，已在地图上预览。保存前会再次校验陕西省边界。</div>
       <el-alert v-if="importError" :title="importError" type="error" :closable="false" show-icon />
       <el-form label-width="90px" style="margin-top: 16px">
-        <el-form-item label="类型"><el-input v-model="editAttributes.typeCode" placeholder="请输入类型字典编码" clearable /></el-form-item>
+        
         <el-form-item label="图层名"><el-input v-model="editAttributes.layerName" placeholder="请输入图层名" clearable /></el-form-item>
         <el-form-item label="名称"><el-input v-model="editAttributes.name" placeholder="可留空，优先使用 KML 中的区域名称" clearable /></el-form-item>
       </el-form>
@@ -77,7 +77,7 @@ import { satelliteStyle, shaanxiBoundary, AREA_SELECT_LAYER_KEY } from '@/views/
 import { useProvinceAreaData } from '@/views/qinchuan/js/useProvinceAreaData'
 import { attachSxLayers } from '@/components/site-map/attachSxLayers'
 import { ElMessage } from 'element-plus'
-import { addFeatureById } from '@/api/modules/gisLayer'
+import { addFeatureById, getLayerDataByLayerKey } from '@/api/modules/gisLayer'
 import { parseKml } from '@/utils/parseCoordinate'
 import { area as turfArea, difference as turfDifference, feature as turfFeature, featureCollection as turfFeatureCollection, union as turfUnion } from '@turf/turf'
 
@@ -483,9 +483,36 @@ function validateShaanxiGeometry(geometry) {
     return '陕西省边界校验失败，请检查区域几何数据'
   }
 }
-function buildCreatePayload(geometry, nameOverride = '') {
-  const attributes = {}
-  ;['typeCode', 'layerName', 'name'].forEach(key => {
+let avoidanceTypeCodePromise = null
+
+// 从图层元数据的 typeCode 字典中读取“通用避让”编码。
+// 当前 general 虽然 enabled=false，但现阶段保存仍按业务要求使用该编码，不做 enabled 过滤。
+async function getAvoidanceTypeCode() {
+  if (!avoidanceTypeCodePromise) {
+    avoidanceTypeCodePromise = getLayerDataByLayerKey(AREA_SELECT_LAYER_KEY)
+      .then((response) => {
+        const layerData = response?.data?.data
+          || response?.data
+          || response?.result?.data
+          || response?.result
+          || response
+        const typeField = (layerData?.fields || []).find(field => field?.fieldKey === 'typeCode')
+        const dictItems = Array.isArray(typeField?.dictItems) ? typeField.dictItems : []
+        const generalItem = dictItems.find(item => item?.name === '通用避让')
+          || dictItems.find(item => item?.code === 'general')
+        return String(generalItem?.code || 'general').trim()
+      })
+      .catch((error) => {
+        avoidanceTypeCodePromise = null
+        throw error
+      })
+  }
+  return avoidanceTypeCodePromise
+}
+
+function buildCreatePayload(geometry, nameOverride = '', typeCode = 'general') {
+  const attributes = { typeCode }
+  ;['layerName', 'name'].forEach(key => {
     const value = String(editAttributes[key] || '').trim() || (key === 'name' ? nameOverride : '')
     if (value) attributes[key] = value
   })
@@ -494,7 +521,8 @@ function buildCreatePayload(geometry, nameOverride = '') {
 async function createAvoidanceFeature(geometry, nameOverride = '') {
   const error = validateShaanxiGeometry(geometry)
   if (error) throw new Error(error)
-  const response = await addFeatureById(AREA_SELECT_LAYER_KEY, buildCreatePayload(geometry, nameOverride))
+  const typeCode = await getAvoidanceTypeCode()
+  const response = await addFeatureById(AREA_SELECT_LAYER_KEY, buildCreatePayload(geometry, nameOverride, typeCode))
   if (response?.code !== 200) throw new Error(response?.msg || '新增避让区域失败')
   return response
 }
