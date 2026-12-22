@@ -311,7 +311,8 @@ async function confirmAction(record, type) {
 onMounted(loadQueueList)
 </script>
 
-<style scoped lang="scss">\n@import '@/views/guizhi/components/css/admin-common.scss';
+<style scoped lang="scss">
+@import '@/views/guizhi/components/css/admin-common.scss';
 .compute-queue-page {
   width: 100%;
   height: 100%;
