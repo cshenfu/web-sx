@@ -178,7 +178,10 @@ function createVertexOnlyDirectSelectMode(DrawClass) {
   }
 
   mode.onMouseDown = function onMouseDown(state, event) {
-    if (event.featureTarget?.properties?.meta !== 'vertex') return
+    const meta = event.featureTarget?.properties?.meta
+    // midpoint 是 Draw 在线段中间生成的可插入控制点；交给原始 direct_select
+    // 处理后会先插入新 vertex，再进入拖动状态。
+    if (meta !== 'vertex' && meta !== 'midpoint') return
     return baseDirectSelectMode.onMouseDown.call(this, state, event)
   }
   return mode
