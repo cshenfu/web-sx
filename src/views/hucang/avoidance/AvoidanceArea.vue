@@ -50,20 +50,14 @@
     </el-dialog>
     <el-dialog v-model="importDialogVisible" title="导入避让区域（KML）" width="500px" :close-on-click-modal="false" @closed="handleImportDialogClosed">
       <div class="import-file-row">
-        <input ref="kmlInputRef" type="file" accept=".kml,application/vnd.google-earth.kml+xml" @change="handleKmlFileChange" />
-        <el-button type="primary" plain @click="triggerKmlSelect">选择 KML 文件</el-button>
-        <span class="import-file-name">{{ importFileName || '暂未选择文件' }}</span>
+        <input ref="kmlInputRef" type="file" accept=".kml,.xlsx,application/vnd.google-earth.kml+xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" @change="handleImportFileChange" />
+        <el-button type="primary" plain :loading="saving" @click="triggerKmlSelect">选择 KML / XLSX 文件</el-button>
+        <span class="import-file-name">{{ importFileName || '请选择 .kml 或 .xlsx 文件' }}</span>
       </div>
-      <div v-if="importFeatures.length" class="import-tip">已解析 {{ importFeatures.length }} 个区域，已在地图上预览。保存前会再次校验陕西省边界。</div>
+      <div class="import-tip">支持 KML 面数据，或 XLSX 坐标表（区域名称、点序号、经度、纬度）。文件中的区域需全部位于陕西省范围内。</div>
       <el-alert v-if="importError" :title="importError" type="error" :closable="false" show-icon />
-      <el-form label-width="90px" style="margin-top: 16px">
-        
-        <el-form-item label="图层名"><el-input v-model="editAttributes.layerName" placeholder="请输入图层名" clearable /></el-form-item>
-        <el-form-item label="名称"><el-input v-model="editAttributes.name" placeholder="可留空，优先使用 KML 中的区域名称" clearable /></el-form-item>
-      </el-form>
       <template #footer>
-        <el-button @click="importDialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" :disabled="!importFeatures.length" @click="saveImportedFeatures">保存导入区域</el-button>
+        <el-button @click="importDialogVisible = false">关闭</el-button>
       </template>
     </el-dialog>
 </div>
@@ -78,7 +72,7 @@ import { useProvinceAreaData } from '@/views/qinchuan/js/useProvinceAreaData'
 import { attachSxLayers } from '@/components/site-map/attachSxLayers'
 import { ElMessage } from 'element-plus'
 import { addFeatureById, getLayerDataByLayerKey } from '@/api/modules/gisLayer'
-import { parseKml } from '@/utils/parseCoordinate'
+import { parseKml, parseXlsx } from '@/utils/parseCoordinate'
 import { area as turfArea, difference as turfDifference, feature as turfFeature, featureCollection as turfFeatureCollection, union as turfUnion } from '@turf/turf'
 
 const mapRef = ref(null)
@@ -105,6 +99,8 @@ const activeDrawFeatureId = ref(null)
 const kmlInputRef = ref(null)
 const importFileName = ref('')
 const importFeatures = ref([])
+const importFeatureIds = ref([])
+const importEditIndex = ref(0)
 const importError = ref('')
 const editAttributes = reactive({ typeCode: '', layerName: '', name: '' })
 let shaanxiUnionFeature = null
@@ -342,6 +338,10 @@ function handlePanelFold() {
 
 
 function openAddDialog() {
+  if (importFeatureIds.value.length) {
+    saveImportedFeatures()
+    return
+  }
   if (!drawnGeometry.value) return ElMessage.warning('请先在地图上绘制避让区域')
   // 仅在用户点击工具栏“保存”时校验，绘制与拖动顶点过程中不打断操作。
   const error = validateShaanxiGeometry(drawnGeometry.value)
@@ -354,6 +354,8 @@ function openImportDialog() {
   resetAttributes()
   clearImportPreview()
   importFeatures.value = []
+  importFeatureIds.value = []
+  importEditIndex.value = 0
   importFileName.value = ''
   importError.value = ''
   importDialogVisible.value = true
@@ -425,8 +427,22 @@ function handleDrawUpdate(features) {
   }
 }
 function editDrawnGeometry() {
-  if (!drawnGeometry.value || activeDrawFeatureId.value == null) return
   const draw = mapRef.value?.getDraw?.()
+  if (importFeatureIds.value.length) {
+    importEditIndex.value = (importEditIndex.value + 1) % importFeatureIds.value.length
+    const featureId = importFeatureIds.value[importEditIndex.value]
+    try {
+      draw?.changeMode('vertex_only_direct_select', { featureId: String(featureId) })
+      activeDrawFeatureId.value = featureId
+      drawingActive.value = true
+      ElMessage.info(`正在编辑第 ${importEditIndex.value + 1} / ${importFeatureIds.value.length} 个导入区域`)
+    } catch (error) {
+      console.error('[avoidance] 切换导入区域编辑对象失败', error)
+      ElMessage.error('无法进入区域编辑模式，请重试')
+    }
+    return
+  }
+  if (!drawnGeometry.value || activeDrawFeatureId.value == null) return
   try {
     draw?.changeMode('vertex_only_direct_select', { featureId: String(activeDrawFeatureId.value) })
     drawingActive.value = true
@@ -437,6 +453,14 @@ function editDrawnGeometry() {
 }
 function removeActiveDrawFeature() {
   const draw = mapRef.value?.getDraw?.()
+  if (importFeatureIds.value.length) {
+    importFeatureIds.value.forEach(id => {
+      try { draw?.delete?.(id) } catch (error) { console.warn(error) }
+    })
+    importFeatureIds.value = []
+    importFeatures.value = []
+    importEditIndex.value = 0
+  }
   if (activeDrawFeatureId.value != null) {
     try { draw?.delete?.(activeDrawFeatureId.value) } catch (error) { console.warn(error) }
   }
@@ -548,41 +572,114 @@ async function saveDrawnFeature() {
 function triggerKmlSelect() {
   kmlInputRef.value?.click()
 }
-async function handleKmlFileChange(event) {
+async function handleImportFileChange(event) {
   const file = event.target.files?.[0]
   event.target.value = ''
   if (!file) return
   importError.value = ''
   importFeatures.value = []
-  clearImportPreview()
+  importFeatureIds.value = []
   importFileName.value = file.name
-  if (!/\.kml$/i.test(file.name)) {
-    importError.value = '仅支持 KML 格式文件'
-    return
-  }
+  saving.value = true
   try {
-    const parsed = await parseKml(file)
-    const seen = new Set()
-    const features = []
-    ;(parsed?.polygons || []).forEach(polygon => {
-      const ring = normalizeKmlRing(polygon.coordinates)
-      if (ring.length < 4) return
-      const geometry = { type: 'Polygon', coordinates: [ring] }
-      const key = JSON.stringify(geometry.coordinates)
-      if (seen.has(key)) return
-      seen.add(key)
-      features.push({ type: 'Feature', properties: { name: polygon.name || '' }, geometry })
-    })
-    if (!features.length) throw new Error('KML 文件中未找到有效的 Polygon 面区域')
+    const extension = file.name.split('.').pop().toLowerCase()
+    let features = []
+    if (extension === 'kml') {
+      const parsed = await parseKml(file)
+      const seen = new Set()
+      ;(parsed?.polygons || []).forEach(polygon => {
+        const ring = normalizeKmlRing(polygon.coordinates)
+        if (ring.length < 4) return
+        const geometry = { type: 'Polygon', coordinates: [ring] }
+        const key = JSON.stringify(geometry.coordinates)
+        if (seen.has(key)) return
+        seen.add(key)
+        features.push({ type: 'Feature', properties: { name: polygon.name || '' }, geometry })
+      })
+      if (!features.length) throw new Error('KML 文件中未找到有效的 Polygon 面区域')
+    } else if (extension === 'xlsx') {
+      const parsed = await parseXlsx(file)
+      features = buildXlsxPolygonFeatures(parsed)
+    } else {
+      throw new Error('仅支持 KML 或 XLSX 格式文件')
+    }
+
     const invalidIndex = features.findIndex(feature => validateShaanxiGeometry(feature.geometry))
-    if (invalidIndex >= 0) throw new Error(`第 ${invalidIndex + 1} 个区域超出陕西省范围，请修改 KML 后重新导入`)
+    if (invalidIndex >= 0) {
+      throw new Error(`第 ${invalidIndex + 1} 个区域包含陕西省范围外的坐标，请修改文件后重新导入`)
+    }
+
+    // 所有区域通过边界校验后再一次性加入 Draw，避免部分加载。
+    const draw = mapRef.value?.getDraw?.()
+    if (!draw) throw new Error('地图绘图工具尚未初始化，请稍后重试')
+    const drawFeatures = features.map((feature, index) => ({
+      ...feature,
+      id: `avoidance-import-${Date.now()}-${index}`,
+      properties: { ...feature.properties, importIndex: index }
+    }))
+    const ids = draw.add({ type: 'FeatureCollection', features: drawFeatures })
     importFeatures.value = features
-    renderImportPreview()
+    importFeatureIds.value = Array.isArray(ids) ? ids : drawFeatures.map(feature => feature.id)
+    importEditIndex.value = 0
+    activeDrawFeatureId.value = importFeatureIds.value[0]
+    const current = draw.getAll()?.features?.find(feature => String(feature.id) === String(activeDrawFeatureId.value))
+    drawnGeometry.value = current?.geometry || features[0].geometry
+    drawingActive.value = true
+    draw.changeMode('vertex_only_direct_select', { featureId: String(activeDrawFeatureId.value) })
+    importDialogVisible.value = false
     fitToFeatures(features)
+    ElMessage.success(`已加载 ${features.length} 个区域，可拖动顶点或点击边线中点增加顶点；“编辑”可切换下一个区域`)
   } catch (error) {
-    importError.value = error?.message || 'KML 文件解析失败'
-    clearImportPreview()
+    importError.value = error?.message || '文件解析失败'
+    ElMessage.error(importError.value)
+  } finally {
+    saving.value = false
   }
+}
+
+function buildXlsxPolygonFeatures(parsed) {
+  const rows = Array.isArray(parsed?.rows) ? parsed.rows : []
+  if (!rows.length) throw new Error('XLSX 文件中没有坐标数据')
+  const normalizeKey = value => String(value || '').trim().replace(/[\\s_*（）()【】\[\]]/g, '').toLowerCase()
+  const aliases = {
+    name: ['区域名称', '名称', '区域', 'name', 'areaname'],
+    order: ['点序号', '序号', '点号', '顺序', 'order', 'index'],
+    lng: ['经度', 'longitude', 'lng', 'lon', 'x'],
+    lat: ['纬度', 'latitude', 'lat', 'y']
+  }
+  const keys = Object.keys(rows[0] || {})
+  const findKey = candidates => keys.find(key => candidates.includes(normalizeKey(key)))
+  const nameKey = findKey(aliases.name)
+  const orderKey = findKey(aliases.order)
+  const lngKey = findKey(aliases.lng)
+  const latKey = findKey(aliases.lat)
+  if (!lngKey || !latKey) throw new Error('XLSX 表头缺少“经度”和“纬度”列')
+  const groups = new Map()
+  rows.forEach((row, index) => {
+    const lng = Number(row[lngKey])
+    const lat = Number(row[latKey])
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) {
+      throw new Error(`第 ${index + 2} 行经纬度无效`)
+    }
+    const name = String((nameKey && row[nameKey]) || '导入区域1').trim() || '导入区域1'
+    const orderValue = orderKey ? Number(row[orderKey]) : index + 1
+    if (!Number.isFinite(orderValue)) throw new Error(`第 ${index + 2} 行点序号无效`)
+    if (!groups.has(name)) groups.set(name, [])
+    groups.get(name).push({ order: orderValue, coordinate: [lng, lat], row: index + 2 })
+  })
+  const features = []
+  groups.forEach((points, name) => {
+    points.sort((a, b) => a.order - b.order)
+    const ring = points.map(item => item.coordinate)
+    if (ring.length < 3) throw new Error(`区域“${name}”至少需要 3 个不同点`)
+    const first = ring[0], last = ring[ring.length - 1]
+    if (first[0] !== last[0] || first[1] !== last[1]) ring.push([...first])
+    const uniquePoints = new Set(ring.slice(0, -1).map(point => point.join(',')))
+    if (uniquePoints.size < 3) throw new Error(`区域“${name}”至少需要 3 个不同点`)
+    features.push({ type: 'Feature', properties: { name }, geometry: { type: 'Polygon', coordinates: [ring] } })
+  })
+  if (!features.length) throw new Error('XLSX 文件中没有可用的区域')
+  return features
 }
 function normalizeKmlRing(points) {
   const ring = (points || []).map(point => [Number(point.lng), Number(point.lat)])
@@ -626,18 +723,29 @@ function fitToFeatures(features) {
   activeMap.fitBounds([[bounds.minLng, bounds.minLat], [bounds.maxLng, bounds.maxLat]], { padding: 80, maxZoom: 12, duration: 900 })
 }
 async function saveImportedFeatures() {
-  if (!importFeatures.value.length) return
-  const invalidIndex = importFeatures.value.findIndex(feature => validateShaanxiGeometry(feature.geometry))
+  if (!importFeatureIds.value.length) return
+  const draw = mapRef.value?.getDraw?.()
+  const currentFeatures = draw?.getAll?.()?.features || []
+  const editedFeatures = importFeatureIds.value.map(id =>
+    currentFeatures.find(feature => String(feature.id) === String(id))
+  ).filter(Boolean)
+  if (editedFeatures.length !== importFeatureIds.value.length) {
+    return ElMessage.error('部分导入区域未找到，请取消后重新导入')
+  }
+  const invalidIndex = editedFeatures.findIndex(feature => validateShaanxiGeometry(feature.geometry))
   if (invalidIndex >= 0) return ElMessage.warning(`第 ${invalidIndex + 1} 个区域超出陕西省范围，无法保存`)
   saving.value = true
   let successCount = 0
   try {
-    for (const feature of importFeatures.value) {
+    for (const feature of editedFeatures) {
       await createAvoidanceFeature(feature.geometry, feature.properties?.name || '')
       successCount += 1
     }
     ElMessage.success(`成功导入 ${successCount} 个避让区域`)
-    importDialogVisible.value = false
+    removeActiveDrawFeature()
+    drawnGeometry.value = null
+    drawingActive.value = false
+    mapRef.value?.getDraw?.()?.changeMode('simple_select')
     await fetchAllProvinceAreaData()
   } catch (error) {
     ElMessage.error(`导入中断，已成功提交 ${successCount} 个区域：${error?.message || '新增失败'}`)
@@ -647,8 +755,6 @@ async function saveImportedFeatures() {
   }
 }
 function handleImportDialogClosed() {
-  clearImportPreview()
-  importFeatures.value = []
   importFileName.value = ''
   importError.value = ''
 }
@@ -662,6 +768,7 @@ onUnmounted(() => {
     activeMap.off('zoom', updateDetailCardPosition)
   }
   clearImportPreview()
+  removeActiveDrawFeature()
   layerControl?.destroy?.()
   layerControl = null
   activeMap = null
