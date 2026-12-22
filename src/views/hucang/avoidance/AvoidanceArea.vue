@@ -48,7 +48,7 @@
         <el-button type="primary" :loading="saving" :disabled="!drawnGeometry" @click="saveDrawnFeature">确认保存</el-button>
       </template>
     </el-dialog>
-    <el-dialog v-model="importDialogVisible" title="导入避让区域（KML）" width="500px" :close-on-click-modal="false" @closed="handleImportDialogClosed">
+    <el-dialog v-model="importDialogVisible" title="导入避让区域（KML / XLSX）" width="500px" :close-on-click-modal="false" @closed="handleImportDialogClosed">
       <div class="import-file-row">
         <input ref="kmlInputRef" type="file" accept=".kml,.xlsx,application/vnd.google-earth.kml+xml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" @change="handleImportFileChange" />
         <el-button type="primary" plain :loading="saving" @click="triggerKmlSelect">选择 KML / XLSX 文件</el-button>
@@ -656,9 +656,11 @@ function buildXlsxPolygonFeatures(parsed) {
   if (!lngKey || !latKey) throw new Error('XLSX 表头缺少“经度”和“纬度”列')
   const groups = new Map()
   rows.forEach((row, index) => {
-    const lng = Number(row[lngKey])
-    const lat = Number(row[latKey])
-    if (!Number.isFinite(lng) || !Number.isFinite(lat)) {
+    const rawLng = row[lngKey]
+    const rawLat = row[latKey]
+    const lng = Number(rawLng)
+    const lat = Number(rawLat)
+    if (String(rawLng).trim() === '' || String(rawLat).trim() === '' || !Number.isFinite(lng) || !Number.isFinite(lat)) {
       throw new Error(`第 ${index + 2} 行经纬度无效`)
     }
     const name = String((nameKey && row[nameKey]) || '导入区域1').trim() || '导入区域1'
