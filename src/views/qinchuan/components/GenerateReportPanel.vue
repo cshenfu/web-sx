@@ -1670,10 +1670,6 @@ function shouldShowScoreProjectCell(index) {
 async function handleGenerate() {
   if (generating.value) return
   if (!aiProjectId.value) return ElMessage.warning('当前项目缺少 AI 项目 ID，无法生成报告')
-  if (['gen-report', 'gen-filing-report', 'gen-approval-doc', 'upload-audit-topic'].includes(props.actionKey)) {
-    return ElMessage.error(`${title.value}对应的参数生成接口尚未接入，已阻止调用其他报告接口`)
-  }
-
   // ========== ① 校验 ==========
   if (isCompetitive.value) {
     if (!compForm.competitiveFileId) return ElMessage.warning('请选择竞配申报文件')
@@ -1699,6 +1695,11 @@ async function handleGenerate() {
         return ElMessage.warning(`请选择${companyLabel2.value}`)
       }
     }
+  }
+
+  // 新增的备案申请、批复文件暂未接入生成接口；先完成收益率及必要支持文件校验，再明确阻止错误接口调用。
+  if (['gen-report', 'gen-filing-report', 'gen-approval-doc', 'upload-audit-topic'].includes(props.actionKey)) {
+    return ElMessage.error(`${title.value}对应的参数生成接口尚未接入，已阻止调用其他报告接口`)
   }
 
   generating.value = true
