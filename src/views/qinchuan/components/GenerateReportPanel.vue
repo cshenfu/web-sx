@@ -413,8 +413,8 @@ const REPORT_TITLE_MAP = {
   'gen-invest-commitment': '项目承诺书生成',
   'gen-audit-notice': '投审会通知文件生成',
   'upload-audit-topic': '投审议题材料上传',
-  'gen-filing-report': '投资决策备案报告生成',
-  'gen-approval-doc': '批复文件生成',
+  'gen-filing-report': '投资决策备案申请生成',
+  'gen-approval-doc': '投资决策批复文件生成',
   'bidding': '竞配申请文件生成',
   'gen-competitive': '竞配申请文件生成',
 }
@@ -437,7 +437,7 @@ const TEMPLATE_MAP = {
 const REPORT_TYPE_MAP = {
   'gen-application': 'PROJECT_INITIATION',
   'gen-letter': 'PROJECT_INITIATION',
-  'gen-approval-doc': 'PROJECT_INITIATION',
+  'gen-approval-doc': 'INVESTMENT_DECISION',
   'gen-report': 'FEASIBILITY_STUDY',
   'gen-invest-apply': 'INVESTMENT_DECISION',
   'gen-invest-letter': 'INVESTMENT_DECISION',
@@ -1590,7 +1590,7 @@ function shouldShowScoreProjectCell(index) {
 async function handleGenerate() {
   if (generating.value) return
   if (!aiProjectId.value) return ElMessage.warning('当前项目缺少 AI 项目 ID，无法生成报告')
-  if (['gen-report', 'gen-approval-doc', 'upload-audit-topic'].includes(props.actionKey)) {
+  if (['gen-report', 'gen-filing-report', 'gen-approval-doc', 'upload-audit-topic'].includes(props.actionKey)) {
     return ElMessage.error(`${title.value}对应的参数生成接口尚未接入，已阻止调用其他报告接口`)
   }
 
