@@ -384,6 +384,7 @@ import { useOssUpload } from '@/components/ossClient/index'
 import { downloadFileByUrl } from '@/utils/downloadFile'
 import { pageReport, createReport, uploadReport, getParamsData } from '@/api/modules/aiProject'
 import * as fileApi from '@/api/modules/projectFile'
+import { useStageConfig } from '../js/useStageConfig'
 import { createLXReport, createCNSReport, createTZJCReport, createTSHReport, createJPReport } from '@/api/modules/report'
 // 引入刚刚写的企业弹窗组件
 import CompanyInfoModal from '@/components/companyDialog/index.vue'
@@ -472,6 +473,85 @@ const INVESTMENT_DECISION_ACTIONS = [
   'gen-approval-doc',
 ]
 const needsInvestmentRateCheck = computed(() => INVESTMENT_DECISION_ACTIONS.includes(props.actionKey))
+const { getStageIdByCode, getFileItemsByStageId } = useStageConfig()
+
+function unwrapFilePage(response) {
+  const payload = response?.data?.code != null
+    ? response.data
+    : response?.code != null
+      ? response
+      : response?.data ?? response
+  if (payload?.code != null && Number(payload.code) !== 200) {
+    throw new Error(payload.msg || '查询投资决策支持性文件失败')
+  }
+  const data = payload?.data ?? payload
+  if (Array.isArray(data)) return data
+  if (Array.isArray(data?.list)) return data.list
+  if (Array.isArray(data?.records)) return data.records
+  if (Array.isArray(data?.rows)) return data.rows
+  if (Array.isArray(data?.items)) return data.items
+  return []
+}
+
+function hasUploadedFile(record) {
+  let files = record?.fileUrlList ?? record?.filelist ?? record?.fileList ?? []
+  if (typeof files === 'string') {
+    try { files = JSON.parse(files) } catch { files = [] }
+  }
+  if (Array.isArray(files) && files.some(file => {
+    if (typeof file === 'string') return !!file.trim()
+    return !!(file?.filePath || file?.url || file?.fileUrl || file?.objectKey)
+  })) return true
+  return !!(record?.filePath || record?.fileUrl || record?.objectKey)
+}
+
+async function validateInvestmentDecisionSupportFiles() {
+  if (!needsInvestmentRateCheck.value) return true
+
+  try {
+    const stageId = await getStageIdByCode('INVESTMENT_DECISION')
+    if (!stageId) throw new Error('未获取到投资决策阶段的必要支持性文件配置')
+
+    const configuredItems = await getFileItemsByStageId(stageId)
+    const requiredNames = [...new Set(
+      (Array.isArray(configuredItems) ? configuredItems : [])
+        .map(item => String(item?.name || '').trim())
+        .filter(Boolean)
+    )]
+    if (!requiredNames.length) {
+      throw new Error('未配置投资决策阶段的必要支持性文件，暂不能生成报告')
+    }
+
+    const response = await fileApi.pageFile({
+      pageNo: 1,
+      pageSize: 200,
+      aiProjectId: aiProjectId.value,
+      projectStage: 'INVESTMENT_DECISION',
+      firstBusinessTitle: 'INVESTMENT_DECISION_MATERIALS',
+    })
+    const records = unwrapFilePage(response)
+    const uploadedNames = new Set(
+      records
+        .filter(record => {
+          const required = record?.isRequiredUpload
+          return required === true || required === 1 || required === '1' || required === 'true'
+        })
+        .filter(hasUploadedFile)
+        .map(record => String(record?.fileTypeTag || '').trim())
+        .filter(Boolean)
+    )
+    const missingNames = requiredNames.filter(name => !uploadedNames.has(name))
+    if (missingNames.length) {
+      ElMessage.warning(`投资决策阶段必要支持性文件尚未全部上传，请先上传：${missingNames.join('、')}`)
+      return false
+    }
+    return true
+  } catch (error) {
+    console.error('[投资决策支持性文件校验] 查询失败:', error)
+    ElMessage.error(error?.message || '投资决策阶段必要支持性文件校验失败，暂不能生成报告')
+    return false
+  }
+}
 const feasibilityRateLoading = ref(false)
 const feasibilityRate = ref(null)
 const feasibilityRateReportId = ref('')
@@ -1604,6 +1684,7 @@ async function handleGenerate() {
   } else {
     if (!selectedReportId.value) return ElMessage.warning('请选择引用的可研报告')
     if (!(await validateInvestmentFeasibilityRate())) return
+    if (!(await validateInvestmentDecisionSupportFiles())) return
     if (props.actionKey === 'gen-audit-notice') {
       const hasAnyMeetingTime = meetingForm.meetingDate || meetingForm.timeRange.length
       if (hasAnyMeetingTime && !(meetingForm.meetingDate && meetingForm.timeRange.length === 2 && meetingForm.timeRange[0] && meetingForm.timeRange[1])) {
