@@ -207,12 +207,12 @@
           <!-- ★ 情况 B：常规表单（立项、投决、请示等，这里用 item.id） -->
           <div v-else class="gp-form-inner">
             <div class="form-row">
-              <span class="form-label required">引用项目报告</span>
+              <span class="form-label required">{{ ['gen-filing-report', 'gen-approval-doc'].includes(props.actionKey) ? '选择可研报告' : '引用项目报告' }}</span>
               <div class="form-control report-ref-row">
                 <el-select v-model="form.reportType" class="report-type-select" disabled>
                   <el-option label="可研报告" value="FEASIBILITY_STUDY" />
                 </el-select>
-                <el-select v-model="selectedReportId" class="report-ref-select" filterable remote :remote-method="fetchReportList" :loading="reportLoading" placeholder="请选择可研报告" @visible-change="(v) => handleDropdownVisibleChange(v, 'feasibility')" @change="handleFeasibilityReportChange">
+                <el-select v-model="selectedReportId" class="report-ref-select" filterable remote :remote-method="fetchReportList" :loading="reportLoading || feasibilityRateLoading" placeholder="请选择可研报告" @visible-change="(v) => handleDropdownVisibleChange(v, 'feasibility')" @change="handleFeasibilityReportChange">
                   <el-option 
                     v-for="item in reportOptions" 
                     :key="item.id" 
@@ -315,7 +315,7 @@
               <div class="form-row"><span class="form-label">本年预计发送费用</span><div class="form-control with-unit"><el-input v-model="form.estimateFee" type="number" /><span class="unit">万元</span></div></div>
             </template>
 
-            <div class="form-row" v-if="props.actionKey !== 'gen-invest-commitment' && props.actionKey !== 'gen-audit-notice'">
+            <div class="form-row" v-if="! ['gen-invest-commitment', 'gen-audit-notice', 'gen-filing-report', 'gen-approval-doc'].includes(props.actionKey)">
               <span class="form-label">联系人</span>
               <div class="contact-row">
                 <el-input v-model="form.contactName" placeholder="姓名" />
@@ -577,7 +577,7 @@ watch(() => props.visible, (val) => {
     meetingForm.meetingLocation = ''
     meetingForm.attendees = ''
     void fetchCompanyOptions().then(() => {
-      form.applyCompany = companyOptions.value[0] || null
+      form.applyCompany = props.actionKey === 'gen-approval-doc' ? null : (companyOptions.value[0] || null)
       form.requestCompany = companyOptions.value[1] || companyOptions.value[0] || null
     })
     
