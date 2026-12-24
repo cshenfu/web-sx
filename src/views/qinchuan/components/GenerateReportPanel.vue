@@ -723,6 +723,12 @@ function unwrapReportParams(response) {
   return result?.params ?? result
 }
 
+function parseRateValue(value) {
+  if (value === undefined || value === null || String(value).trim() === '') return null
+  const rate = Number.parseFloat(String(value).replace('%', '').trim())
+  return Number.isFinite(rate) ? rate : null
+}
+
 function readFeasibilityRate(params) {
   if (!params || typeof params !== 'object') return null
   const keys = [
@@ -730,15 +736,19 @@ function readFeasibilityRate(params) {
     'equity_after_tax_internal_rate',
   ]
   for (const key of keys) {
-    if (params[key] !== undefined && params[key] !== null && String(params[key]).trim() !== '') {
-      const value = Number.parseFloat(String(params[key]).replace('%', '').trim())
-      return Number.isFinite(value) ? value : null
-    }
+    const rate = parseRateValue(params[key])
+    if (rate !== null) return rate
   }
   return null
 }
 
-async function handleFeasibilityReportChange(reportId) {
+// 报告列表已经返回 capitalFinancialRate，选择时直接使用列表字段展示/校验，
+// 不在下拉选择阶段请求 /params。
+function readReportListRate(report) {
+  return parseRateValue(report?.capitalFinancialRate)
+}
+
+function handleFeasibilityReportChange(reportId) {
   feasibilityRate.value = null
   feasibilityRateReportId.value = ''
   if (!reportId || !needsInvestmentRateCheck.value) return
@@ -749,55 +759,63 @@ async function handleFeasibilityReportChange(reportId) {
     return
   }
 
-  const currentReportId = String(reportId)
+  const rate = readReportListRate(selected)
+  if (rate === null) {
+    // 列表未返回收益率时先允许选择，生成时再请求 params 获取完整参数并校验。
+    return
+  }
+
+  feasibilityRate.value = rate
+  feasibilityRateReportId.value = String(reportId)
+  if (rate < 6.5) {
+    ElMessage.warning('当前收益率不足6.5，请选择其他')
+  }
+}
+
+// 仅在用户点击“生成”时请求可研报告 params，避免选择报告时产生额外请求。
+async function validateInvestmentFeasibilityRate() {
+  if (!needsInvestmentRateCheck.value) return true
+  const currentReportId = String(selectedReportId.value || '')
+  if (!currentReportId) return false
+
+  const selected = reportOptions.value.find(item => String(item.id) === currentReportId)
+  if (!selected?.id) {
+    ElMessage.warning('未找到所选可研报告，请重新选择')
+    return false
+  }
+
   feasibilityRateLoading.value = true
   try {
     const res = await getParamsData(selected.id)
-    // 用户可能在请求期间切换了报告，旧请求结果不能覆盖新选择。
-    if (String(selectedReportId.value) !== currentReportId) return
+    // 请求期间如果切换了报告，不能使用旧报告的参数继续生成。
+    if (String(selectedReportId.value) !== currentReportId) return false
+
     const params = unwrapReportParams(res)
-    const rate = readFeasibilityRate(params)
+    const paramsRate = readFeasibilityRate(params)
+    const rate = paramsRate ?? readReportListRate(selected)
     if (rate === null) {
-      throw new Error('未获取到所选可研报告的收益率参数，请重新选择可研报告')
+      throw new Error('未获取到所选可研报告的收益率，请重新选择可研报告')
     }
 
     feasibilityRate.value = rate
     feasibilityRateReportId.value = currentReportId
     if (rate < 6.5) {
       ElMessage.warning('当前收益率不足6.5，请选择其他')
+      return false
     }
+    return true
   } catch (error) {
     if (String(selectedReportId.value) === currentReportId) {
       feasibilityRate.value = null
       feasibilityRateReportId.value = ''
       ElMessage.error(error?.message || '获取可研报告收益率失败')
     }
+    return false
   } finally {
     if (String(selectedReportId.value) === currentReportId) {
       feasibilityRateLoading.value = false
     }
   }
-}
-
-async function validateInvestmentFeasibilityRate() {
-  if (!needsInvestmentRateCheck.value) return true
-  const currentReportId = String(selectedReportId.value || '')
-  if (!currentReportId) return false
-  if (feasibilityRateLoading.value) {
-    ElMessage.warning('正在校验可研报告收益率，请稍候')
-    return false
-  }
-  if (feasibilityRateReportId.value !== currentReportId || feasibilityRate.value === null) {
-    await handleFeasibilityReportChange(selectedReportId.value)
-  }
-  if (feasibilityRateReportId.value !== currentReportId || feasibilityRate.value === null) {
-    return false
-  }
-  if (feasibilityRate.value < 6.5) {
-    ElMessage.warning('当前收益率不足6.5，请选择其他')
-    return false
-  }
-  return true
 }
 
 async function fetchReportList(keyword = '') {
