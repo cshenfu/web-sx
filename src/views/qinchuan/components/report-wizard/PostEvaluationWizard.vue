@@ -30,7 +30,14 @@
                     :key="item.reportProjectId || item.id"
                     :label="item.reportProjectName || item.fileName || item.reportName || String(item.reportProjectId || item.id)"
                     :value="String(item.reportProjectId || item.id)"
-                  />
+                  >
+                    <template #default>
+                      <span class="report-option-content">
+                        <span class="report-option-name">{{ item.reportProjectName || item.fileName || item.reportName || String(item.reportProjectId || item.id) }}</span>
+                        <span v-if="item.createTime || item.extraFields?.createTime" class="report-option-date">{{ formatReportCreateDate(item.createTime || item.extraFields?.createTime) }}</span>
+                      </span>
+                    </template>
+                  </el-option>
                 </el-select>
                 <p class="field-tip feasibility-tip">仅展示当前项目下已完成的可研报告；没有可选报告时，请先上传或生成可研报告。</p>
               </el-form-item>
@@ -376,6 +383,17 @@ const currentAiProjectId = computed(() => {
   const project = selectedProject.value || props.project || {}
   return project.aiProjectId ?? project.rawAiData?.aiProjectId ?? project.id ?? postReviewDetail.value?.aiProjectId ?? null
 })
+
+function formatReportCreateDate(value) {
+  if (value === null || value === undefined || value === '') return ''
+  const numeric = Number(value)
+  const date = new Date(Number.isFinite(numeric) ? numeric : value)
+  if (Number.isNaN(date.getTime())) return ''
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}年${month}月${day}日`
+}
 
 async function fetchFeasibilityReportList(keyword = '') {
   if (!currentAiProjectId.value) {
@@ -1035,4 +1053,9 @@ function toggleCollapse() {
   .upload-row, .form-row, .folder-row { grid-template-columns: minmax(125px, 165px) minmax(0, 1fr); gap: 12px; }
   .paired-fields, .capacity-input { max-width: 100%; }
 }
+
+/* 报告下拉项：名称保持主样式，创建日期弱化显示 */
+:deep(.report-option-content) { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; max-width: 100%; }
+:deep(.report-option-name) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:deep(.report-option-date) { flex: 0 0 auto; color: #a0a6b0; font-size: 11px; font-weight: 400; white-space: nowrap; }
 </style>
