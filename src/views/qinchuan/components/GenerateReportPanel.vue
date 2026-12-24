@@ -63,7 +63,14 @@
                   @visible-change="(v) => handleDropdownVisibleChange(v, 'comp')"
                   @change="checkAndFetchScore"
                 >
-                  <el-option v-for="item in compReportOptions" :key="item.id" :label="item.reportProjectName || item.fileName" :value="item.id" />
+                  <el-option v-for="item in compReportOptions" :key="item.id" :label="item.reportProjectName || item.fileName" :value="item.id">
+                    <template #default>
+                      <span class="report-option-content">
+                        <span class="report-option-name">{{ item.reportProjectName || item.fileName }}</span>
+                        <span v-if="item.createTime || item.extraFields?.createTime" class="report-option-date">{{ formatReportCreateDate(item.createTime || item.extraFields?.createTime) }}</span>
+                      </span>
+                    </template>
+                  </el-option>
                 </el-select>
                 <span class="link-text" @click="handleUploadCompetitiveFile">添加申报文件</span>
               </div>
@@ -83,12 +90,19 @@
                   @visible-change="(v) => handleDropdownVisibleChange(v, 'feasibility')"
                   @change="checkAndFetchScore"
                 >
-                  <el-option 
-                    v-for="item in reportOptions" 
-                    :key="item.id" 
-                    :label="item.reportProjectName || item.fileName" 
-                    :value="item.reportProjectId || item.id" 
-                  />
+                  <el-option
+                    v-for="item in reportOptions"
+                    :key="item.id"
+                    :label="item.reportProjectName || item.fileName"
+                    :value="item.reportProjectId || item.id"
+                  >
+                    <template #default>
+                      <span class="report-option-content">
+                        <span class="report-option-name">{{ item.reportProjectName || item.fileName }}</span>
+                        <span v-if="item.createTime || item.extraFields?.createTime" class="report-option-date">{{ formatReportCreateDate(item.createTime || item.extraFields?.createTime) }}</span>
+                      </span>
+                    </template>
+                  </el-option>
                 </el-select>
               </div>
             </div>
@@ -112,7 +126,14 @@
                     :key="item.id"
                     :label="item.reportProjectName || item.fileName"
                     :value="item.reportProjectId || item.id"
-                  />
+                  >
+                    <template #default>
+                      <span class="report-option-content">
+                        <span class="report-option-name">{{ item.reportProjectName || item.fileName }}</span>
+                        <span v-if="item.createTime || item.extraFields?.createTime" class="report-option-date">{{ formatReportCreateDate(item.createTime || item.extraFields?.createTime) }}</span>
+                      </span>
+                    </template>
+                  </el-option>
                 </el-select>
               </div>
             </div>
@@ -213,12 +234,19 @@
                   <el-option label="可研报告" value="FEASIBILITY_STUDY" />
                 </el-select>
                 <el-select v-model="selectedReportId" class="report-ref-select" filterable remote :remote-method="fetchReportList" :loading="reportLoading || feasibilityRateLoading" placeholder="请选择可研报告" @visible-change="(v) => handleDropdownVisibleChange(v, 'feasibility')" @change="handleFeasibilityReportChange">
-                  <el-option 
-                    v-for="item in reportOptions" 
-                    :key="item.id" 
-                    :label="`${item.reportProjectName || item.fileName} (${item.reportProjectCode || '-'})`" 
-                    :value="item.id" 
-                  />
+                  <el-option
+                    v-for="item in reportOptions"
+                    :key="item.id"
+                    :label="`${item.reportProjectName || item.fileName} (${item.reportProjectCode || '-'})`"
+                    :value="item.id"
+                  >
+                    <template #default>
+                      <span class="report-option-content">
+                        <span class="report-option-name">{{ item.reportProjectName || item.fileName }} ({{ item.reportProjectCode || '-' }})</span>
+                        <span v-if="item.createTime || item.extraFields?.createTime" class="report-option-date">{{ formatReportCreateDate(item.createTime || item.extraFields?.createTime) }}</span>
+                      </span>
+                    </template>
+                  </el-option>
                 </el-select>
               </div>
             </div>
@@ -816,6 +844,17 @@ async function validateInvestmentFeasibilityRate() {
       feasibilityRateLoading.value = false
     }
   }
+}
+
+function formatReportCreateDate(value) {
+  if (value === null || value === undefined || value === '') return ''
+  const numeric = Number(value)
+  const date = new Date(Number.isFinite(numeric) ? numeric : value)
+  if (Number.isNaN(date.getTime())) return ''
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}年${month}月${day}日`
 }
 
 async function fetchReportList(keyword = '') {
@@ -2023,4 +2062,9 @@ function handleClose() {
 .desc-text { line-height: 1.6; color: #4b5563; }
 .total-row td { background-color: #f9f9f9; font-weight: bold; }
 .empty-tip { color: #909399; padding: 20px 0 !important; }
+
+/* 报告下拉项：名称保持主样式，创建日期弱化显示 */
+:deep(.report-option-content) { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; max-width: 100%; }
+:deep(.report-option-name) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:deep(.report-option-date) { flex: 0 0 auto; color: #a0a6b0; font-size: 11px; font-weight: 400; white-space: nowrap; }
 </style>
