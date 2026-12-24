@@ -207,12 +207,12 @@
           <!-- ★ 情况 B：常规表单（立项、投决、请示等，这里用 item.id） -->
           <div v-else class="gp-form-inner">
             <div class="form-row">
-              <span class="form-label required">引用项目报告</span>
+              <span class="form-label required">{{ ['gen-filing-report', 'gen-approval-doc'].includes(props.actionKey) ? '选择可研报告' : '引用项目报告' }}</span>
               <div class="form-control report-ref-row">
                 <el-select v-model="form.reportType" class="report-type-select" disabled>
                   <el-option label="可研报告" value="FEASIBILITY_STUDY" />
                 </el-select>
-                <el-select v-model="selectedReportId" class="report-ref-select" filterable remote :remote-method="fetchReportList" :loading="reportLoading" placeholder="请选择可研报告" @visible-change="(v) => handleDropdownVisibleChange(v, 'feasibility')">
+                <el-select v-model="selectedReportId" class="report-ref-select" filterable remote :remote-method="fetchReportList" :loading="reportLoading || feasibilityRateLoading" placeholder="请选择可研报告" @visible-change="(v) => handleDropdownVisibleChange(v, 'feasibility')" @change="handleFeasibilityReportChange">
                   <el-option 
                     v-for="item in reportOptions" 
                     :key="item.id" 
@@ -291,14 +291,14 @@
               </div>
             </template>
 
-            <div class="form-row" v-if="props.actionKey !== 'gen-audit-notice'">
+            <div class="form-row" v-if="props.actionKey !== 'gen-audit-notice' && props.actionKey !== 'gen-filing-report'">
               <span class="form-label required">{{ companyLabel1 }}</span>
               <el-select v-model="form.applyCompany" placeholder="请选择" class="form-control" value-key="id" :loading="companyOptionsLoading">
                 <el-option v-for="item in companyOptions" :key="item.id" :label="item.name" :value="item" />
               </el-select>
             </div>
 
-            <div class="form-row" v-if="props.actionKey !== 'gen-audit-notice'">
+            <div class="form-row" v-if="props.actionKey !== 'gen-audit-notice' && !['gen-invest-commitment', 'gen-approval-doc', 'gen-filing-report'].includes(props.actionKey)">
               <span class="form-label required">{{ companyLabel2 }}</span>
               <el-select v-model="form.requestCompany" placeholder="请选择" class="form-control" value-key="id" :loading="companyOptionsLoading">
                 <el-option v-for="item in companyOptions" :key="item.id" :label="item.name" :value="item" />
@@ -315,7 +315,7 @@
               <div class="form-row"><span class="form-label">本年预计发送费用</span><div class="form-control with-unit"><el-input v-model="form.estimateFee" type="number" /><span class="unit">万元</span></div></div>
             </template>
 
-            <div class="form-row" v-if="props.actionKey !== 'gen-invest-commitment' && props.actionKey !== 'gen-audit-notice'">
+            <div class="form-row" v-if="! ['gen-invest-commitment', 'gen-audit-notice', 'gen-filing-report', 'gen-approval-doc'].includes(props.actionKey)">
               <span class="form-label">联系人</span>
               <div class="contact-row">
                 <el-input v-model="form.contactName" placeholder="姓名" />
@@ -382,8 +382,9 @@ import Docxtemplater from 'docxtemplater'
 import PizZip from 'pizzip'
 import { useOssUpload } from '@/components/ossClient/index'
 import { downloadFileByUrl } from '@/utils/downloadFile'
-import { pageReport, createReport, uploadReport } from '@/api/modules/aiProject'
+import { pageReport, createReport, uploadReport, getParamsData } from '@/api/modules/aiProject'
 import * as fileApi from '@/api/modules/projectFile'
+import { useStageConfig } from '../js/useStageConfig'
 import { createLXReport, createCNSReport, createTZJCReport, createTSHReport, createJPReport } from '@/api/modules/report'
 // 引入刚刚写的企业弹窗组件
 import CompanyInfoModal from '@/components/companyDialog/index.vue'
@@ -413,8 +414,8 @@ const REPORT_TITLE_MAP = {
   'gen-invest-commitment': '项目承诺书生成',
   'gen-audit-notice': '投审会通知文件生成',
   'upload-audit-topic': '投审议题材料上传',
-  'gen-filing-report': '投资决策备案报告生成',
-  'gen-approval-doc': '批复文件生成',
+  'gen-filing-report': '投资决策备案申请生成',
+  'gen-approval-doc': '投资决策批复文件生成',
   'bidding': '竞配申请文件生成',
   'gen-competitive': '竞配申请文件生成',
 }
@@ -437,7 +438,7 @@ const TEMPLATE_MAP = {
 const REPORT_TYPE_MAP = {
   'gen-application': 'PROJECT_INITIATION',
   'gen-letter': 'PROJECT_INITIATION',
-  'gen-approval-doc': 'PROJECT_INITIATION',
+  'gen-approval-doc': 'INVESTMENT_DECISION',
   'gen-report': 'FEASIBILITY_STUDY',
   'gen-invest-apply': 'INVESTMENT_DECISION',
   'gen-invest-letter': 'INVESTMENT_DECISION',
@@ -455,8 +456,105 @@ const aiProjectId = computed(
 )
 const templatePath = computed(() => TEMPLATE_MAP[props.actionKey] || '/templates/wind-proposal.docx')
 
-const companyLabel1 = computed(() => (props.actionKey === 'gen-invest-commitment' ? '建设公司' : '申请公司'))
+const companyLabel1 = computed(() => {
+  if (props.actionKey === 'gen-approval-doc') return '选择公司'
+  if (props.actionKey === 'gen-invest-commitment') return '建设公司'
+  return '申请公司'
+})
 const companyLabel2 = computed(() => (props.actionKey === 'gen-invest-commitment' ? '投资公司' : '请示公司'))
+
+// 投资决策阶段所有生成类报告均需先校验所选可研报告的税后资本金内部收益率。
+const INVESTMENT_DECISION_ACTIONS = [
+  'gen-invest-apply',
+  'gen-invest-letter',
+  'gen-invest-commitment',
+  'gen-audit-notice',
+  'gen-filing-report',
+  'gen-approval-doc',
+]
+const needsInvestmentRateCheck = computed(() => INVESTMENT_DECISION_ACTIONS.includes(props.actionKey))
+const { getStageIdByCode, getFileItemsByStageId } = useStageConfig()
+
+function unwrapFilePage(response) {
+  const payload = response?.data?.code != null
+    ? response.data
+    : response?.code != null
+      ? response
+      : response?.data ?? response
+  if (payload?.code != null && Number(payload.code) !== 200) {
+    throw new Error(payload.msg || '查询投资决策支持性文件失败')
+  }
+  const data = payload?.data ?? payload
+  if (Array.isArray(data)) return data
+  if (Array.isArray(data?.list)) return data.list
+  if (Array.isArray(data?.records)) return data.records
+  if (Array.isArray(data?.rows)) return data.rows
+  if (Array.isArray(data?.items)) return data.items
+  return []
+}
+
+function hasUploadedFile(record) {
+  let files = record?.fileUrlList ?? record?.filelist ?? record?.fileList ?? []
+  if (typeof files === 'string') {
+    try { files = JSON.parse(files) } catch { files = [] }
+  }
+  if (Array.isArray(files) && files.some(file => {
+    if (typeof file === 'string') return !!file.trim()
+    return !!(file?.filePath || file?.url || file?.fileUrl || file?.objectKey)
+  })) return true
+  return !!(record?.filePath || record?.fileUrl || record?.objectKey)
+}
+
+async function validateInvestmentDecisionSupportFiles() {
+  if (!needsInvestmentRateCheck.value) return true
+
+  try {
+    const stageId = await getStageIdByCode('INVESTMENT_DECISION')
+    if (!stageId) throw new Error('未获取到投资决策阶段的必要支持性文件配置')
+
+    const configuredItems = await getFileItemsByStageId(stageId)
+    const requiredNames = [...new Set(
+      (Array.isArray(configuredItems) ? configuredItems : [])
+        .map(item => String(item?.name || '').trim())
+        .filter(Boolean)
+    )]
+    if (!requiredNames.length) {
+      throw new Error('未配置投资决策阶段的必要支持性文件，暂不能生成报告')
+    }
+
+    const response = await fileApi.pageFile({
+      pageNo: 1,
+      pageSize: 200,
+      aiProjectId: aiProjectId.value,
+      projectStage: 'INVESTMENT_DECISION',
+      firstBusinessTitle: 'INVESTMENT_DECISION_MATERIALS',
+    })
+    const records = unwrapFilePage(response)
+    const uploadedNames = new Set(
+      records
+        .filter(record => {
+          const required = record?.isRequiredUpload
+          return required === true || required === 1 || required === '1' || required === 'true'
+        })
+        .filter(hasUploadedFile)
+        .map(record => String(record?.fileTypeTag || '').trim())
+        .filter(Boolean)
+    )
+    const missingNames = requiredNames.filter(name => !uploadedNames.has(name))
+    if (missingNames.length) {
+      ElMessage.warning(`投资决策阶段必要支持性文件尚未全部上传，请先上传：${missingNames.join('、')}`)
+      return false
+    }
+    return true
+  } catch (error) {
+    console.error('[投资决策支持性文件校验] 查询失败:', error)
+    ElMessage.error(error?.message || '投资决策阶段必要支持性文件校验失败，暂不能生成报告')
+    return false
+  }
+}
+const feasibilityRateLoading = ref(false)
+const feasibilityRate = ref(null)
+const feasibilityRateReportId = ref('')
 
 // ================= 状态管理 =================
 // 1. 常规表单
@@ -545,6 +643,9 @@ watch(() => props.visible, (val) => {
 
     // 重置数据
     selectedReportId.value = ''
+    feasibilityRate.value = null
+    feasibilityRateReportId.value = ''
+    feasibilityRateLoading.value = false
     reportOptions.value = []
     form.applyCompany = null
     form.requestCompany = null
@@ -556,7 +657,7 @@ watch(() => props.visible, (val) => {
     meetingForm.meetingLocation = ''
     meetingForm.attendees = ''
     void fetchCompanyOptions().then(() => {
-      form.applyCompany = companyOptions.value[0] || null
+      form.applyCompany = props.actionKey === 'gen-approval-doc' ? null : (companyOptions.value[0] || null)
       form.requestCompany = companyOptions.value[1] || companyOptions.value[0] || null
     })
     
@@ -609,6 +710,96 @@ async function fetchCompanyOptions() {
 }
 
 // ================= 接口请求 =================
+function unwrapReportParams(response) {
+  const payload = response?.data?.code != null
+    ? response.data
+    : response?.code != null
+      ? response
+      : response?.data ?? response
+  if (payload?.code != null && Number(payload.code) !== 200) {
+    throw new Error(payload.msg || '获取可研报告参数失败')
+  }
+  const result = payload?.data ?? payload
+  return result?.params ?? result
+}
+
+function readFeasibilityRate(params) {
+  if (!params || typeof params !== 'object') return null
+  const keys = [
+    '${equity_after_tax_internal_rate}',
+    'equity_after_tax_internal_rate',
+  ]
+  for (const key of keys) {
+    if (params[key] !== undefined && params[key] !== null && String(params[key]).trim() !== '') {
+      const value = Number.parseFloat(String(params[key]).replace('%', '').trim())
+      return Number.isFinite(value) ? value : null
+    }
+  }
+  return null
+}
+
+async function handleFeasibilityReportChange(reportId) {
+  feasibilityRate.value = null
+  feasibilityRateReportId.value = ''
+  if (!reportId || !needsInvestmentRateCheck.value) return
+
+  const selected = reportOptions.value.find(item => String(item.id) === String(reportId))
+  if (!selected?.id) {
+    ElMessage.warning('未找到所选可研报告，请重新选择')
+    return
+  }
+
+  const currentReportId = String(reportId)
+  feasibilityRateLoading.value = true
+  try {
+    const res = await getParamsData(selected.id)
+    // 用户可能在请求期间切换了报告，旧请求结果不能覆盖新选择。
+    if (String(selectedReportId.value) !== currentReportId) return
+    const params = unwrapReportParams(res)
+    const rate = readFeasibilityRate(params)
+    if (rate === null) {
+      throw new Error('未获取到所选可研报告的收益率参数，请重新选择可研报告')
+    }
+
+    feasibilityRate.value = rate
+    feasibilityRateReportId.value = currentReportId
+    if (rate < 6.5) {
+      ElMessage.warning('当前收益率不足6.5，请选择其他')
+    }
+  } catch (error) {
+    if (String(selectedReportId.value) === currentReportId) {
+      feasibilityRate.value = null
+      feasibilityRateReportId.value = ''
+      ElMessage.error(error?.message || '获取可研报告收益率失败')
+    }
+  } finally {
+    if (String(selectedReportId.value) === currentReportId) {
+      feasibilityRateLoading.value = false
+    }
+  }
+}
+
+async function validateInvestmentFeasibilityRate() {
+  if (!needsInvestmentRateCheck.value) return true
+  const currentReportId = String(selectedReportId.value || '')
+  if (!currentReportId) return false
+  if (feasibilityRateLoading.value) {
+    ElMessage.warning('正在校验可研报告收益率，请稍候')
+    return false
+  }
+  if (feasibilityRateReportId.value !== currentReportId || feasibilityRate.value === null) {
+    await handleFeasibilityReportChange(selectedReportId.value)
+  }
+  if (feasibilityRateReportId.value !== currentReportId || feasibilityRate.value === null) {
+    return false
+  }
+  if (feasibilityRate.value < 6.5) {
+    ElMessage.warning('当前收益率不足6.5，请选择其他')
+    return false
+  }
+  return true
+}
+
 async function fetchReportList(keyword = '') {
   if (!aiProjectId.value) return
   reportLoading.value = true
@@ -1479,10 +1670,6 @@ function shouldShowScoreProjectCell(index) {
 async function handleGenerate() {
   if (generating.value) return
   if (!aiProjectId.value) return ElMessage.warning('当前项目缺少 AI 项目 ID，无法生成报告')
-  if (['gen-report', 'gen-approval-doc', 'upload-audit-topic'].includes(props.actionKey)) {
-    return ElMessage.error(`${title.value}对应的参数生成接口尚未接入，已阻止调用其他报告接口`)
-  }
-
   // ========== ① 校验 ==========
   if (isCompetitive.value) {
     if (!compForm.competitiveFileId) return ElMessage.warning('请选择竞配申报文件')
@@ -1492,6 +1679,8 @@ async function handleGenerate() {
     if (!compResParams.value) return ElMessage.warning('请等待评分数据加载完毕再生成')
   } else {
     if (!selectedReportId.value) return ElMessage.warning('请选择引用的可研报告')
+    if (!(await validateInvestmentFeasibilityRate())) return
+    if (!(await validateInvestmentDecisionSupportFiles())) return
     if (props.actionKey === 'gen-audit-notice') {
       const hasAnyMeetingTime = meetingForm.meetingDate || meetingForm.timeRange.length
       if (hasAnyMeetingTime && !(meetingForm.meetingDate && meetingForm.timeRange.length === 2 && meetingForm.timeRange[0] && meetingForm.timeRange[1])) {
@@ -1501,11 +1690,16 @@ async function handleGenerate() {
         return ElMessage.warning('会议截止时间必须晚于开始时间')
       }
     } else {
-      if (!form.applyCompany) return ElMessage.warning(`请选择${companyLabel1.value}`)
-      if (props.actionKey !== 'gen-invest-commitment' && !form.requestCompany) {
+      if (props.actionKey !== 'gen-filing-report' && !form.applyCompany) return ElMessage.warning(`请选择${companyLabel1.value}`)
+      if (!['gen-invest-commitment', 'gen-approval-doc', 'gen-filing-report'].includes(props.actionKey) && !form.requestCompany) {
         return ElMessage.warning(`请选择${companyLabel2.value}`)
       }
     }
+  }
+
+  // 新增的备案申请、批复文件暂未接入生成接口；先完成收益率及必要支持文件校验，再明确阻止错误接口调用。
+  if (['gen-report', 'gen-filing-report', 'gen-approval-doc', 'upload-audit-topic'].includes(props.actionKey)) {
+    return ElMessage.error(`${title.value}对应的参数生成接口尚未接入，已阻止调用其他报告接口`)
   }
 
   generating.value = true
@@ -1571,7 +1765,7 @@ async function handleGenerate() {
         // aiProjectId 使用当前 AI 项目 ID；fsProjectId 使用所选可研报告的 reportProjectId
         aiProjectId: aiProjectId.value,
         fsProjectId,
-        companyName: form.applyCompany?.name, requestCompanyId: String(form.requestCompany?.id),
+        companyName: form.applyCompany?.name, requestCompanyId: String(form.requestCompany?.id || ''),
         requestCompanyName: form.requestCompany?.name, nickname: form.contactName,
         mobile: form.contactPhone, toNode: getToNodeLabel(),
       }
