@@ -1,81 +1,27 @@
-// 陕西行政区划边界统一数据源
-// 与避让区域页面保持一致，直接复用 src/assets/geojson/shanxi.json（地市级边界）。
-// 该文件包含陕西各地市面要素，不再通过 WFS 重复请求省界、市界。
-import shaanxiBoundary from '@/assets/geojson/shanxi.json'
-import { feature as turfFeature, featureCollection as turfFeatureCollection, union as turfUnion } from '@turf/turf'
+// 陕西省 / 市 / 县三级行政区划边界数据
+// 行政区划与避让区域数据分离：本文件统一从 GIS WFS 服务获取行政区划，
+// 不再复用避让区域页面的 shanxi.json，避免其只有地市级边界、缺少县级边界及县名的问题。
 
-let provincePromise = null
-let citiesPromise = null
-let countiesPromise = null
-
-/**
- * 避让区域使用的 shanxi.json 是地市级 FeatureCollection。
- * 将全部地市融合为一个省级面，供省界线和省外遮罩使用。
- */
-export function loadShaanxiProvince() {
-  if (!provincePromise) {
-    provincePromise = Promise.resolve().then(() => {
-      const cityFeatures = (shaanxiBoundary?.features || [])
-        .filter(item => ['Polygon', 'MultiPolygon'].includes(item?.geometry?.type))
-        .map(item => turfFeature(item.geometry, item.properties || {}))
-
-      if (!cityFeatures.length) {
-        throw new Error('陕西行政区划文件中没有有效的地市边界')
-      }
-
-      const provinceFeature = cityFeatures.length === 1
-        ? cityFeatures[0]
-        : turfUnion(turfFeatureCollection(cityFeatures))
-
-      if (!provinceFeature?.geometry) {
-        throw new Error('陕西地市边界合并省界失败')
-      }
-
-      provinceFeature.properties = {
-        adcode: 610000,
-        name: '陕西省',
-        level: 'province',
-      }
-
-      return {
-        type: 'FeatureCollection',
-        features: [provinceFeature],
-      }
-    }).catch(error => {
-      provincePromise = null
-      throw error
-    })
-  }
-
-  return provincePromise
-}
-
-/** 市界直接返回避让区域正在使用的同一份地市级 GeoJSON。 */
-export function loadShaanxiCities() {
-  if (!citiesPromise) {
-    citiesPromise = Promise.resolve(shaanxiBoundary).then(data => {
-      if (data?.type !== 'FeatureCollection' || !data.features?.length) {
-        throw new Error('陕西地市边界数据为空或格式异常')
-      }
-      return data
-    }).catch(error => {
-      citiesPromise = null
-      throw error
-    })
-  }
-  return citiesPromise
-}
-
-const COUNTY_WFS_BASE =
+const WFS_BASE =
   'https://gis.wh-ge.com/sx-map-service/prod/ows' +
   '?service=WFS&version=1.1.0&request=GetFeature' +
   '&typeName=prod:base_boundary&outputFormat=application/json'
 
-function buildCountyUrl(cql) {
-  return `${COUNTY_WFS_BASE}&CQL_FILTER=${encodeURIComponent(cql)}`
+// 模块级缓存：同一会话内每个行政级别只请求一次
+let provincePromise = null
+let citiesPromise = null
+let countiesPromise = null
+
+function buildUrl(cql) {
+  return `${WFS_BASE}&CQL_FILTER=${encodeURIComponent(cql)}`
 }
 
-async function fetchCountyGeoJSON(url, label) {
+/**
+ * WFS 返回 GeoJSON 时统一解析并校验。
+ * 使用 text + JSON.parse，便于在服务端返回 XML/异常文本时输出真实响应，
+ * 避免直接 resp.json() 只得到不明确的解析异常。
+ */
+async function fetchGeoJSON(url, label) {
   const resp = await fetch(url)
   const body = await resp.text()
 
@@ -88,23 +34,50 @@ async function fetchCountyGeoJSON(url, label) {
     geojson = JSON.parse(body)
   } catch {
     throw new Error(
-      `[${label}] WFS 返回的不是 GeoJSON（Content-Type: ${resp.headers.get('content-type') || 'unknown'}），响应内容：${body.slice(0, 1000)}`
+      `[${label}] WFS 未返回 GeoJSON（Content-Type: ${resp.headers.get('content-type') || 'unknown'}），响应内容：${body.slice(0, 1000)}`
     )
   }
 
-  if (geojson?.type !== 'FeatureCollection' || !geojson.features?.length) {
-    throw new Error(`[${label}] WFS 返回空或格式异常`)
+  if (geojson?.type !== 'FeatureCollection' || !Array.isArray(geojson.features) || !geojson.features.length) {
+    throw new Error(`[${label}] WFS 返回空数据或格式异常`)
   }
+
+  console.info(`[shaanxi-boundary] ${label} 行政区划加载完成：`, {
+    featureCount: geojson.features.length,
+    geometryTypes: [...new Set(geojson.features.map(feature => feature?.geometry?.type).filter(Boolean))],
+  })
+
   return geojson
 }
 
-/**
- * 注意：避让区域复用的 shanxi.json 只包含地市级边界，不包含县级面。
- * 县界暂时仍由原 WFS 图层提供，避免把市界错误地当成县界展示。
- */
+/** 陕西省级边界（code=610000，1 个 Feature） */
+export function loadShaanxiProvince() {
+  if (!provincePromise) {
+    provincePromise = fetchGeoJSON(buildUrl("code='610000'"), 'province')
+      .catch(error => {
+        provincePromise = null
+        throw error
+      })
+  }
+  return provincePromise
+}
+
+/** 陕西全部地市边界（level=city，通常为 10 个 Feature） */
+export function loadShaanxiCities() {
+  if (!citiesPromise) {
+    citiesPromise = fetchGeoJSON(buildUrl("level='city'"), 'cities')
+      .catch(error => {
+        citiesPromise = null
+        throw error
+      })
+  }
+  return citiesPromise
+}
+
+/** 陕西全部县级行政区边界（level=county），包含县/区名称及编码属性 */
 export function loadShaanxiCounties() {
   if (!countiesPromise) {
-    countiesPromise = fetchCountyGeoJSON(buildCountyUrl("level='county'"), 'counties')
+    countiesPromise = fetchGeoJSON(buildUrl("level='county'"), 'counties')
       .catch(error => {
         countiesPromise = null
         throw error
@@ -113,14 +86,7 @@ export function loadShaanxiCounties() {
   return countiesPromise
 }
 
-/** 按需：单个市界（比如只关心西安），复用本地地市数据。 */
+/** 按行政区划编码获取单个区域边界 */
 export function loadCityByCode(code) {
-  const feature = (shaanxiBoundary?.features || []).find(item =>
-    String(item?.properties?.adcode ?? item?.properties?.code ?? '') === String(code)
-  )
-  if (!feature) return Promise.reject(new Error(`未找到陕西行政区划编码为 ${code} 的地市边界`))
-  return Promise.resolve({
-    type: 'FeatureCollection',
-    features: [feature],
-  })
+  return fetchGeoJSON(buildUrl(`code='${String(code).replace(/'/g, "''")}'`), `region-${code}`)
 }
