@@ -164,7 +164,14 @@
                   :key="item.id"
                   :label="item.reportProjectName || item.fileName"
                   :value="item.id"
-                />
+                >
+                  <template #default>
+                    <span class="report-option-content">
+                      <span class="report-option-name">{{ item.reportProjectName || item.fileName }}</span>
+                      <span v-if="item.createTime || item.extraFields?.createTime" class="report-option-date">{{ formatReportCreateDate(item.createTime || item.extraFields?.createTime) }}</span>
+                    </span>
+                  </template>
+                </el-option>
               </el-select>
             </div>
             <div class="contact-row">
@@ -421,6 +428,17 @@ watch(
 )
 
 /* ---------------- 可研报告下拉框接口逻辑 ---------------- */
+function formatReportCreateDate(value) {
+  if (value === null || value === undefined || value === '') return ''
+  const numeric = Number(value)
+  const date = new Date(Number.isFinite(numeric) ? numeric : value)
+  if (Number.isNaN(date.getTime())) return ''
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}年${month}月${day}日`
+}
+
 async function fetchReportList(keyword = '') {
   if (!aiProjectId.value) return
   
@@ -1010,4 +1028,9 @@ async function handleStartGeneration() {
 .request-template-docx :deep(.docx-wrapper > section.docx) { margin: 0 auto 20px !important; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1); background: #fff; }
 .request-template-docx :deep(.docx) { flex-shrink: 0; }
 .template-error { color: #dc2626; text-align: center; font-size: 12px; }
+
+/* 报告下拉项：名称保持主样式，创建日期弱化显示 */
+:deep(.report-option-content) { display: inline-flex; align-items: baseline; gap: 8px; min-width: 0; max-width: 100%; }
+:deep(.report-option-name) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:deep(.report-option-date) { flex: 0 0 auto; color: #a0a6b0; font-size: 11px; font-weight: 400; white-space: nowrap; }
 </style>
