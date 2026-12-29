@@ -1379,7 +1379,7 @@ async function getWordImageDimensions(blob, maxWidthCm = 15, maxHeightCm = 20) {
 function normalizeBizLicensePlaceholder(documentXml, marker) {
   if (documentXml.includes(marker)) return documentXml
 
-  const paragraphs = [...documentXml.matchAll(/<w:p\\b[^>]*>[\\s\\S]*?<\\/w:p>/g)]
+  const paragraphs = [...documentXml.matchAll(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)]
   const target = paragraphs.find(match => {
     const text = match[0]
       .replace(/<[^>]+>/g, '')
@@ -1394,7 +1394,7 @@ function normalizeBizLicensePlaceholder(documentXml, marker) {
     throw new Error('竞配申请报告模板未识别到 ${bizLicense} 占位符，请确认占位符位于正文段落中')
   }
 
-  const paragraphProperties = target[0].match(/<w:pPr[\\s\\S]*?<\\/w:pPr>/)?.[0] || ''
+  const paragraphProperties = target[0].match(/<w:pPr[\s\S]*?<\/w:pPr>/)?.[0] || ''
   const markerRun = `<w:r><w:t xml:space="preserve">${marker}</w:t></w:r>`
   return documentXml.replace(target[0], `<w:p>${paragraphProperties}${markerRun}</w:p>`)
 }
