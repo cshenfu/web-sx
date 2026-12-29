@@ -721,7 +721,7 @@ async function handleSubmit(data) {
     const sourceProjectId = String(route.query.sourceProjectId || workingProject.value.aiProjectId || '')
     try {
       await updateFeasibilityReviewMaterialTag()
-      ElMessage.success('智能评审创建完成，材料标记已更新')
+      ElMessage.success('智能评审创建成功，材料标记已更新')
     } catch (error) {
       console.error('[review-return] 智能评审材料标记更新失败：', error)
       ElMessage.warning(`智能评审已创建，但材料标记更新失败：${error?.message || '请稍后重试'}`)
