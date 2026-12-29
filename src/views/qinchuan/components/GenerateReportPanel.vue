@@ -1385,7 +1385,7 @@ function injectWordImage(documentXml, marker, relationshipId, imageName, dimensi
     paragraphStart = documentXml.lastIndexOf('<w:p', paragraphStart - 1)
     if (paragraphStart < 0) break
     const nextChar = documentXml.charAt(paragraphStart + 4)
-    if (nextChar === '>' || /\\s/.test(nextChar)) break
+    if (nextChar === '>' || /\s/.test(nextChar)) break
   }
   const paragraphEnd = documentXml.indexOf('</w:p>', markerIndex)
   if (paragraphStart < 0 || paragraphEnd < 0) {
@@ -1393,7 +1393,7 @@ function injectWordImage(documentXml, marker, relationshipId, imageName, dimensi
   }
 
   const paragraph = documentXml.slice(paragraphStart, paragraphEnd + 6)
-  const paragraphProperties = paragraph.match(/<w:pPr[\\s\\S]*?<\\/w:pPr>/)?.[0] || ''
+  const paragraphProperties = paragraph.match(/<w:pPr[\s\S]*?<\/w:pPr>/)?.[0] || ''
   const drawing = `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${dimensions.width}" cy="${dimensions.height}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="1" name="${imageName}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="${imageName}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${relationshipId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${dimensions.width}" cy="${dimensions.height}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`
   const replacement = `<w:p>${paragraphProperties}${drawing}</w:p>`
   return documentXml.slice(0, paragraphStart) + replacement + documentXml.slice(paragraphEnd + 6)
@@ -1408,7 +1408,7 @@ function addWordImageToPackage(docZip, imageBytes, extension, dimensions) {
   if (!relationships) {
     relationships = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>'
   }
-  const usedIds = [...relationships.matchAll(/Id="rId(\\d+)"/g)].map(match => Number(match[1]))
+  const usedIds = [...relationships.matchAll(/Id="rId(\d+)"/g)].map(match => Number(match[1]))
   const relationshipId = `rId${Math.max(0, ...usedIds) + 1}`
   const relationship = `<Relationship Id="${relationshipId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${imageName}"/>`
   relationships = relationships.replace('</Relationships>', `${relationship}</Relationships>`)
@@ -1430,7 +1430,7 @@ function addWordImageToPackage(docZip, imageBytes, extension, dimensions) {
     'xmlns:a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
     'xmlns:pic': 'http://schemas.openxmlformats.org/drawingml/2006/picture',
   }
-  const rootMatch = documentXml.match(/<w:document\\b[^>]*>/)
+  const rootMatch = documentXml.match(/<w:document\b[^>]*>/)
   if (rootMatch) {
     let root = rootMatch[0]
     Object.entries(namespaceAttributes).forEach(([attribute, uri]) => {
