@@ -1367,12 +1367,20 @@ async function getWordImageDimensions(blob, maxWidthCm = 15, maxHeightCm = 20) {
   }
 
   if (!width || !height) throw new Error('营业执照图片无效或无法读取')
+  // 图片像素转 Word 使用的 EMU（96 DPI 下每像素 9525 EMU）。
+  // 直接用目标 EMU 尺寸除以原始 EMU 尺寸计算缩放比例，避免图片超出页面宽度。
   const maxWidth = maxWidthCm * 360000
   const maxHeight = maxHeightCm * 360000
-  const scale = Math.min(1, maxWidth / width / (360000 / 96), maxHeight / height / (360000 / 96))
+  const originalWidth = width * 9525
+  const originalHeight = height * 9525
+  const scale = Math.min(
+    1,
+    maxWidth / originalWidth,
+    maxHeight / originalHeight,
+  )
   return {
-    width: Math.round(width * 9525 * scale),
-    height: Math.round(height * 9525 * scale),
+    width: Math.round(originalWidth * scale),
+    height: Math.round(originalHeight * scale),
   }
 }
 
