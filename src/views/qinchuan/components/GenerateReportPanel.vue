@@ -1326,6 +1326,121 @@ function injectWordTable(documentXml, marker, tableXml) {
   return documentXml.slice(0, paragraphStart) + tableXml + documentXml.slice(paragraphCloseEnd)
 }
 
+function getWordImageExtension(blob, sourcePath) {
+  const mime = String(blob?.type || '').toLowerCase()
+  if (mime === 'image/png') return 'png'
+  if (mime === 'image/jpeg' || mime === 'image/jpg') return 'jpg'
+
+  const pathExtension = String(sourcePath || '').split('?')[0].split('#')[0].split('.').pop()?.toLowerCase()
+  if (pathExtension === 'png') return 'png'
+  if (pathExtension === 'jpg' || pathExtension === 'jpeg') return 'jpg'
+  throw new Error('营业执照图片格式不支持，请使用 PNG 或 JPG 图片')
+}
+
+async function getWordImageDimensions(blob, maxWidthCm = 15, maxHeightCm = 20) {
+  let width = 0
+  let height = 0
+  let bitmap
+
+  try {
+    if (typeof createImageBitmap === 'function') {
+      bitmap = await createImageBitmap(blob)
+      width = bitmap.width
+      height = bitmap.height
+    } else {
+      const objectUrl = URL.createObjectURL(blob)
+      try {
+        const image = new Image()
+        await new Promise((resolve, reject) => {
+          image.onload = resolve
+          image.onerror = () => reject(new Error('无法读取营业执照图片尺寸'))
+          image.src = objectUrl
+        })
+        width = image.naturalWidth
+        height = image.naturalHeight
+      } finally {
+        URL.revokeObjectURL(objectUrl)
+      }
+    }
+  } finally {
+    bitmap?.close?.()
+  }
+
+  if (!width || !height) throw new Error('营业执照图片无效或无法读取')
+  const maxWidth = maxWidthCm * 360000
+  const maxHeight = maxHeightCm * 360000
+  const scale = Math.min(1, maxWidth / width / (360000 / 96), maxHeight / height / (360000 / 96))
+  return {
+    width: Math.round(width * 9525 * scale),
+    height: Math.round(height * 9525 * scale),
+  }
+}
+
+function injectWordImage(documentXml, marker, relationshipId, imageName, dimensions) {
+  const markerIndex = documentXml.indexOf(marker)
+  if (markerIndex < 0) throw new Error('竞配申请报告模板中未找到营业执照图片占位符：${bizLicense}')
+
+  let paragraphStart = markerIndex
+  while (paragraphStart >= 0) {
+    paragraphStart = documentXml.lastIndexOf('<w:p', paragraphStart - 1)
+    if (paragraphStart < 0) break
+    const nextChar = documentXml.charAt(paragraphStart + 4)
+    if (nextChar === '>' || /\\s/.test(nextChar)) break
+  }
+  const paragraphEnd = documentXml.indexOf('</w:p>', markerIndex)
+  if (paragraphStart < 0 || paragraphEnd < 0) {
+    throw new Error('营业执照图片占位符所在段落结构不完整')
+  }
+
+  const paragraph = documentXml.slice(paragraphStart, paragraphEnd + 6)
+  const paragraphProperties = paragraph.match(/<w:pPr[\\s\\S]*?<\\/w:pPr>/)?.[0] || ''
+  const drawing = `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${dimensions.width}" cy="${dimensions.height}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="1" name="${imageName}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="${imageName}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${relationshipId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${dimensions.width}" cy="${dimensions.height}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`
+  const replacement = `<w:p>${paragraphProperties}${drawing}</w:p>`
+  return documentXml.slice(0, paragraphStart) + replacement + documentXml.slice(paragraphEnd + 6)
+}
+
+function addWordImageToPackage(docZip, imageBytes, extension, dimensions) {
+  const imageName = `bizLicense.${extension}`
+  const mediaPath = `word/media/${imageName}`
+  docZip.file(mediaPath, imageBytes)
+
+  let relationships = docZip.file('word/_rels/document.xml.rels')?.asText()
+  if (!relationships) {
+    relationships = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>'
+  }
+  const usedIds = [...relationships.matchAll(/Id="rId(\\d+)"/g)].map(match => Number(match[1]))
+  const relationshipId = `rId${Math.max(0, ...usedIds) + 1}`
+  const relationship = `<Relationship Id="${relationshipId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${imageName}"/>`
+  relationships = relationships.replace('</Relationships>', `${relationship}</Relationships>`)
+  docZip.file('word/_rels/document.xml.rels', relationships)
+
+  let contentTypes = docZip.file('[Content_Types].xml')?.asText()
+  if (!contentTypes) throw new Error('Word 模板缺少 [Content_Types].xml')
+  if (!new RegExp(`<Default[^>]+Extension=["']${extension}["']`, 'i').test(contentTypes)) {
+    const mimeType = extension === 'png' ? 'image/png' : 'image/jpeg'
+    contentTypes = contentTypes.replace('</Types>', `<Default Extension="${extension}" ContentType="${mimeType}"/></Types>`)
+    docZip.file('[Content_Types].xml', contentTypes)
+  }
+
+  let documentXml = docZip.file('word/document.xml')?.asText()
+  if (!documentXml) throw new Error('Word 模板缺少 document.xml')
+  const namespaceAttributes = {
+    'xmlns:r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+    'xmlns:wp': 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing',
+    'xmlns:a': 'http://schemas.openxmlformats.org/drawingml/2006/main',
+    'xmlns:pic': 'http://schemas.openxmlformats.org/drawingml/2006/picture',
+  }
+  const rootMatch = documentXml.match(/<w:document\\b[^>]*>/)
+  if (rootMatch) {
+    let root = rootMatch[0]
+    Object.entries(namespaceAttributes).forEach(([attribute, uri]) => {
+      if (!root.includes(`${attribute}=`)) root = root.replace(/>$/, ` ${attribute}="${uri}">`)
+    })
+    documentXml = documentXml.replace(rootMatch[0], root)
+  }
+  return { documentXml, relationshipId, imageName, dimensions }
+}
+
 async function renderTemplateToBlob(data) {
   const res = await fetch(templatePath.value)
   if (!res.ok) throw new Error('模板加载失败')
@@ -1339,6 +1454,24 @@ async function renderTemplateToBlob(data) {
   })
 
   const renderData = JSON.parse(JSON.stringify(data || {}))
+  // 营业执照可能未上传：为空时直接留空，不请求 OSS；有路径时才下载并嵌入 Word。
+  const bizLicensePath = String(renderData.bizLicense || '').trim()
+  const bizLicenseMarker = 'CHATGPT_WORD_IMAGE_BIZ_LICENSE_2026'
+  let bizLicenseImage = null
+  if (isCompetitive.value && bizLicensePath) {
+    const obsUpload = useOssUpload()
+    const imageBlob = await fetchOssFileBlob(bizLicensePath, obsUpload)
+    const extension = getWordImageExtension(imageBlob, bizLicensePath)
+    const dimensions = await getWordImageDimensions(imageBlob)
+    bizLicenseImage = {
+      bytes: new Uint8Array(await imageBlob.arrayBuffer()),
+      extension,
+      dimensions,
+    }
+    renderData.bizLicense = bizLicenseMarker
+  } else if (isCompetitive.value) {
+    renderData.bizLicense = ''
+  }
   renderData.performanceDesc = cleanPerformanceDescription(renderData.performanceDesc)
   // 支持性文件和承诺中的所有附件共用一个连续序号，按模板字段顺序从 1 开始。
   const supportFileSequence = { value: 0 }
@@ -1505,6 +1638,23 @@ async function renderTemplateToBlob(data) {
       documentXml = injectWordTable(documentXml, table.marker, buildWordTableXml(table.rows, tableOptions))
     })
     doc.getZip().file('word/document.xml', documentXml)
+
+    if (bizLicenseImage) {
+      const imagePackage = addWordImageToPackage(
+        doc.getZip(),
+        bizLicenseImage.bytes,
+        bizLicenseImage.extension,
+        bizLicenseImage.dimensions,
+      )
+      documentXml = injectWordImage(
+        imagePackage.documentXml,
+        bizLicenseMarker,
+        imagePackage.relationshipId,
+        imagePackage.imageName,
+        imagePackage.dimensions,
+      )
+      doc.getZip().file('word/document.xml', documentXml)
+    }
   } else {
     // Docxtemplater 不会递归解析替换值，因此这些字符串会原样留在普通报告中。
     ;['selfScoreTable', 'domPerfTbl', 'provPerfTbl'].forEach(key => {
