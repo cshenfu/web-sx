@@ -3305,8 +3305,8 @@ console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data
       ElMessage.error('可研报告已生成，但阶段材料同步失败，请在可研材料中重试')
     } else {
       ElMessage.success(reportPanels.wizardSource.value === 'stage-panel'
-        ? '可研报告生成成功，项目报告及阶段材料已同步'
-        : '可研报告生成成功，正在刷新项目报告列表')
+        ? '可研报告创建成功，项目报告及阶段材料已同步'
+        : '可研报告创建成功，正在刷新项目报告列表')
     }
     reportPanels.closeWizard()
     detailRefreshKey.value++
@@ -3328,7 +3328,7 @@ console.log('[可研] 第三步响应 data:', payload?.data?.[2]?.response?.data
 
     // 项目建议书按 TJ 的两步流程提交：第一步保存项目，第二步提交项目建议书投资参数。
     // StepThree 已调用 TJ 项目建议书第二步接口，只有接口成功后才会进入这里。
-    ElMessage.success('项目建议书生成成功')
+    ElMessage.success('项目建议书创建成功')
     if (!showSiteMapDetailPanel.value) {
       generatedReportSubTab.value = 'PROJECT_PROPOSAL'
       detailPanelTab.value = 'report'
