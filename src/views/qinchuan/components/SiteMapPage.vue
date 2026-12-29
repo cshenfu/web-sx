@@ -2584,7 +2584,7 @@ async function handleWizardSubmit(payload) {
         throw new Error(saveResult.msg || '可研报告材料记录保存失败')
       }
 
-      ElMessage.success('可研报告生成并保存成功')
+      ElMessage.success('可研报告创建成功并已保存')
       reportPanels.closeWizard()
       if (wizardReturnToSiteMapPanel.value) {
         wizardReturnToSiteMapPanel.value = false
@@ -2611,7 +2611,7 @@ async function handleWizardSubmit(payload) {
       ElMessage.error(proposalSubmitResponse.msg || '项目建议书生成失败')
       return
     }
-    ElMessage.success('项目建议书生成成功')
+    ElMessage.success('项目建议书创建成功')
     if (!showSiteMapDetailPanel.value) {
       generatedReportSubTab.value = 'PROJECT_PROPOSAL'
       detailPanelTab.value = 'report'
