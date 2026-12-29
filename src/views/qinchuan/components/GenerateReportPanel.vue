@@ -1599,7 +1599,7 @@ async function uploadGeneratedFile(blob, fileName) {
   try {
     const file = new File([blob], fileName, { type: blob.type })
     const obsUpload = useOssUpload()
-    const uploadResult = await obsUpload.uploadFile(file)
+    const uploadResult = await obsUpload.uploadFile(file, '', { isPublic: false })
     return uploadResult.obsPath
   } catch (err) {
     throw new Error('文件上传至云端失败')
