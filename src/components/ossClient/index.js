@@ -173,7 +173,7 @@ const createObjectKey = (file, storePath, bucket) => {
 };
 
 
-// ★ 修复：默认公有桶，只有显式传 true 才走公有桶
+// 默认使用私有桶；只有显式指定 true 才使用公有桶
 const resolveBucket = (credentials, usePublicBucket = true) => {
     if (!usePublicBucket) {
         if (!credentials.privateBucket) throw new Error('后端未返回 privateBucket，无法使用私有桶');
@@ -802,7 +802,7 @@ export function useOssUpload() {
     /**
      * 上传文件
      *
-     * 原有调用方式不变，未传 isPublic 时统一使用公有桶：
+     * 默认上传到私有桶；需要公有桶时显式传入 isPublic: true：
      *
      * const result = await ossUpload.uploadFile(
      *     file,
@@ -810,8 +810,8 @@ export function useOssUpload() {
      * );
      * // result = { obsPath: 'xxx.jpg' }
      *
-     * ★ 新增：需要公有桶（例如富文本插图，需要永久直链）时，
-     *   第三个参数传 { isPublic: true }：
+     * 需要公有桶（例如富文本插图，需要永久直链）时，
+     * 第三个参数传 { isPublic: true }：
      *
      * const result = await ossUpload.uploadFile(file, 'editor-images/', { isPublic: true });
      * // result = { obsPath: 'editor-images/xxx.jpg', url: 'https://.../editor-images/xxx.jpg' }
@@ -820,9 +820,9 @@ export function useOssUpload() {
     const uploadFile = async (
         file,
         storePath = '',
-        options = {}, // ★ 新增参数，默认空对象，不传使用公有桶
+        options = {}, // 默认空对象，不传时使用私有桶
     ) => {
-        const { isPublic = true, projectId } = options; // 默认公有桶；项目文件传入 projectId
+        const { isPublic = false, projectId } = options; // 默认私有桶；需要公有桶时显式传 true
 
         processSize.value = 0;
 
